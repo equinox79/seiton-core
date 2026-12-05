@@ -145,6 +145,19 @@ python organize.py undo out\apply_log_<日時>.csv  # 取り消し
 
 **初めて `--execute` するときは、先に `apply`（dry-run）の一覧を必ず確認してください。**
 
+## 定期実行（タスクスケジューラー）
+```powershell
+seiton run                       # plan → dry-run → HTMLレポート。ファイルは動かさない
+seiton run --target D:\Inbox --model qwen3.5:4b
+.\register_task.ps1 -DryRun      # タスクスケジューラーに登録する内容を表示するだけ
+.\register_task.ps1              # 毎日 09:00 に登録（-At 21:30 -Target ... -Unregister）
+```
+- **自動では動かしません。** `run` は計画を作って、「動かす予定」の一覧（dry-run）をレポートに残すだけです。確認したら、レポートに書かれた `seiton apply "<計画JSON>"`（まず一覧）→ `--execute` で動かします。
+- **LLM が止まっているときは何もしません。** Ollama に接続できない、モデルが無い、のときは計画も作らず終了し（終了コード 0）、理由を `out\latest.html` と `out\last_run.json` に残します。前の実行がまだ続いているときも同じです（`out\run.lock`。6時間たった古いロックは無視します）。
+- **結果は `out\` に残ります。** `latest.html`（直近の結果。実行しなかった・エラーのときも理由が出る）、`last_run.json`（`schema/run.schema.json`）、`run_history.jsonl`（1回1行の履歴）、`runs\<時刻>\`（その回の `report.html`・`plan.json`・全件レポート。新しい30件だけ残す。`config.json` の `schedule.keep_runs`）。
+- 終了コード：0 完了／実行しなかった、1 想定外のエラー（`runs\<時刻>\error.txt`）、3 入力・設定（対象フォルダ、プロバイダ）、4 LLM への問い合わせが全て失敗（レポートは残る）、5 クラウド送信が未確認（無人実行では `--allow-cloud` が要る）。`--json` で `last_run.json` と同じ内容を標準出力に出せます。
+- 登録スクリプトは、ログオン中のユーザーとして動かします（パスワードを預けません）。実行時にコンソールが一瞬開きます。`dist\seiton.exe` があればそれを、無ければ `python organize.py` を呼びます。登録せずに試すには `-DryRun`、すぐ動かすには `Start-ScheduledTask -TaskName Seiton-core` です。
+
 ## 他のソフトから使う
 Pythonから：
 ```python
@@ -181,5 +194,5 @@ python organize.py undo out\apply_log_<日時>.csv --json
 公開APIは `dlorg/api.py` だけです。入出力は計画JSONに統一しています。
 
 ## 今後（未実装）
-- タスクスケジューラーでの定期実行（ダウンロード・デスクトップを自動で整理。Ollama停止時は何もしない）
+- 定期実行での自動移動（今は計画とレポートまで。確認なしで `--execute` する運用は入れていない）
 - デスクトップなど複数フォルダの対象指定

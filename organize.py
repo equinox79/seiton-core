@@ -9,10 +9,12 @@
   python organize.py apply plan.json [--execute]         … 計画を実行（既定は一覧だけ）
   python organize.py undo out\apply_log_*.csv            … 取り消し
   python organize.py plan --model mock                   … Ollamaなしで動作確認
+  python organize.py run                                 … 定期実行用: plan → dry-run → HTMLレポート（ファイルは動かさない）
 
 他のソフトから呼ぶとき（機械可読）:
   plan --json -        … 標準出力に計画JSONだけを出す（進捗・メッセージは標準エラー）
   apply PLAN --json    … 標準出力に結果JSONだけを出す（schema/result.schema.json）
+  run --json           … 標準出力に実行結果JSONだけを出す（schema/run.schema.json。out/last_run.json と同じ）
   undo LOG --json      … 同上
 
 終了コード:
@@ -29,7 +31,7 @@
 from __future__ import annotations
 import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
 
-from dlorg import api, rules, llm, report, paths
+from dlorg import api, rules, llm, report, paths, runner
 
 import dlorg
 
@@ -75,12 +77,8 @@ def run_plan(cfg, root, model, out_dir, use_images, limit, prepared=None, json_p
     """HTML/CSV を書き、(HTMLのパス, meta) を返す。json_path が "-" なら計画JSONを標準出力へ。"""
     items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images,
                                         limit=limit, prepared=prepared, progress=log, confirm=confirm)
-    rows = report.item_rows(items, extra, root)
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     base = os.path.join(out_dir, f"plan_{safe(os.path.basename(root))}_{safe(model)}")
-    report.write_csv(rows, base + ".csv")
-    report.write_plan_html(rows, base + ".html", f"整理レポート（{os.path.basename(root)}）",
-                           f"モデル: {model} ／ {stamp} ／ {len(rows)} 件 ／ {meta['seconds']:.0f} 秒")
+    report.write_plan_outputs(items, extra, root, model, meta, base)
     if json_path == "-":
         emit_json(api.to_plan(items, extra, meta))
     elif json_path:
@@ -179,7 +177,7 @@ def _load_plan(path):
 
 def _wants_json_on_stdout(args):
     """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
-    if args[:1] in (["apply"], ["undo"]):
+    if args[:1] in (["apply"], ["undo"], ["run"]):
         return "--json" in args
     if args[:1] == ["plan"]:
         return any(a == "--json" and b == "-" for a, b in zip(args, args[1:])) or "--json=-" in args
@@ -215,15 +213,19 @@ def _run(args):
     ap.add_argument("--version", action="version", version=f"seiton-core {dlorg.__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     out_default = paths.out_dir()
-    for name in ("plan", "compare"):
-        p = sub.add_parser(name)
+    for name in ("plan", "compare", "run"):
+        p = sub.add_parser(name, help="定期実行用: plan → dry-run → HTMLレポート。ファイルは動かさない" if name == "run" else None)
         p.add_argument("--target", default=default_target(), help="整理対象フォルダ（既定: ダウンロード）")
         p.add_argument("--out", default=out_default, help="出力先（既定: 環境変数 SEITON_HOME\\out、clone 時は直下の out、インストール時は %%LOCALAPPDATA%%\\Seiton-core\\out）")
         p.add_argument("--images", action="store_true", help="意味のない名前の画像・スキャンPDFも画像としてLLMに見せる（遅い）")
-        p.add_argument("--limit", type=int, default=0, help="LLMに送る件数の上限（お試し用）")
+        if name != "run":
+            p.add_argument("--limit", type=int, default=0, help="LLMに送る件数の上限（お試し用）")
         p.add_argument("--allow-cloud", action="store_true",
                        help="クラウドLLMへ送る内容を表示したうえで、対話の確認を省く（自動実行用。機密は送られない）")
-        if name == "plan":
+        if name == "run":
+            p.add_argument("--model", default=cfg["models"][0], help="plan と同じ（Ollama のモデル名／プロバイダ名/モデル名／mock）")
+            p.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
+        elif name == "plan":
             p.add_argument("--model", default=cfg["models"][0],
                            help="Ollama のモデル名、プロバイダ名/モデル名（lmstudio/xxx）、プロバイダ名（claude）、mock")
             p.add_argument("--json", metavar="PATH",
@@ -272,6 +274,15 @@ def _run(args):
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "undo", **r})
         return EXIT_PARTIAL if r["skipped"] else EXIT_OK
+    if a.cmd == "run":
+        rec = runner.run(cfg, a.target, a.model, out_dir=a.out, images=a.images,
+                         confirm=make_confirm(a.allow_cloud), progress=log)
+        log(f"結果: {rec['status']}" + (f"（{rec['reason']}）" if rec["reason"] else ""))
+        if rec.get("run_dir"):
+            log(f"レポート: {os.path.join(a.out, 'latest.html')}")
+        if a.json:
+            emit_json(rec)
+        return rec["exit_code"]
     root = os.path.abspath(a.target)
     if not os.path.isdir(root):
         raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")

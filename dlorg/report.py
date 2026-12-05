@@ -99,6 +99,80 @@ def write_plan_html(rows, path, title, subtitle):
         f.write(page)
 
 
+def write_plan_outputs(items, extra, root, model, meta, base):
+    """整理レポート一式（CSV と HTML）を base.csv / base.html に書く。HTML のパスを返す。"""
+    import datetime
+    rows = item_rows(items, extra, root)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
+    write_csv(rows, base + ".csv")
+    write_plan_html(rows, base + ".html", f"整理レポート（{os.path.basename(root)}）",
+                    f"モデル: {model} ／ {stamp} ／ {len(rows)} 件 ／ {meta['seconds']:.0f} 秒")
+    return base + ".html"
+
+
+STATUS_LABEL = {"ok": ("完了", "good"), "skipped": ("実行しなかった", "warn"), "error": ("エラー", "bad")}
+RUN_CSS = CSS + """
+.banner{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-weight:600}
+.banner.good{background:#e7f6ec;color:#0b6b3a}.banner.warn{background:#fff4e0;color:#8a4b00}.banner.bad{background:#fde8e6;color:#b42318}
+pre{background:#1d2330;color:#e8ecf3;padding:10px 14px;border-radius:8px;overflow-x:auto}
+td.kind{white-space:nowrap}.cap{color:#5b6475;margin:4px 0 12px}
+"""
+
+
+def write_run_html(rec, preview, path, prefix="", cap=200):
+    """定期実行（run）の結果ページ。preview = {"moves": [...], "skipped": [...], "root": ...} または None。
+    prefix は、このページから見た run フォルダへの相対パス（out\\latest.html なら "runs/<時刻>/"）。"""
+    esc = html.escape
+    label, cls = STATUS_LABEL.get(rec["status"], (rec["status"], "warn"))
+    reason = f"：{rec['reason']}" if rec.get("reason") else ""
+    s = rec.get("summary") or {}
+    pv = rec.get("preview") or {}
+    cards = ""
+    if s:
+        items = [("全件", s.get("total", 0)), ("整理して移動", pv.get("would_move", 0)),
+                 ("隔離（削除候補）", pv.get("would_quarantine", 0)), ("要確認", s.get("review", 0)),
+                 ("機密の疑い", s.get("sensitive", 0)), ("見送り", pv.get("skipped", 0))]
+        cards = '<div class="cards">' + "".join(
+            f'<div class="card"><span>{esc(a)}</span><b>{b}</b></div>' for a, b in items) + "</div>"
+    body = ""
+    if preview:
+        root = preview.get("root", "")
+        def rel(p):
+            try:
+                return os.path.relpath(p, root)
+            except ValueError:
+                return p
+        moves, skipped = preview["moves"], preview["skipped"]
+        mrows = "".join(
+            f'<tr><td class="kind">{"隔離" if m["kind"] == "quarantine" else "移動"}</td>'
+            f'<td class="path">{esc(rel(m["src"]))}</td><td class="new">{esc(rel(m["dst"]))}</td></tr>'
+            for m in moves[:cap])
+        more = f'<p class="cap">…ほか {len(moves) - cap} 件（全件は計画JSON／全件レポート）</p>' if len(moves) > cap else ""
+        srows = "".join(f'<tr><td class="path">{esc(x["path"])}</td><td>{esc(x["reason"])}</td></tr>' for x in skipped[:cap])
+        smore = f'<p class="cap">…ほか {len(skipped) - cap} 件</p>' if len(skipped) > cap else ""
+        body += (f'<h2>動かす予定（dry-run。まだ何も動かしていません）</h2>'
+                 f'<table><thead><tr><th>種別</th><th>今の場所</th><th>移動先（_整理済み／_to_delete の中）</th></tr></thead><tbody>{mrows}</tbody></table>{more}'
+                 f'<h2>見送り（動かさない）</h2>'
+                 f'<table><thead><tr><th>ファイル</th><th>理由</th></tr></thead><tbody>{srows}</tbody></table>{smore}')
+    files = rec.get("files") or {}
+    links = ""
+    if files:
+        links = ('<p>' + " ／ ".join(
+            f'<a href="{esc(prefix + files[k])}">{esc(name)}</a>'
+            for k, name in (("plan_html", "全件レポート"), ("plan_csv", "CSV"), ("plan_json", "計画JSON")) if k in files) + "</p>")
+    howto = ""
+    if rec.get("plan"):
+        howto = ("<h2>実行するには</h2><p>内容を確認してから、次を実行します（先に dry-run の一覧が出ます）。</p>"
+                 f"<pre>seiton apply &quot;{esc(rec['plan'])}&quot;\nseiton apply &quot;{esc(rec['plan'])}&quot; --execute</pre>"
+                 "<p class=\"cap\">計画の作成後に変わったファイルは自動で見送られます。undo で元に戻せます。</p>")
+    title = f"定期実行の結果（{os.path.basename(rec['target'].rstrip(chr(92) + '/')) or rec['target']}）"
+    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>{esc(title)}</title>
+<style>{RUN_CSS}</style></head><body><header><h1>{esc(title)}</h1>
+<p>{esc(rec['started_at'])} ／ モデル: {esc(str(rec.get('model')))} ／ ファイルは一切変更していません（レポートのみ）</p></header>
+<main><div class="banner {cls}">{esc(label)}{esc(reason)}</div>{cards}{links}{body}{howto}</main></body></html>"""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(page)
+
 def write_compare_html(summary, details, models, path, plan_links):
     def pct(x): return f"{x*100:.0f}%" if x is not None else "-"
     srows = ""
