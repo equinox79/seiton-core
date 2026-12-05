@@ -189,10 +189,13 @@ seiton run --target "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop"   # 複数
 モデルや指示を変えたときの採点（`compare --gold-only`）は、手元の正解データで行います。正解データは個人のファイルに基づくので、`eval\gold.local.jsonl`（git に入りません）に置きます。画像・スキャンPDF・zip の正解が少ないときは、候補を作って確認します。
 ```powershell
 seiton gold-suggest --per-kind 10        # 正解に無い画像・スキャンPDF・zip を、モデルの提案つきで候補にする
-# eval\gold.candidates.local.jsonl を開いて直し、正しいものを "confirmed": true にする
-seiton gold-suggest --adopt              # confirmed のものだけを gold.local.jsonl に追記する
+seiton gold-suggest --review             # 確認用ページ（out\gold_review.html）を開く。サムネイル・ファイルへのリンク・直せる欄つき
+#   → 直して「正しい」を付け、「確認結果をダウンロード」で gold.candidates.reviewed.jsonl を保存
+seiton gold-suggest --adopt --from gold.candidates.reviewed.jsonl   # 「正しい」のものだけを gold.local.jsonl に追記する
+#   （ページを使わず eval\gold.candidates.local.jsonl を直接直して "confirmed": true にし、`seiton gold-suggest --adopt` でもよい）
 seiton compare --gold-only               # 採点し直す
 ```
+- 確認用ページはブラウザの中だけで動き、何も外部へ送りません（画像は `file://` で表示します）。
 - 候補のモデルの提案（theme・date・title）は**たたき台**です。必ず人が見て直します。確認なしには正解データに入りません。
 - ローカルのモデルだけで動きます（クラウドは使えません）。機密の疑いのあるファイルは候補にしません。
 - `--adopt` は、`config.json` の `themes` に無いテーマ（綴り違い）は取り込まずに知らせます。

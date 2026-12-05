@@ -120,10 +120,80 @@ def suggest(cfg, root, model, *, kinds=KINDS, per_kind=10, out_dir=None, progres
             "available": {k: len(v) for k, v in pool.items()}}
 
 
-def adopt(*, themes=None) -> dict:
+REVIEW_JS = r"""
+const ROWS = __ROWS__, THEMES = __THEMES__;
+const tb = document.getElementById("tb");
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+ROWS.forEach((r, i) => {
+  const tr = document.createElement("tr");
+  const themes = THEMES.includes(r.theme) ? THEMES : [r.theme].concat(THEMES);
+  const prev = r.preview ? `<a href="${esc(r.url)}" target="_blank"><img src="${esc(r.url)}" loading="lazy"></a>` : "";
+  tr.innerHTML = `<td class="n">${i + 1}</td>
+    <td class="pv">${prev}<div class="k">${esc(r.kind)}</div></td>
+    <td class="f"><a href="${esc(r.url)}" target="_blank">${esc(r.path)}</a></td>
+    <td><select class="th">${themes.map(t => `<option${t === r.theme ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
+        <br><input class="dt" placeholder="日付 YYYY-MM-DD（無ければ空）" value="${esc(r.date || "")}" size="14">
+        <br><input class="ti" value="${esc(r.title || "")}" size="36">
+        <br><label><input type="checkbox" class="se"${r.sensitive ? " checked" : ""}> 機密</label></td>
+    <td class="ok"><label><input type="checkbox" class="cf"${r.confirmed ? " checked" : ""}> 正しい</label></td>`;
+  tb.appendChild(tr);
+});
+function collect() {
+  return ROWS.map((r, i) => {
+    const tr = tb.children[i];
+    return {path: r.path, theme: tr.querySelector(".th").value, date: tr.querySelector(".dt").value.trim(),
+            title: tr.querySelector(".ti").value.trim(), sensitive: tr.querySelector(".se").checked,
+            kind: r.kind, proposed_by: r.proposed_by, confirmed: tr.querySelector(".cf").checked};
+  });
+}
+function count() { document.getElementById("cnt").textContent = tb.querySelectorAll(".cf:checked").length + " / " + ROWS.length + " 件が「正しい」"; }
+tb.addEventListener("change", count); count();
+document.getElementById("dl").onclick = () => {
+  const text = collect().map(o => JSON.stringify(o)).join("\n") + "\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type: "application/x-ndjson"}));
+  a.download = "gold.candidates.reviewed.jsonl"; a.click();
+};
+"""
+
+REVIEW_CSS = """body{font:14px/1.5 system-ui,"Yu Gothic UI",sans-serif;margin:0;background:#f6f7f9;color:#1d2433}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #d9dde5;padding:10px 20px;z-index:2}
+h1{font-size:18px;margin:0 0 4px}main{padding:12px 20px}table{border-collapse:collapse;width:100%;background:#fff}
+td{border:1px solid #e3e6ec;padding:6px 8px;vertical-align:top}.n{color:#5b6475;width:28px}.pv{width:150px}
+.pv img{max-width:140px;max-height:110px;display:block}.k{color:#5b6475;font-size:12px}.f{word-break:break-all;max-width:260px}
+.ok{white-space:nowrap}button{font-size:14px;padding:6px 14px}tr:has(.cf:checked){background:#eefbf1}"""
+
+
+def write_review(cfg, root, path) -> int:
+    """候補を確認するためのHTML（ブラウザの中だけで動く。何も外部へ送らない）を書く。件数を返す。
+    画像はサムネイル、それ以外はファイルを開くリンク。直したものを JSONL でダウンロードし、`gold-suggest --adopt --from` で取り込む。"""
+    import pathlib
+    rows = []
+    for c in _read(candidates_path()):
+        p = os.path.join(root, c["path"])
+        rows.append({**c, "url": pathlib.Path(p).as_uri(), "preview": c.get("kind") == "image" and os.path.exists(p)})
+    data = lambda o: json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+    js = REVIEW_JS.replace("__ROWS__", data(rows)).replace("__THEMES__", data(cfg["themes"]))
+    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>正解データの候補を確認</title>
+<style>{REVIEW_CSS}</style></head><body><header><h1>正解データの候補を確認（{len(rows)}件）</h1>
+<p>モデルの提案は<b>たたき台</b>です。ファイルを見て、テーマ・日付・名前を直し、正しいものに「正しい」を付けてください。
+このページはあなたのブラウザの中だけで動きます（何も送りません）。</p>
+<button id="dl">確認結果をダウンロード</button> <span id="cnt"></span>
+<span class="k">→ ダウンロードしたファイルを <code>seiton gold-suggest --adopt --from &lt;ファイル&gt;</code> で取り込む</span></header>
+<main><table><thead><tr><th></th><th>プレビュー</th><th>ファイル</th><th>テーマ／日付／名前</th><th>確認</th></tr></thead><tbody id="tb"></tbody></table></main>
+<script>{js}</script></body></html>"""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(page)
+    return len(rows)
+
+
+def adopt(*, themes=None, from_path=None) -> dict:
     """confirmed: true の候補を gold.local.jsonl に追記し、candidates から外す。
-    themes を渡すと、一覧にないテーマの候補は取り込まずに拒否する（綴りの間違いを正解にしない）。"""
-    cands = _read(candidates_path())
+    themes を渡すと、一覧にないテーマの候補は取り込まずに拒否する（綴りの間違いを正解にしない）。
+    from_path（確認用ページからダウンロードした JSONL）を渡すと、それを候補として読む。取り込まなかった分は candidates に残る。"""
+    cands = _read(from_path) if from_path else _read(candidates_path())
+    if any(not isinstance(c, dict) or not isinstance(c.get("path"), str) for c in cands):
+        raise ValueError("候補の形が不正です（各行に path が必要）")
     gold = _read(gold_path())
     have = {_nfc(g["path"]) for g in gold}
     taken, rest, rejected = [], [], []

@@ -254,6 +254,8 @@ def _run(args):
     pg.add_argument("--per-kind", type=int, default=10, help="種類ごとの件数（既定 10）")
     pg.add_argument("--out", default=out_default)
     pg.add_argument("--adopt", action="store_true", help="候補のうち confirmed: true のものを正解データ（gold.local.jsonl）に追記する")
+    pg.add_argument("--from", dest="from_path", metavar="FILE", help="--adopt と使う。確認用ページからダウンロードした JSONL を候補として取り込む")
+    pg.add_argument("--review", action="store_true", help="候補を確認するためのHTMLページを作って開く（ブラウザの中だけで動く）")
     pg.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
     ps = sub.add_parser("serve", help="他のソフトから使うローカルHTTP API（127.0.0.1 だけで待ち受ける。トークン認証）")
     ps.add_argument("--host", default="127.0.0.1", help="待ち受けるアドレス（ループバックのみ。既定 127.0.0.1）")
@@ -322,8 +324,22 @@ def _run(args):
         log("終了しました")
         return EXIT_OK
     if a.cmd == "gold-suggest":
-        if a.adopt:
-            r = goldsuggest.adopt(themes=cfg["themes"])
+        if a.review:
+            root = api._expand(a.target)
+            os.makedirs(a.out, exist_ok=True)
+            page = os.path.join(a.out, "gold_review.html")
+            n = goldsuggest.write_review(cfg, root, page)
+            log(f"確認用ページ（{n}件）: {page}")
+            if n and os.name == "nt" and not a.json:
+                os.startfile(page)
+            r = {"review": page, "count": n}
+        elif a.adopt:
+            if a.from_path and not os.path.isfile(a.from_path):
+                raise CliError(EXIT_INPUT, f"ファイルが見つかりません: {a.from_path}")
+            try:
+                r = goldsuggest.adopt(themes=cfg["themes"], from_path=a.from_path)
+            except (ValueError, OSError) as ex:
+                raise CliError(EXIT_INPUT, f"候補を読めません: {ex}")
             for x in r["rejected"]:
                 log(f"  取り込まず {x['path']}：{x['reason']}")
             log(f"正解データに追記 {r['adopted']} 件 ／ 候補に残り {r['remaining']} 件 ／ {r['gold']}")

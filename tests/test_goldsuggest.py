@@ -144,3 +144,56 @@ def test_cli_gold_suggest_then_adopt(home, dl, tmp_path):
 def test_cli_gold_suggest_cloud_model_is_exit_3(home, dl, tmp_path):
     r = cli(home, "gold-suggest", "--model", "claude", "--target", dl, "--out", str(tmp_path / "o"), "--json")
     assert r.returncode == organize.EXIT_INPUT
+
+
+# ---------- 確認用ページ ----------
+def _write_cands(home, rows):
+    (home / "eval" / "gold.candidates.local.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+
+
+def test_review_page_has_rows_themes_and_stays_offline(cfg, home, dl, tmp_path):
+    _write_cands(home, [{"path": "IMG_0000.jpg", "theme": "写真・画像", "date": "", "title": "<b>危険</b></script>", "sensitive": False,
+                         "kind": "image", "proposed_by": "m", "confirmed": False},
+                        {"path": "scan.pdf", "theme": "未知のテーマ", "date": "2024-01-01", "title": "t", "sensitive": False,
+                         "kind": "scan", "proposed_by": "m", "confirmed": False}])
+    out = tmp_path / "r.html"
+    assert goldsuggest.write_review(cfg, dl, str(out)) == 2
+    page = out.read_text(encoding="utf-8")
+    assert "IMG_0000.jpg" in page and "未知のテーマ" in page and "file:///" in page
+    assert page.count("</script>") == 1                                           # 提案の文字列でスクリプトが閉じない
+    assert "http://" not in page and "https://" not in page and "fetch(" not in page and "XMLHttpRequest" not in page
+    assert all(t in page for t in cfg["themes"])
+
+
+def test_adopt_from_a_downloaded_review_file(cfg, home, tmp_path):
+    base = {"theme": "写真・画像", "date": "", "title": "直した名前", "sensitive": False, "kind": "image", "proposed_by": "m"}
+    f = tmp_path / "gold.candidates.reviewed.jsonl"
+    f.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in
+                           [{**base, "path": "a.jpg", "confirmed": True}, {**base, "path": "b.jpg", "confirmed": False},
+                            {**base, "path": "c.jpg", "confirmed": True, "theme": "ねこ"}]), encoding="utf-8")
+    r = goldsuggest.adopt(themes=cfg["themes"], from_path=str(f))
+    assert r["adopted"] == 1 and [x["path"] for x in gold_rows(home)] == ["a.jpg"] and gold_rows(home)[0]["title"] == "直した名前"
+    assert sorted(x["path"] for x in cand_rows(home)) == ["b.jpg", "c.jpg"] and len(r["rejected"]) == 1
+
+
+def test_adopt_from_a_broken_file_is_refused(cfg, home, tmp_path):
+    f = tmp_path / "x.jsonl"
+    f.write_text("not json\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        goldsuggest.adopt(from_path=str(f))
+    f.write_text('{"theme": "x"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="path"):
+        goldsuggest.adopt(from_path=str(f))
+
+
+def test_cli_review_and_adopt_from(home, dl, tmp_path):
+    _write_cands(home, [{"path": "IMG_0000.jpg", "theme": "写真・画像", "date": "", "title": "x", "sensitive": False,
+                         "kind": "image", "proposed_by": "m", "confirmed": True}])
+    r = cli(home, "gold-suggest", "--review", "--target", dl, "--out", str(tmp_path / "o"), "--json")
+    assert r.returncode == 0 and json.loads(r.stdout)["count"] == 1 and (tmp_path / "o" / "gold_review.html").exists()
+    f = tmp_path / "rev.jsonl"
+    f.write_text(json.dumps({"path": "IMG_0001.jpg", "theme": "写真・画像", "date": "", "title": "y", "sensitive": False, "confirmed": True}) + "\n", encoding="utf-8")
+    r = cli(home, "gold-suggest", "--adopt", "--from", str(f), "--json")
+    assert r.returncode == 0 and json.loads(r.stdout)["adopted"] == 1
+    r = cli(home, "gold-suggest", "--adopt", "--from", str(tmp_path / "missing.jsonl"), "--json")
+    assert r.returncode == organize.EXIT_INPUT
