@@ -95,8 +95,8 @@ def test_resolve_targets_defaults_to_config_then_downloads(cfg):
 
 def test_resolve_targets_expands_variables_and_tilde(cfg, tmp_path, monkeypatch):
     monkeypatch.setenv("SEITON_TEST_BASE", str(tmp_path))
-    t = api.resolve_targets(cfg, ["%SEITON_TEST_BASE%/Desktop", "$SEITON_TEST_BASE/Inbox"] if os.name != "nt"
-                            else ["%SEITON_TEST_BASE%\\Desktop", "$SEITON_TEST_BASE\\Inbox"])
+    # %VAR% も $VAR も、どのOSでも展開される
+    t = api.resolve_targets(cfg, ["%SEITON_TEST_BASE%/Desktop", "$SEITON_TEST_BASE/Inbox"])
     assert t[0]["path"] == str(tmp_path / "Desktop") and t[0]["options"]["profile"] == "desktop"
     assert t[1]["path"] == str(tmp_path / "Inbox")
     assert os.path.isabs(api.resolve_targets(cfg, ["~/x"])[0]["path"])
@@ -206,3 +206,14 @@ def test_cli_run_with_two_targets_json(two, outd):
 def test_cli_compare_keeps_a_single_target(two, outd):
     r = cli("compare", "--target", two[0], two[1], "--out", str(outd))
     assert r.returncode == organize.EXIT_USAGE                                # compare は正解データのある1フォルダだけ
+
+
+def test_percent_userprofile_falls_back_to_home_on_every_os(cfg, monkeypatch):
+    monkeypatch.delenv("USERPROFILE", raising=False)
+    assert api._expand("%USERPROFILE%/Downloads") == os.path.abspath(os.path.join(os.path.expanduser("~"), "Downloads"))
+    assert api._expand("%NO_SUCH_VAR_XYZ%/x").endswith("%NO_SUCH_VAR_XYZ%" + os.sep + "x") or "%NO_SUCH_VAR_XYZ%" in api._expand("%NO_SUCH_VAR_XYZ%/x")
+
+
+def test_default_target_is_the_downloads_of_this_user(cfg):
+    t = api.resolve_targets(cfg)[0]
+    assert t["path"] == api.default_target() and t["label"] == "Downloads"

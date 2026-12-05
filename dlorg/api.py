@@ -68,7 +68,14 @@ def default_target() -> str:
 
 # ---------- 整理の対象（複数・対象ごとの設定） ----------
 def _expand(p: str) -> str:
-    """%USERPROFILE% や ~ を展開して絶対パスにする（PowerShell は引数の %VAR% を展開しないので、ここでやる）。"""
+    """%VAR% や $VAR や ~ を展開して絶対パスにする（PowerShell は引数の %VAR% を展開しない。Windows 以外では os.path が %VAR% を
+    展開しないので、ここで全OS共通にする。%USERPROFILE% は無ければホームフォルダ）。"""
+    def var(m):
+        v = os.environ.get(m.group(1))
+        if v is None and m.group(1).upper() == "USERPROFILE":
+            v = os.path.expanduser("~")
+        return v if v is not None else m.group(0)
+    p = re.sub(r"%([A-Za-z_][A-Za-z0-9_]*)%", var, p)
     return os.path.abspath(os.path.expandvars(os.path.expanduser(p)))
 
 
