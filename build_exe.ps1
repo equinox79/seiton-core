@@ -3,7 +3,7 @@
 #   .\build_exe.ps1 -NoTest            ビルドだけ
 #   .\build_exe.ps1 -BuildDir D:\tmp   作業場所を変える（既定: %TEMP%\seiton-build）
 #
-# ビルド専用の仮想環境（pymupdf と pyinstaller だけ）で作る。普段使いの Python に torch などが
+# ビルド専用の仮想環境（pyinstaller と、pypdf・pypdfium2・Pillow だけ。PyMuPDF は入れない）で作る。普段使いの Python に torch などが
 # 入っていると、PyInstaller がそれを拾って exe が数GBになるため。仮想環境と作業ファイルは
 # BuildDir に置くので、リポジトリのドライブをほとんど使わない。
 param([switch]$NoTest, [string]$BuildDir = (Join-Path ([IO.Path]::GetTempPath()) "seiton-build"))

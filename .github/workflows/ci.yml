@@ -70,7 +70,7 @@ jobs:
 
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。
-    # 成果物はアップロードしない：exe は AGPL の PyMuPDF を含むため、作り置きを配らない（使う人が自分でビルドする）
+    # 成果物はアップロードしない：作り置きの exe は配らない方針（使う人が自分でビルドする）
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

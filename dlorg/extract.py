@@ -1,14 +1,33 @@
-"""ファイルの中身を取り出す（読み取りのみ）。PDFは PyMuPDF があれば使う。"""
+"""ファイルの中身を取り出す（読み取りのみ）。
+
+PDF・画像の読み取りは差し替え可能：
+  - 本体の依存は pypdf（BSD）だけ。PDF の本文を取り出す。
+  - 画像の縮小・スキャンPDFの画像化は、任意の extras（pypdfium2 + Pillow。どちらも許容的ライセンス）。
+  - PyMuPDF（AGPL-3.0）が入っていれば、それを優先して使う（任意。入れるかどうかは使う人が決める）。
+どれも無いときは、その分だけ中身の判定を省く（他の手がかりで続ける）。
+"""
 from __future__ import annotations
 import base64, io, re, zipfile
 
 try:
-    import pymupdf as fitz  # PyMuPDF
+    import pymupdf as fitz  # PyMuPDF（任意）
 except ImportError:  # pragma: no cover
     try:
         import fitz
     except ImportError:
         fitz = None
+try:
+    import pypdf
+except ImportError:  # pragma: no cover
+    pypdf = None
+try:
+    import pypdfium2
+except ImportError:  # pragma: no cover
+    pypdfium2 = None
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover
+    Image = None
 
 OFFICE_XML = re.compile(r"(word/document|xl/sharedStrings|ppt/slides/slide\d+)\.xml")
 
@@ -28,6 +47,10 @@ def text_of(path: str, ext: str, limit: int = 900) -> str:
                 for page in doc.pages(0, min(2, doc.page_count)):
                     out.append(page.get_text())
                 return _clean("\n".join(out))[:limit]
+        if ext == ".pdf" and pypdf:
+            reader = pypdf.PdfReader(path)
+            out = [(p.extract_text() or "") for p in reader.pages[:2]]
+            return _clean("\n".join(out))[:limit]
         if ext == ".zip":
             with zipfile.ZipFile(path) as z:
                 names = [n for n in z.namelist() if not n.endswith("/")]
@@ -52,16 +75,34 @@ def text_of(path: str, ext: str, limit: int = 900) -> str:
 
 def pdf_page_png_b64(path: str, px: int = 896) -> str | None:
     """テキストのないPDF（スキャン）の1ページ目を画像にする。"""
-    if not fitz:
-        return None
-    try:
-        with fitz.open(path) as doc:
-            page = doc[0]
-            zoom = px / max(page.rect.width, page.rect.height)
-            pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
-            return base64.b64encode(pix.tobytes("png")).decode()
-    except Exception:
-        return None
+    if fitz:
+        try:
+            with fitz.open(path) as doc:
+                page = doc[0]
+                zoom = px / max(page.rect.width, page.rect.height)
+                pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+                return base64.b64encode(pix.tobytes("png")).decode()
+        except Exception:
+            return None
+    if pypdfium2 and Image:
+        try:
+            doc = pypdfium2.PdfDocument(path)
+            try:
+                page = doc[0]
+                w, h = page.get_size()
+                img = page.render(scale=px / max(w, h)).to_pil()
+            finally:
+                doc.close()
+            return _png_b64(img)
+        except Exception:
+            return None
+    return None
+
+
+def _png_b64(img) -> str:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 def image_b64(path: str, px: int = 896) -> str | None:
@@ -78,6 +119,16 @@ def image_b64(path: str, px: int = 896) -> str | None:
                 page.insert_image(page.rect, pixmap=pix)
                 pix = page.get_pixmap()
             return base64.b64encode(pix.tobytes("png")).decode()
+        except Exception:
+            pass
+    elif Image:
+        try:
+            with Image.open(path) as img:
+                img.load()
+                if img.mode not in ("RGB", "RGBA", "L"):
+                    img = img.convert("RGB")
+                img.thumbnail((px, px))                       # 縮小のみ（拡大しない）
+                return _png_b64(img)
         except Exception:
             pass
     try:
