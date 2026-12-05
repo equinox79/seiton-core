@@ -180,6 +180,12 @@ The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schem
 | 4 | Could not reach the LLM (every query failed; the plan is still written) |
 | 5 | Sending to a cloud LLM was not confirmed (nothing was sent) |
 
+### Compatibility promise (what other software may rely on)
+- **`schema_version`**: `1` for plans and for `apply` / `undo` results, `2` for scheduled-run records (`run`). A version the reader does not support is an **input error (exit code 3; `error` under `--json`; an error response from `serve`)**; it is never interpreted silently.
+- **When the version is bumped**: only when the meaning or type of an existing field changes, or a field is removed. **Adding** fields or values does not bump it. Readers should ignore fields and values they do not know.
+- **Public values are never renamed (additions only)**: `action` (`keep` / `delete_candidate` / `review`), `name_source` (`rule` / `llm`), exit codes, and error `code`s. Human-readable text (`reasons`, `message`, reports) is not a contract and varies with language and version.
+- **Plan freshness (the contract with whoever executes)**: each file entry carries the `size` and `modified` (date) at planning time; `sha256` is included for files hashed during duplicate detection. Right before moving, `apply` checks them against the current file and **leaves mismatches alone, returning them in `skipped` with a reason**. Another executor should do the same check, so an old plan never moves a newer file.
+
 ## Your own settings (kept out of git)
 Personal files use a `.local` name and are never committed or bundled: `config.local.json` (themes, keywords, providers), `prompts/system.local.md`, `prompts/fewshot.local.jsonl`, `eval/gold.local.jsonl`. To grow your evaluation set, `seiton gold-suggest` proposes candidates for images, scanned PDFs and zips, and `seiton gold-suggest --adopt` adds the ones you marked `"confirmed": true`. A model's suggestion never enters the ground truth without your confirmation.
 

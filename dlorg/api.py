@@ -464,6 +464,13 @@ def plan_moves(plan_dict: dict, cfg: dict | None = None, now: float | None = Non
             skip(e, tr("api.skip_missing")); continue
         if st.st_size != e["size"] or datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d") != e["modified"]:
             skip(e, tr("api.skip_changed")); continue
+        if e.get("sha256"):                           # 指紋があるもの（重複判定で計算済み）は中身も照合。同じ日に同じ大きさで書き換えられた場合も見つける
+            try:
+                changed = _file_sha(src) != e["sha256"]
+            except OSError:
+                changed = True
+            if changed:
+                skip(e, tr("api.skip_changed")); continue
         if (now - st.st_mtime) / 86400 < min_age:
             skip(e, tr("api.skip_recent", days=min_age)); continue
         if e["action"] == "delete_candidate":
