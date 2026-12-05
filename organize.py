@@ -32,7 +32,7 @@
 from __future__ import annotations
 import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
 
-from dlorg import api, rules, llm, report, paths, runner
+from dlorg import api, rules, llm, report, paths, runner, goldsuggest
 
 import dlorg
 
@@ -182,7 +182,7 @@ def _load_plan(path):
 
 def _wants_json_on_stdout(args):
     """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
-    if args[:1] in (["apply"], ["undo"], ["run"]):
+    if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"]):
         return "--json" in args
     if args[:1] == ["plan"]:
         return any(a == "--json" and b == "-" for a, b in zip(args, args[1:])) or "--json=-" in args
@@ -244,6 +244,14 @@ def _run(args):
             p.add_argument("--models", nargs="+", default=cfg["models"] + ["mock"],
                            help="比較するモデル（mock = LLMなしのキーワード判定。基準線として毎回入れる）")
             p.add_argument("--gold-only", action="store_true", help="採点だけして全件レポートは作らない")
+    pg = sub.add_parser("gold-suggest", help="評価セットに足す正解の候補（画像・スキャンPDF・zip）をモデルの提案つきで作る／確認済みを取り込む")
+    pg.add_argument("--target", default=default_target(), help="候補を探すフォルダ（1つ。既定: ダウンロード）")
+    pg.add_argument("--model", default=cfg["models"][0], help="提案に使うローカルのモデル（クラウドは不可）")
+    pg.add_argument("--kinds", nargs="+", choices=goldsuggest.KINDS, default=list(goldsuggest.KINDS), help="候補にする種類")
+    pg.add_argument("--per-kind", type=int, default=10, help="種類ごとの件数（既定 10）")
+    pg.add_argument("--out", default=out_default)
+    pg.add_argument("--adopt", action="store_true", help="候補のうち confirmed: true のものを正解データ（gold.local.jsonl）に追記する")
+    pg.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
     pa = sub.add_parser("apply", help="計画JSONを実行する（既定は一覧表示だけ。--execute で実際に移動）")
     pa.add_argument("plan", help="plan --json で作った計画JSON")
     pa.add_argument("--execute", action="store_true", help="実際にファイルを移動する")
@@ -284,6 +292,23 @@ def _run(args):
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "undo", **r})
         return EXIT_PARTIAL if r["skipped"] else EXIT_OK
+    if a.cmd == "gold-suggest":
+        if a.adopt:
+            r = goldsuggest.adopt(themes=cfg["themes"])
+            for x in r["rejected"]:
+                log(f"  取り込まず {x['path']}：{x['reason']}")
+            log(f"正解データに追記 {r['adopted']} 件 ／ 候補に残り {r['remaining']} 件 ／ {r['gold']}")
+        else:
+            root = api._expand(a.target)
+            if not os.path.isdir(root):
+                raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")
+            os.makedirs(a.out, exist_ok=True)
+            r = goldsuggest.suggest(cfg, root, a.model, kinds=a.kinds, per_kind=a.per_kind, out_dir=a.out, progress=log)
+            log(f"候補 {r['written']} 件（{r['by_kind']}）／ 除外 {r['skipped']} 件 ／ 対象になりうるファイル {r['available']}")
+            log(f"確認用: {r['path']}\n  内容を直し、正しいものを \"confirmed\": true にしてから `gold-suggest --adopt`")
+        if a.json:
+            emit_json({"schema_version": api.SCHEMA_VERSION, "command": "gold-suggest", **r})
+        return EXIT_OK
     if a.cmd == "run":
         rec = runner.run(cfg, a.target, a.model, out_dir=a.out, images=a.images,
                          confirm=make_confirm(a.allow_cloud), progress=log)

@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト191件。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト203件。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows・Python 3.10 / 3.12 で `pytest`。
 
 ## 実行環境
@@ -50,6 +50,7 @@ python -m pytest -q                              # テスト
 | `schema/result.schema.json` | `apply` / `undo` の結果JSONと、入力エラー（`error`）の契約 |
 | `dlorg/data/config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
 | `dlorg/data/prompts/system.md` / `fewshot.jsonl` | LLMへの指示とfew-shot（公開用は一般化済み）。**few-shotに評価セットと同じファイルを入れないこと** |
+| `dlorg/goldsuggest.py` | 評価セット拡充の補助：候補づくり（`suggest`。クラウドのモデルは拒否、機密は除外）と取り込み（`adopt`。確認済み・既知のテーマのみ）。`SEITON_HOME` があればその中だけを読み書きする（テストが実データに触れないため） |
 | `dlorg/data/eval/gold.jsonl` | 公開用のダミー（3件）。実データは `eval/gold.local.jsonl`（リポジトリ直下） |
 | `seiton.spec` / `build_exe.ps1` | PyInstaller の設定とビルド・動作確認スクリプト（`.ps1` は UTF-8 BOM 付き。Windows PowerShell 5.1 でも動かすため。BOM を外さない） |
 | `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI（`--json`・終了コード）／providers・クラウド安全策（`test_providers.py`）のテスト。公開用 `dlorg/data/config.json` だけを読む（`.local` に依存しない） |
@@ -118,7 +119,7 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 （6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）
 （5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。）
 （7. デスクトップ対応 は完了：`--target` 複数・`config.targets`・`profiles`。`api.resolve_targets` / `target_options`、`rules.scan(keep_ext, keep_folders)`。`run` の記録は schema_version 2（`targets` 配列）。実機のデスクトップでの確認は未了。）
-8. **評価セットの拡充**：画像・スキャン・zip の正解を増やす。間違いを見つけたら `eval/gold.local.jsonl` に足して再採点。
+8. **評価セットの拡充**（道具は実装済み・**正解の確認は人の作業**）：`gold-suggest` が、正解データに無い画像・スキャンPDF・zip の候補を、ローカルモデルの提案つきで `eval/gold.candidates.local.jsonl` に書く（`confirmed: false`）。人が直して `confirmed: true` にし、`gold-suggest --adopt` で `gold.local.jsonl` に追記する。**モデルの提案を確認なしに正解へ入れない**（採点が自己採点になるため）。手元の正解は 72件中 PDF 56・画像 2・zip 0・スキャン 0 なので、まずここを埋める（対象になりうるのは画像746・スキャン56・zip143）。間違いを見つけたら同じ要領で足して再採点。取り込み後は `compare --gold-only` で数値を取り直し、上の「評価の推移」に追記する。
 9. 英語README、テーマ・言語の設定化（OSS として海外でも使えるように）。
 
 ## 作業時の注意
