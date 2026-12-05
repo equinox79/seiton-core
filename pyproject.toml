@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seiton-core"
+version = "0.1.0"
+description = "ローカルの軽量LLMでダウンロードフォルダを整理する（計画JSONを作り、確認してから実行・取り消し）"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pymupdf>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "jsonschema>=4"]
+
+[project.scripts]
+seiton = "organize:main"
+
+[tool.setuptools]
+packages = ["dlorg"]
+py-modules = ["organize"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

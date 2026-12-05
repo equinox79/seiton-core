@@ -1,0 +1,119 @@
+# Seiton-core（旧 dl-organizer）— 引き継ぎメモ（Claude Code 用）
+
+Windows の「ダウンロード」（将来は「デスクトップ」も）を、**ローカルの軽量LLM（Ollama）で**整理するツール。
+claude.ai のチャットで設計・評価し、Claude Code で `apply` / API 化 / テストまで進めた。
+
+## 目的とゴール
+- 最終ゴール：実行（定期実行）するとダウンロード／デスクトップが勝手にきれいになる。
+- **既定はローカルの軽量LLMで動くこと**。賢さはプロンプト・few-shot・ルール・評価セットで補う。
+- **目指す形（合意済み）**：
+  1. **他のソフト・言語（Rust / Tauri / C# / Python など）から呼びやすい**。境界は「計画JSON」。
+  2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
+  3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
+  4. このリポジトリ単体でも、付属の簡易CLIで使える。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。テスト77件。
+
+## 実行環境
+- Windows、RTX 5050（VRAM 8GB）、メモリ48GB、Python 3.10以上（開発は3.12）。
+- Ollama：既定モデルは `qwen3.5:4b`（`config.json` の `models` の先頭）。比較用に `qwen3.5:9b`、`gemma4:e4b`。
+- インストール：`pip install -e ".[dev]"`（開発モード。`seiton` コマンド＝`python organize.py`）。`pytest` は Ollama なしで動く。
+  **通常の `pip install .` は未対応**（`config.json`・`prompts/` などをリポジトリ直下から読むため同梱されない）。
+
+## 使い方
+```powershell
+python organize.py plan --json out\plan.json     # 整理計画（何も動かさない）。HTML/CSVは out\ に出る
+python organize.py apply out\plan.json           # 何をどこへ動かすか一覧だけ（dry-run）
+python organize.py apply out\plan.json --execute # 実際に移動
+python organize.py undo out\apply_log_<日時>.csv # 取り消し
+python organize.py plan --images                 # 意味のない名前の画像・スキャンPDFも画像としてLLMに見せる
+python organize.py plan --model mock             # Ollamaなし（キーワード判定のみ。基準線）
+python organize.py compare --gold-only           # 正解データで採点（モデル比較）
+python -m pytest -q                              # テスト
+```
+他のソフトから：`from dlorg import api` → `api.plan()` / `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`。
+
+## 構成
+| ファイル | 役割 |
+|---|---|
+| `dlorg/api.py` | **公開API（他のソフトはここだけ使う）**：`plan` / `plan_items` / `to_plan` / `save_plan` / `load_plan` / `plan_moves` / `apply_plan` / `undo`、設定読み込み（`load_config`、`.local` の重ね合わせ）、LLM問い合わせとキャッシュ |
+| `organize.py` | 付属の簡易CLI（plan / compare / apply / undo）と採点。ロジックは持たず `api` を呼ぶ |
+| `dlorg/paths.py` | `*.local.*` があればそちらを優先して解決する |
+| `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
+| `dlorg/extract.py` | 中身の取り出し（PDFはPyMuPDF、Office XML、テキスト、zipの中身一覧、画像・PDF1ページ目のPNG化） |
+| `dlorg/llm.py` | Ollama `/api/chat`（`format`=JSONスキーマ、`think:false`、温度0）、Mock |
+| `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、モデル比較HTML |
+| `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |
+| `config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
+| `prompts/system.md` / `fewshot.jsonl` | LLMへの指示とfew-shot（公開用は一般化済み）。**few-shotに評価セットと同じファイルを入れないこと** |
+| `eval/gold.jsonl` | 公開用のダミー（3件）。実データは `eval/gold.local.jsonl` |
+| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI のテスト。公開用 `config.json` だけを読む（`.local` に依存しない） |
+
+## 個人の中身は `*.local.*` に置く（git 管理外）
+`config.local.json`（`themes` と `theme_keywords`。手元は11種＋趣味）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
+読み込みは `.local` 優先。`config.local.json` は**書いた項目だけ上書き**し、辞書は再帰的に重ねる。
+**キー順は「個人用のキー → 公開側の残り」**（`api._merge`）。`theme_keywords` は順序が優先順位なので、ここを崩すと採点が落ちる（過去に `趣味` が後ろに回って mock が 80.6%→77.8% に下がった）。
+**`*.local.*` と `out/` をコミットしない。**
+
+## 決定事項（ユーザーと合意済み）
+- **フォルダ分けは「年＼テーマ」**。公開用の既定は10種、手元は11種（趣味／学校・受験／家族・旅行・行事／健康・医療／お金・保険・公的書類／住まい・管理組合／仕事・学習／PC・IT・ソフト／機密・認証情報／写真・画像／その他）。
+- **ファイル名は `YYYY-MM-DD_内容.ext`**（日付が本文に無ければ日付なし）。
+- **改名するのは意味のない名前だけ**（ハッシュ名・UUID・download・無題・Scan… など。`meaningless_name_pattern`）。読める名前はテーマだけ判定し、名前は変えない。
+- **ファイル名に使う日付**：案内・要項・日程表 → 開催日（期間なら初日）／請求・領収・通知・証明・申込 → 発行日／議事録・メモ・資料 → 会議の日・書いた日。ダウンロード日は使わない。
+- **写真の書き出しzip（Photos-001…、AmazonPhotos…）は名前を変えない。**
+- **削除の判断にLLMを使わない**（ルールのみ：完全重複、ダウンロード途中、旧版／90日超のインストーラ、ドライバ展開フォルダ、保存Webページの付属、空フォルダ）。重要書類テーマは削除候補から外す。
+- **`apply` の仕様**：
+  - 移動先は `Downloads\_整理済み\年\テーマ\`（提案名があれば改名）。削除候補は `Downloads\_to_delete\`（元の相対パス。**完全削除はしない**）。設定は `config.json` の `apply`。
+  - 動かさない（「見送り」と理由を表示）：更新7日未満、機密（`sensitive`）、要確認、計画の作成後に変更されたファイル、ファイル名にパス区切りなどを含む提案。
+  - 移動先は必ず `_整理済み` / `_to_delete` の中（計画JSONが外部ツール製でも範囲を越えさせない）。同名は上書きせず連番。移動前後でサイズ・SHA-256 を確認。
+  - `out\apply_log_*.csv`（元パス・新パス・SHA-256）を書き、`undo` で戻す。元の場所に別ファイルがある／移動後に内容が変わっている場合は戻さず報告。
+  - `_整理済み` と `_to_delete` は次回以降の走査から除外。
+- dry-run が既定。ファイルを変更する機能は明示フラグ（`--execute`）でのみ動かす。
+
+## クラウドLLM（Claude API など）の安全策（実装時に必ず守る）
+ダウンロードフォルダには個人情報・認証情報が含まれる。クラウドに送ると本文・画像が外部に出る。
+- **既定は常にローカル**。クラウドは設定で明示的に有効にしたときだけ使う。
+- **機密と判定したファイルは送らない**。送る前の判定はルールだけ（Luhn、パスワード語、機密キーワード）で行う。
+- **画像は別スイッチで許可制**（本文より漏れ方が大きい）。
+- 初回は「何が送られるか」を表示して確認する。APIキーは環境変数（`api_key_env`）で受け取り、設定ファイルに書かせない。
+
+## 評価の推移（実データ72件。手元の `eval/gold.local.jsonl`）
+| 時点 | モデル | テーマ | 日付 | 名前の近さ | 機密の検出 | 秒/件 |
+|---|---|---|---|---|---|---|
+| 初回 | qwen3.5:4b | 76%（採点基準修正後 90%） | 68% | 0.61 | 4/7 | 2.7 |
+| プロンプト改善1 | qwen3.5:9b | 94% | 74% | 0.62 | 4/7 | 5.1 |
+| 〃 | qwen3.5:4b | 94% | 78% | 0.63 | 4/7 | 1.1 |
+| 〃 | gemma4:e4b | 90% | 74% | 0.63 | 6/7 | 1.0 |
+| 日付方針の統一後 | **qwen3.5:4b** | **96%** | **83%** | 0.62 | 5/7 | 1.1 |
+| 基準線 | mock | 81% | 61% | 0.25 | 0/7 | — |
+
+結論：**qwen3.5:4b を既定**（9Bと精度同等で5倍速い）。gemmaは機密検出が良いが画像に弱い。
+注意：*.local.* 分離のあとは、**実モデルでの再採点をしていない**（mock だけ 80.6% / 61.1% で一致を確認）。実モデルで `compare --gold-only` を回して上の数値と比べること。
+mock の回答はキャッシュしない。実モデルのキャッシュは `out\cache_<model>_<プロンプト版>.jsonl`（設定を変えた検証は新しい `--out` で）。
+
+## 既知の課題
+- 本文に無い名称を作る幻覚が少し残る（実在の大会名を別の大会名にしてしまう、など）。名前は「提案」として扱う。
+- OCRの読み違い（固有名詞の1文字違い、など）。
+- 書類の写真が `kind=写真` と判定され、テーマが「写真・画像」のまま残ることがある。
+- 機密の誤検出：本文に "password" の語があるだけの資料（技術資料のPDFなど）。
+- 「その他」に残るもの：アプリ固有形式（.xcf .af .dzvc .aly など）、中身の読めないファイル。
+- 画像判定（`--images`）は評価セットに正解が少なく、精度を十分に測れていない。
+- 濁点が分解形（NFD）のファイル名がある。照合は NFC 正規化で対応済み。
+- Windows 前提（パス・フォルダ名・日本語のテーマ）。Mac / Linux は未確認。
+- 置き場所は `F:\tools\Seiton-core`。整理対象の既定は `%USERPROFILE%\Downloads`。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
+
+## 次のタスク（優先順）
+1. **LICENSE と CI**（GitHub Actions で `pytest`）。公開前の最低条件。公開範囲（Private / Public）はユーザーが決める。
+2. **JSON出力の整理**：`plan --json -` で標準出力にJSONだけ（進捗は標準エラー）、終了コードの定義、`apply` / `undo` の結果もJSONで返す。
+3. **`providers`**：`config.json` に `providers`（`ollama` / `openai`（OpenAI互換）/ `anthropic`）を定義し `--model` で選ぶ。出力のJSON強制は型ごとに変える（Ollama=`format`、OpenAI系=`response_format`、Claude=tool use）。上の安全策を実装する。
+4. **`serve`**（任意）：`127.0.0.1` だけで待ち受けるHTTP API（`/plan` `/apply` `/undo` `/health`、時間のかかる `plan` はジョブID方式）。OpenAPI を定義。
+5. **配布**：通常インストール用にデータ（`config.json`・`prompts/`）をパッケージへ同梱、PyInstaller で exe 化（Tauri の sidecar 用）。
+6. **定期実行**：タスクスケジューラーで `plan` → `apply`。結果のHTMLを残す。Ollama停止時は何もせず終了。
+7. **デスクトップ対応**：`--target` に複数指定、またはconfigで対象一覧を持つ。
+8. **評価セットの拡充**：画像・スキャン・zip の正解を増やす。間違いを見つけたら `eval/gold.local.jsonl` に足して再採点。
+9. 英語README、テーマ・言語の設定化（OSS として海外でも使えるように）。
+
+## 作業時の注意
+- ダウンロードフォルダには個人情報・認証情報が含まれる。中身を外部に送る処理を、上の安全策なしに追加しない（既定のOllamaは localhost のみ）。
+- 実ファイルの移動・削除を伴う変更は、必ず dry-run の結果をユーザーに見せて合意を取ってから。実フォルダで `--execute` する前に `apply`（dry-run）の一覧を確認する。
+- プロンプトや few-shot を変えたら `compare --gold-only` で採点し、前の数値と比べる（キャッシュはプロンプト版ごとに自動で分かれる）。
+- ファイルを動かす処理を変えたら `tests/test_apply.py` を必ず通す（パス脱出・上書き・undo のテストがある）。

@@ -1,0 +1,115 @@
+# Seiton-core — ダウンロードフォルダ整理（軽量LLM版）
+
+ローカルのLLM（Ollama）で、ダウンロードフォルダの整理計画を作り、必要なら実行します。
+
+- `plan` は**ファイルを一切変更しません**。提案をレポートと計画JSONにするだけです。
+- `apply` も既定は一覧表示だけです。`--execute` を付けたときだけ移動します（`undo` で戻せます）。
+- エンジンは `dlorg/api.py`。他のソフトからはここだけを使います。`organize.py` は付属の簡易CLIです。
+
+## 仕組み
+| 担当 | やること |
+|---|---|
+| ルール（`dlorg/rules.py`） | 完全重複（SHA-256）、空フォルダ、ドライバ展開フォルダ、古いインストーラ、ダウンロード途中のファイル、ブラウザの「(1)」、先頭日付の統一、Notion書き出しのUUID除去、重要書類の保護 |
+| LLM（`dlorg/llm.py`） | ルールでは決められないファイル（意味のない名前・テーマ不明）だけを1件ずつ判定し、`テーマ / 文書の日付 / 名前 / 機密か` をJSONで返す |
+| 知識（`config.json`、`prompts/`） | テーマ一覧とキーワード辞書、命名規則、few-shot例 |
+| 評価（`eval/gold.jsonl`） | 正解データ。モデルの採点に使う。同梱はダミーなので、自分のファイルで作る（下の「自分用の設定」） |
+
+**削除の判断にはLLMを関わらせていません。** 削除候補はルールだけで決めます。
+
+## 準備（初回だけ）
+```powershell
+cd Seiton-core
+pip install pymupdf
+ollama pull qwen3.5:9b
+ollama pull qwen3.5:4b
+ollama pull gemma4:e4b
+```
+モデル名（タグ）が違うときは `config.json` の `"models"` を書き換えてください。
+
+## インストールとテスト
+```powershell
+pip install -e .          # `seiton` コマンドが使えるようになる（`python organize.py` と同じ）
+pip install -e ".[dev]"   # テスト用（pytest, jsonschema）
+pytest                    # Ollama なしで動く（Mock を使用）
+```
+**注意:** 設定・プロンプト・評価データはリポジトリ直下を読むので、今は `-e`（開発モード）でのインストールだけを想定しています。`pip install .`（通常インストール）では同梱データが入りません。
+
+## 使い方
+```powershell
+# 1) まず採点だけ（正解データ72件 × モデル数。速い）
+python organize.py compare --gold-only
+
+# 2) 全件の整理レポートもモデルごとに作る
+python organize.py compare
+
+# 1モデルだけで全件レポート
+python organize.py plan --model qwen3.5:9b
+
+# 意味のない名前の画像・スキャンPDFも、画像としてモデルに見せる（遅い）
+python organize.py plan --model qwen3.5:9b --images
+
+# デスクトップを対象にする
+python organize.py plan --model qwen3.5:9b --target "%USERPROFILE%\Desktop"
+
+# Ollamaなしで動作確認（キーワード判定のみ）
+python organize.py plan --model mock
+```
+結果は `out\` に出ます。
+- `compare.html` … モデル比較（テーマ正解率・日付正解率・名前の近さ・機密の検出・速度）
+- `plan_Downloads_<モデル>.html / .csv` … 全件の提案（判定・テーマ・年・提案フォルダ・提案名・理由）
+- `cache_<モデル>_<版>.jsonl` … LLMの回答キャッシュ。同じファイル・同じプロンプトなら2回目から問い合わせない
+
+比較表の `mock` は「LLMを使わずキーワードだけで判定した場合」の基準線です。
+キーワード辞書はこのダウンロードフォルダを見て作ったので、テーマ正解率は実力より高めに出ます。
+
+## 自分用の設定（公開しない部分）
+同梱の `config.json`・`prompts/`・`eval/gold.jsonl` は一般的な既定とダミーです。自分の書類名・固有名詞・テーマを入れるときは、`.local` 付きのファイルに置きます。`*.local.*` は `.gitignore` で除外され、**あれば既定より優先して読み込まれます**。
+
+| 既定（公開） | 自分用（手元のみ） | 上書きの仕方 |
+|---|---|---|
+| `config.json` | `config.local.json` | 書いた項目だけ上書き。`theme_keywords` は**書いたテーマが先に判定される**（上から順に優先） |
+| `prompts/system.md` | `prompts/system.local.md` | ファイルごと差し替え |
+| `prompts/fewshot.jsonl` | `prompts/fewshot.local.jsonl` | ファイルごと差し替え |
+| `eval/gold.jsonl` | `eval/gold.local.jsonl` | ファイルごと差し替え |
+
+## 賢くする手順
+1. `compare.html` で、間違えたファイルの傾向を見る
+2. 直し方を決める
+   - テーマの境界があいまい → `prompts/system.md` の「テーマの目安」を足す
+   - 同じ種類の間違いが続く → `prompts/fewshot.jsonl` に例を1件足す（**正解データと同じファイルは入れない**）
+   - キーワードで確実に決まるもの → `config.json` の `theme_keywords` に足す
+3. `compare --gold-only` で採点し直す（プロンプトやfew-shotを変えると自動で別キャッシュになるので、消さなくてよい）
+
+## 整理を実行する（apply / undo）
+```powershell
+python organize.py plan --json out\plan.json      # 1) 計画JSONを作る（何も動かさない）
+python organize.py apply out\plan.json            # 2) 何をどこへ動かすか一覧だけ表示（dry-run）
+python organize.py apply out\plan.json --execute  # 3) 実際に移動
+python organize.py undo out\apply_log_<日時>.csv  # 取り消し
+```
+- 通常のファイル → `Downloads\_整理済み\年\テーマ\`（提案名があれば改名）
+- 削除候補 → `Downloads\_to_delete\`（元の相対パスのまま隔離。**完全削除はしません**）
+- **動かさないもの**（理由つきで「見送り」と表示）：更新から7日未満、機密の可能性があるもの、要確認、計画の作成後に変更されたもの
+- 同名があれば上書きせず連番を付けます。移動の前後でサイズとSHA-256を確認し、`out\apply_log_*.csv` に記録します
+- `_整理済み`・`_to_delete` は次回以降の走査から除外されます
+- フォルダ名と日数は `config.json` の `apply` で変えられます
+
+**初めて `--execute` するときは、先に `apply`（dry-run）の一覧を必ず確認してください。**
+
+## 他のソフトから使う
+Pythonから：
+```python
+from dlorg import api
+plan = api.plan(r"C:\Users\me\Downloads", model="qwen3.5:4b")   # 計画（dict）
+api.save_plan(plan, "plan.json")
+res = api.apply_plan(plan)                    # 既定は一覧だけ。api.apply_plan(plan, execute=True) で実行
+api.undo(res["log"])                          # execute=True のときのログを渡す
+```
+Python以外から：`python organize.py plan --json plan.json` を子プロセスで呼び、JSONを読みます。
+計画の形は `schema/plan.schema.json` です（各項目に `action` = keep / delete_candidate / review、`dest_dir`、`new_name`、`sensitive`、`reasons` など）。
+公開APIは `dlorg/api.py` だけです。入出力は計画JSONに統一しています。
+
+## 今後（未実装）
+- タスクスケジューラーでの定期実行（ダウンロード・デスクトップを自動で整理。Ollama停止時は何もしない）
+- デスクトップなど複数フォルダの対象指定
+- OpenAI互換API（llama.cpp、LM Studio など）への対応
