@@ -549,11 +549,17 @@ def undo(log_path: str, *, progress=_noop) -> dict:
     return {"restored": done, "skipped": skipped}
 
 
-def load_plan(path: str) -> dict:
-    with open(path, encoding="utf-8") as f:
-        p = json.load(f)
+def validate_plan(p) -> dict:
+    """計画JSONの最低限の形を確かめる（ValueError）。apply の前に使う。"""
+    if not isinstance(p, dict):
+        raise ValueError("計画は JSON のオブジェクトである必要があります")
     if p.get("schema_version") != SCHEMA_VERSION:
         raise ValueError(f"未対応の計画バージョン: {p.get('schema_version')}")
     if not isinstance(p.get("root"), str) or not isinstance(p.get("entries"), list):
         raise ValueError("root（文字列）と entries（配列）が必要")
     return p
+
+
+def load_plan(path: str) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return validate_plan(json.load(f))

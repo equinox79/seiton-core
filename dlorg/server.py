@@ -1,0 +1,494 @@
+"""`seiton serve`：他のソフト（Tauri・C#・ブラウザ以外のアプリ）から HTTP で使うためのローカルAPI。標準ライブラリだけ。
+
+**ファイルを動かせるAPIなので、守りを固めてある**（何もしないと、開いているWebページから localhost を叩かれて、
+勝手に整理（移動）されうる）:
+  - 待ち受けは 127.0.0.1 などのループバックだけ。それ以外のアドレスは起動時に拒否する。
+  - 全リクエストにトークン（Authorization: Bearer）が要る。起動時に乱数で作り、標準出力の1行目のJSONで親プロセスに渡す。
+  - Host ヘッダがループバックのもの以外（DNS rebinding）と、Origin ヘッダのあるもの（ブラウザからの別オリジン）は拒否する。CORS は出さない。
+  - apply は {"execute": true} と明示したときだけ動かす（既定は dry-run）。undo が読めるのは出力フォルダ内の apply_log_*.csv だけ。
+  - クラウドLLMへの送信は、リクエストごとの "allow_cloud": true が要る（無ければ plan のジョブが終了コード5相当で失敗する）。
+
+エンドポイントは openapi_spec()（= schema/openapi.json、GET /openapi.json）を参照。時間のかかる plan はジョブ（ID）で返す。
+"""
+from __future__ import annotations
+import hmac, json, os, queue, re, secrets, threading, time, uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import dlorg
+from . import api, llm
+
+MAX_BODY = 32 << 20          # 32 MiB（数万件の計画JSONでも十分）
+KEEP_JOBS = 50               # 終わったジョブを覚えておく数
+LOG_LINES = 500              # ジョブの進捗ログの上限（行）
+LOG_NAME = re.compile(r"^apply_log_[0-9\-]+\.csv$")
+
+
+class HttpError(Exception):
+    """status = HTTPの状態、code = CLIの終了コードと同じ意味の番号（1 想定外／3 入力・設定／5 クラウド未確認 …）。"""
+
+    def __init__(self, status, code, message):
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def bad(message, status=400):
+    return HttpError(status, 3, message)
+
+
+# ---------- ジョブ ----------
+class Job:
+    def __init__(self, params):
+        self.id = uuid.uuid4().hex[:12]
+        self.params = params
+        self.status = "queued"                       # queued → running → done / error
+        self.created_at = time.time()
+        self.started_at = self.finished_at = None
+        self.lines, self.result, self.error = [], None, None
+        self.lock = threading.Lock()
+
+    def log(self, *a):
+        with self.lock:
+            self.lines.append(" ".join(str(x) for x in a))
+            del self.lines[:-LOG_LINES]
+
+    def to_dict(self, full=True):
+        with self.lock:
+            d = {"job_id": self.id, "status": self.status, "targets": [t["path"] for t in self.params["targets"]],
+                 "model": self.params["model"], "created_at": self.created_at,
+                 "started_at": self.started_at, "finished_at": self.finished_at}
+            if full:
+                d.update(progress=list(self.lines), result=self.result, error=self.error)
+            elif self.error:
+                d["error"] = self.error
+            return d
+
+
+class Jobs:
+    """plan のジョブを1本ずつ順に実行する（LLM を同時に何本も叩かない）。"""
+
+    def __init__(self, run):
+        self.run, self.jobs, self.q, self.lock = run, {}, queue.Queue(), threading.Lock()
+        self.stopping = False
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def submit(self, params) -> Job:
+        job = Job(params)
+        with self.lock:
+            self.jobs[job.id] = job
+            self._prune()
+        self.q.put(job)
+        return job
+
+    def get(self, job_id):
+        with self.lock:
+            return self.jobs.get(job_id)
+
+    def all(self):
+        with self.lock:
+            return list(self.jobs.values())
+
+    def _prune(self):
+        done = [j for j in self.jobs.values() if j.status in ("done", "error")]
+        for j in sorted(done, key=lambda j: j.finished_at or 0)[:max(0, len(done) - KEEP_JOBS)]:
+            del self.jobs[j.id]
+
+    def _worker(self):
+        while True:
+            job = self.q.get()
+            if job is None:
+                return
+            job.status, job.started_at = "running", time.time()
+            try:
+                job.result = self.run(job)
+                job.status = "done"
+            except llm.ProviderError as ex:
+                job.status, job.error = "error", {"code": 3, "message": str(ex)}
+            except llm.ConsentRequired as ex:
+                job.status, job.error = "error", {"code": 5, "message": str(ex)}
+            except Exception as ex:                  # 想定外。サーバーは落とさない
+                job.status, job.error = "error", {"code": 1, "message": f"{type(ex).__name__}: {ex}"}
+            job.finished_at = time.time()
+            with self.lock:
+                self._prune()
+
+
+# ---------- アプリ（サーバーが持つ状態） ----------
+class App:
+    def __init__(self, cfg, out_dir, token, verbose=None):
+        self.cfg, self.out_dir, self.token = cfg, os.path.abspath(out_dir), token
+        self.verbose = verbose
+        self.move_lock = threading.Lock()            # apply / undo は同時に1つだけ
+        self.jobs = Jobs(self._run_plan)
+        self.httpd = None
+
+    # --- plan ---
+    def parse_plan_request(self, body) -> dict:
+        targets = body.get("targets", body.get("target"))
+        if isinstance(targets, (str, dict)):
+            targets = [targets]
+        if targets is not None and (not isinstance(targets, list) or not targets
+                                    or not all(isinstance(t, (str, dict)) and (isinstance(t, str) or isinstance(t.get("path"), str)) for t in targets)):
+            raise bad("targets は、フォルダのパス（文字列）か {\"path\": ..., \"profile\": ...} のリストで指定してください")
+        resolved = api.resolve_targets(self.cfg, targets)           # ProviderError（未定義のプロファイル）は呼び出し側で 400
+        missing = [t["path"] for t in resolved if not os.path.isdir(t["path"])]
+        if missing:
+            raise bad("対象フォルダが見つかりません: " + "、".join(missing))
+        model = body.get("model") or self.cfg["models"][0]
+        if not isinstance(model, str):
+            raise bad("model は文字列で指定してください")
+        limit = body.get("limit", 0)
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
+            raise bad("limit は 0 以上の整数で指定してください")
+        for k in ("images", "allow_cloud"):
+            if not isinstance(body.get(k, False), bool):
+                raise bad(f"{k} は true / false で指定してください")
+        llm.make_client(self.cfg, model)                            # プロバイダの設定ミスは、ジョブを作る前に 400 で返す
+        return {"targets": resolved, "model": model, "limit": limit,
+                "images": bool(body.get("images")), "allow_cloud": bool(body.get("allow_cloud"))}
+
+    def _run_plan(self, job) -> dict:
+        p, plans, code = job.params, [], 0
+        confirm = lambda disclosure: p["allow_cloud"]               # 無人なので、問い合わせずに許可フラグだけで決める
+        for t in p["targets"]:
+            job.log(f"=== {t['label']}（{t['path']}／{t['options']['profile']}）===")
+            items, extra, meta = api.plan_items(t["path"], p["model"], cfg=self.cfg, out_dir=self.out_dir, images=p["images"],
+                                                limit=p["limit"], progress=job.log, confirm=confirm, options=t["options"])
+            plans.append(api.to_plan(items, extra, meta))
+            if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
+                code = 4                                            # LLM に接続できない（計画は出る）
+        return {"exit_code": code, "plans": plans}
+
+    # --- apply / undo ---
+    def apply(self, body) -> dict:
+        execute = body.get("execute", False)
+        if not isinstance(execute, bool):
+            raise bad("execute は true / false で指定してください")
+        if "plan" in body:
+            plan = body["plan"]
+        elif "job_id" in body:
+            job = self.jobs.get(body["job_id"])
+            if job is None:
+                raise HttpError(404, 3, f"ジョブが見つかりません: {body['job_id']}")
+            if job.status != "done":
+                raise HttpError(409, 3, f"ジョブはまだ完了していません（{job.status}）")
+            idx = body.get("index", 0)
+            plans = job.result["plans"]
+            if not isinstance(idx, int) or isinstance(idx, bool) or not 0 <= idx < len(plans):
+                raise bad(f"index は 0〜{len(plans) - 1} で指定してください")
+            plan = plans[idx]
+        else:
+            raise bad("plan（計画JSON）か job_id が必要です")
+        try:
+            api.validate_plan(plan)
+        except ValueError as ex:
+            raise bad(f"計画JSONの形が不正です: {ex}")
+        if not os.path.isdir(plan["root"]):
+            raise bad(f"対象フォルダが見つかりません: {plan['root']}")
+        with self.move_lock:
+            try:
+                r = api.apply_plan(plan, execute=execute, cfg=self.cfg, log_dir=self.out_dir)
+            except (KeyError, TypeError, AttributeError) as ex:       # 必須項目の欠けた entries など
+                raise bad(f"計画JSONの形が不正です（{type(ex).__name__}: {ex}）")
+        return {"schema_version": api.SCHEMA_VERSION, "command": "apply", **r}
+
+    def undo(self, body) -> dict:
+        log = body.get("log")
+        if not isinstance(log, str) or not log:
+            raise bad("log（apply のログCSV）が必要です")
+        path = os.path.abspath(log if os.path.isabs(log) else os.path.join(self.out_dir, log))
+        inside = os.path.normcase(os.path.dirname(path)) == os.path.normcase(self.out_dir)
+        if not inside or not LOG_NAME.match(os.path.basename(path)):
+            raise bad("undo できるのは、出力フォルダにある apply_log_*.csv だけです")
+        if not os.path.isfile(path):
+            raise HttpError(404, 3, f"ログが見つかりません: {path}")
+        with self.move_lock:
+            try:
+                r = api.undo(path)
+            except (OSError, KeyError, ValueError) as ex:
+                raise bad(f"ログを読めません: {ex}")
+        return {"schema_version": api.SCHEMA_VERSION, "command": "undo", **r}
+
+    # --- health ---
+    def health(self, query) -> dict:
+        model = (query.get("model") or [None])[0] or self.cfg["models"][0]
+        try:
+            client = llm.make_client(self.cfg, model)
+            ok, why = client.health(self.cfg.get("schedule", {}).get("health_timeout_sec", 3)) if hasattr(client, "health") else (True, "")
+            llm_state = {"model": model, "provider": getattr(client, "name", "ollama"), "ok": ok, "reason": why}
+        except llm.ProviderError as ex:
+            llm_state = {"model": model, "provider": None, "ok": False, "reason": str(ex)}
+        running = [j for j in self.jobs.all() if j.status in ("queued", "running")]
+        return {"status": "ok", "version": dlorg.__version__, "language": self.cfg.get("language", "ja"),
+                "out_dir": self.out_dir, "jobs_active": len(running), "llm": llm_state}
+
+
+# ---------- HTTP ----------
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Seiton"
+    timeout = 30             # 本文を送ってこないクライアントでスレッドを塞がれない
+    app: App = None          # サーバー作成時に差し替える
+
+    def log_message(self, fmt, *args):
+        if self.app.verbose:
+            self.app.verbose(f"{self.address_string()} {fmt % args}")
+
+    def do_GET(self):
+        self._dispatch("GET")
+
+    def do_POST(self):
+        self._dispatch("POST")
+
+    def do_DELETE(self):
+        self._dispatch("DELETE")
+
+    def do_PUT(self):
+        self._dispatch("PUT")
+
+    def do_PATCH(self):
+        self._dispatch("PATCH")
+
+    def _send(self, status, obj):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _guard(self):
+        port = self.server.server_address[1]
+        host = (self.headers.get("Host") or "").lower()
+        if host not in (f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"):
+            raise HttpError(403, 3, "Host ヘッダが不正です（ループバックのアドレスで接続してください）")
+        if self.headers.get("Origin") is not None:
+            raise HttpError(403, 3, "ブラウザからの別オリジンのリクエストは受け付けません")
+        got = self.headers.get("Authorization") or ""
+        want = "Bearer " + self.app.token
+        if not hmac.compare_digest(got.encode("utf-8"), want.encode("utf-8")):
+            raise HttpError(401, 3, "認証が必要です（Authorization: Bearer <トークン>）")
+
+    def _read_raw(self):
+        """本文を先に読む（認証エラーなどで読まずに応答すると、未読のデータが残って接続がリセットされる）。
+        上限を超える本文は、メモリに溜めずに読み捨てる。(本文, エラー種別) を返す。"""
+        n = self.headers.get("Content-Length")
+        if n is None:
+            return b"", None
+        try:
+            n = int(n)
+            if n < 0:
+                raise ValueError
+        except ValueError:
+            return b"", "bad"
+        if n > self.server.max_body:
+            left = n
+            while left > 0:
+                chunk = self.rfile.read(min(left, 1 << 20))
+                if not chunk:
+                    break
+                left -= len(chunk)
+            return b"", "big"
+        return (self.rfile.read(n) if n else b""), None
+
+    def _body(self) -> dict:
+        raw, err = self._raw, self._raw_err
+        if err == "bad":
+            raise bad("Content-Length が不正です")
+        if err == "big":
+            raise HttpError(413, 3, f"リクエストが大きすぎます（上限 {self.server.max_body} バイト）")
+        if not raw.strip():
+            return {}
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise bad("リクエストの本文が JSON ではありません")
+        if not isinstance(body, dict):
+            raise bad("リクエストの本文は JSON のオブジェクトにしてください")
+        return body
+
+    def _dispatch(self, method):
+        try:
+            self._raw, self._raw_err = self._read_raw()
+            self._guard()
+            url = urlparse(self.path)
+            matched = [(m, name, mt) for m, pattern, name in ROUTES if (mt := re.fullmatch(pattern, url.path))]
+            if not matched:
+                raise HttpError(404, 3, f"見つかりません: {url.path}")
+            hit = next((x for x in matched if x[0] == method), None)
+            if hit is None:
+                raise HttpError(405, 3, f"{method} は使えません")
+            _, name, mt = hit
+            status, obj = getattr(self, "r_" + name)(mt, parse_qs(url.query))
+            self._send(status, obj)
+        except HttpError as ex:
+            self._send(ex.status, {"error": {"code": ex.code, "message": ex.message}})
+        except llm.ProviderError as ex:
+            self._send(400, {"error": {"code": 3, "message": str(ex)}})
+        except llm.ConsentRequired as ex:
+            self._send(409, {"error": {"code": 5, "message": str(ex)}})
+        except Exception as ex:                       # 想定外。詳細（パスなど）は返さず、型だけ
+            self._send(500, {"error": {"code": 1, "message": f"内部エラー: {type(ex).__name__}"}})
+
+    # --- ルート ---
+    def r_health(self, mt, q):
+        return 200, self.app.health(q)
+
+    def r_openapi(self, mt, q):
+        return 200, openapi_spec()
+
+    def r_plan(self, mt, q):
+        job = self.app.jobs.submit(self.app.parse_plan_request(self._body()))
+        return 202, job.to_dict(full=False)
+
+    def r_jobs(self, mt, q):
+        return 200, {"jobs": [j.to_dict(full=False) for j in sorted(self.app.jobs.all(), key=lambda j: j.created_at)]}
+
+    def r_job(self, mt, q):
+        job = self.app.jobs.get(mt.group(1))
+        if job is None:
+            raise HttpError(404, 3, f"ジョブが見つかりません: {mt.group(1)}")
+        return 200, job.to_dict()
+
+    def r_apply(self, mt, q):
+        return 200, self.app.apply(self._body())
+
+    def r_undo(self, mt, q):
+        return 200, self.app.undo(self._body())
+
+    def r_shutdown(self, mt, q):
+        threading.Thread(target=self.server.shutdown, daemon=True).start()
+        return 200, {"status": "shutting down"}
+
+
+ROUTES = [
+    ("GET", r"/health", "health"),
+    ("GET", r"/openapi\.json", "openapi"),
+    ("POST", r"/plan", "plan"),
+    ("GET", r"/jobs", "jobs"),
+    ("GET", r"/jobs/([0-9a-f]{12})", "job"),
+    ("POST", r"/apply", "apply"),
+    ("POST", r"/undo", "undo"),
+    ("POST", r"/shutdown", "shutdown"),
+]
+
+
+def make_server(cfg, out_dir, *, host="127.0.0.1", port=0, token=None, max_body=MAX_BODY, verbose=None):
+    """待ち受けるサーバーを作る（serve_forever() は呼び出し側）。ループバック以外の host は ProviderError。
+    返す server に .app（App）と .token、.url がある。"""
+    if not llm.is_loopback(host):
+        raise llm.ProviderError(f"serve は 127.0.0.1 などのループバックだけで待ち受けます（指定: {host}）")
+    token = token or secrets.token_urlsafe(32)
+    if len(token) < 16:
+        raise llm.ProviderError("トークンは16文字以上にしてください（推測されないように）")
+    app = App(cfg, out_dir, token, verbose)
+    handler = type("BoundHandler", (Handler,), {"app": app})
+    httpd = ThreadingHTTPServer((host, port), handler)
+    httpd.daemon_threads = True
+    httpd.max_body = max_body
+    app.httpd = httpd
+    httpd.app, httpd.token = app, token
+    httpd.url = f"http://{host if host != 'localhost' else '127.0.0.1'}:{httpd.server_address[1]}"
+    return httpd
+
+
+# ---------- OpenAPI ----------
+def openapi_spec() -> dict:
+    err = {"$ref": "#/components/responses/Error"}
+    ref = lambda n: {"$ref": f"#/components/schemas/{n}"}
+    json_body = lambda schema: {"required": True, "content": {"application/json": {"schema": schema}}}
+    ok = lambda desc, schema: {"description": desc, "content": {"application/json": {"schema": schema}}}
+    return {
+        "openapi": "3.0.3",
+        "info": {
+            "title": "Seiton-core local API",
+            "version": dlorg.__version__,
+            "description": ("`seiton serve` が 127.0.0.1 だけで待ち受けるローカルAPI。ファイルを動かせるので、全リクエストにトークンが要る"
+                            "（起動時に標準出力の1行目へ出るJSONの `token`）。ブラウザからの別オリジン（Origin ヘッダ付き）と、"
+                            "ループバック以外の Host は拒否する。計画・結果の形は schema/*.json（plan / result / run）。"
+                            "エラーは {\"error\": {\"code\", \"message\"}}（code は CLI の終了コードと同じ意味: 1 想定外／3 入力・設定／5 クラウド送信が未確認）。"),
+        },
+        "servers": [{"url": "http://127.0.0.1:8765", "description": "既定のポート（--port で変更。0 なら空いているポート）"}],
+        "security": [{"bearer": []}],
+        "paths": {
+            "/health": {"get": {
+                "summary": "動作確認。LLM に接続できるかも返す", "operationId": "health",
+                "parameters": [{"name": "model", "in": "query", "required": False, "schema": {"type": "string"},
+                                "description": "確認するモデル（省略すると config の先頭）"}],
+                "responses": {"200": ok("状態", ref("Health")), "401": err, "403": err}}},
+            "/plan": {"post": {
+                "summary": "整理計画を作るジョブを開始する（ファイルは変更しない）", "operationId": "createPlan",
+                "description": "時間がかかるのでジョブで返す。`GET /jobs/{job_id}` で完了まで確認する。ジョブは1本ずつ順に実行される。",
+                "requestBody": json_body(ref("PlanRequest")),
+                "responses": {"202": ok("ジョブを受け付けた", ref("JobSummary")), "400": err, "401": err, "403": err, "413": err}}},
+            "/jobs": {"get": {
+                "summary": "ジョブの一覧（新しいものから最大 50 件の完了分を覚えている）", "operationId": "listJobs",
+                "responses": {"200": ok("一覧", {"type": "object", "properties": {"jobs": {"type": "array", "items": ref("JobSummary")}}}),
+                              "401": err, "403": err}}},
+            "/jobs/{job_id}": {"get": {
+                "summary": "ジョブの状態と結果", "operationId": "getJob",
+                "parameters": [{"name": "job_id", "in": "path", "required": True, "schema": {"type": "string"}}],
+                "responses": {"200": ok("状態（done なら result に計画）", ref("Job")), "401": err, "403": err, "404": err}}},
+            "/apply": {"post": {
+                "summary": "計画を実行する（既定は dry-run。`execute: true` のときだけ移動する）", "operationId": "applyPlan",
+                "description": "計画は本文の `plan` か、完了したジョブの `job_id`（と `index`）で渡す。結果の形は schema/result.schema.json。",
+                "requestBody": json_body(ref("ApplyRequest")),
+                "responses": {"200": ok("結果（schema/result.schema.json）", {"type": "object"}), "400": err, "401": err, "403": err,
+                              "404": err, "409": err, "413": err}}},
+            "/undo": {"post": {
+                "summary": "apply のログを元に戻す", "operationId": "undo",
+                "description": "読めるのは出力フォルダ内の `apply_log_*.csv` だけ。",
+                "requestBody": json_body(ref("UndoRequest")),
+                "responses": {"200": ok("結果（schema/result.schema.json）", {"type": "object"}), "400": err, "401": err, "403": err, "404": err}}},
+            "/shutdown": {"post": {
+                "summary": "サーバーを終了する", "operationId": "shutdown",
+                "responses": {"200": ok("終了する", {"type": "object", "properties": {"status": {"type": "string"}}}), "401": err, "403": err}}},
+            "/openapi.json": {"get": {
+                "summary": "この定義", "operationId": "openapi",
+                "responses": {"200": ok("OpenAPI", {"type": "object"}), "401": err, "403": err}}},
+        },
+        "components": {
+            "securitySchemes": {"bearer": {"type": "http", "scheme": "bearer", "description": "起動時に出力される token"}},
+            "responses": {"Error": {"description": "エラー", "content": {"application/json": {"schema": ref("Error")}}}},
+            "schemas": {
+                "Error": {"type": "object", "required": ["error"], "properties": {"error": {
+                    "type": "object", "required": ["code", "message"],
+                    "properties": {"code": {"type": "integer", "enum": [1, 3, 5]}, "message": {"type": "string"}}}}},
+                "Health": {"type": "object", "properties": {
+                    "status": {"type": "string"}, "version": {"type": "string"}, "language": {"type": "string"},
+                    "out_dir": {"type": "string"}, "jobs_active": {"type": "integer"},
+                    "llm": {"type": "object", "properties": {"model": {"type": "string"}, "provider": {"type": "string", "nullable": True},
+                                                             "ok": {"type": "boolean"}, "reason": {"type": "string"}}}}},
+                "Target": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["path"], "properties": {
+                    "path": {"type": "string"}, "profile": {"type": "string"},
+                    "keep_ext": {"type": "array", "items": {"type": "string"}}, "keep_folders": {"type": "boolean"}}}]},
+                "PlanRequest": {"type": "object", "properties": {
+                    "targets": {"type": "array", "items": ref("Target"), "description": "省略すると config の targets（既定: ダウンロード）。`target`（1つ）でも可"},
+                    "model": {"type": "string", "description": "省略すると config の先頭のモデル。`mock` は LLM なし"},
+                    "images": {"type": "boolean", "default": False}, "limit": {"type": "integer", "minimum": 0, "default": 0},
+                    "allow_cloud": {"type": "boolean", "default": False,
+                                    "description": "クラウドのモデルへ送る内容を確認なしで許可する（機密は送られない）。無いとクラウドは code 5 で失敗する"}}},
+                "JobSummary": {"type": "object", "properties": {
+                    "job_id": {"type": "string"}, "status": {"type": "string", "enum": ["queued", "running", "done", "error"]},
+                    "targets": {"type": "array", "items": {"type": "string"}}, "model": {"type": "string"},
+                    "created_at": {"type": "number"}, "started_at": {"type": "number", "nullable": True},
+                    "finished_at": {"type": "number", "nullable": True},
+                    "error": {"$ref": "#/components/schemas/JobError"}}},
+                "JobError": {"type": "object", "properties": {"code": {"type": "integer"}, "message": {"type": "string"}}},
+                "Job": {"allOf": [ref("JobSummary"), {"type": "object", "properties": {
+                    "progress": {"type": "array", "items": {"type": "string"}, "description": "進捗ログ（最大 500 行）"},
+                    "result": {"type": "object", "nullable": True, "properties": {
+                        "exit_code": {"type": "integer", "enum": [0, 4], "description": "4 = LLM に接続できなかった（計画は出る）"},
+                        "plans": {"type": "array", "items": {"type": "object", "description": "schema/plan.schema.json"},
+                                  "description": "対象の順の計画JSON"}}}}}]},
+                "ApplyRequest": {"type": "object", "properties": {
+                    "plan": {"type": "object", "description": "計画JSON（schema/plan.schema.json）"},
+                    "job_id": {"type": "string", "description": "完了した plan ジョブ（`plan` の代わり）"},
+                    "index": {"type": "integer", "default": 0, "description": "job_id の何番目の対象か"},
+                    "execute": {"type": "boolean", "default": False, "description": "true のときだけ実際に移動する"}}},
+                "UndoRequest": {"type": "object", "required": ["log"], "properties": {
+                    "log": {"type": "string", "description": "apply の結果の log（出力フォルダ内の apply_log_*.csv。ファイル名だけでも可）"}}},
+            },
+        },
+    }

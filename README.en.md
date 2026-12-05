@@ -37,6 +37,7 @@ A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built wit
 **Where things live.** When you run from a git clone, output goes to `out\` in the repository and personal files (`*.local.*`) sit in the repository root. With `pip install` or the exe, both live under `%LOCALAPPDATA%\Seiton-core`. Setting the environment variable `SEITON_HOME` overrides both; `--out` overrides the output folder only.
 
 ## Usage
+After `pip install -e .` (or `pip install .`) you can type **`seiton ...`** instead of `python organize.py ...` everywhere below.
 ```powershell
 seiton plan --model qwen3.5:4b                    # plan for Downloads; writes HTML/CSV into out\
 seiton plan --model mock                          # no LLM; keyword rules only (for a quick check)
@@ -108,6 +109,28 @@ $env:SEITON_LANGUAGE = "en"
 To add a language, copy `dlorg/data/locales/en/` to `dlorg/data/locales/<code>/` and translate it. Keep these consistent (the test suite checks them): every theme in `roles`, `theme_keywords`, `rules.never_delete_themes`, the few-shot answers and the evaluation set must be in `themes`, and every `kind` must be in `kinds`.
 
 **Not translated yet:** CLI messages, HTML report text, and the reasons inside plans are Japanese.
+
+## Local HTTP API (`seiton serve`)
+An optional HTTP alternative to child processes, for apps that cannot call Python (Tauri, C#, ...).
+```powershell
+seiton serve                       # listens on 127.0.0.1:8765; --port 0 picks a free port
+seiton serve --print-openapi       # print the OpenAPI definition (same as schema/openapi.json)
+```
+On start, **the first line of stdout** is a JSON object with the connection info (`{"url", "token", "pid", "version"}`) for the parent process to read; human-readable messages go to stderr. To fix the token, pass it in the environment variable `SEITON_TOKEN` (16+ characters; it is never put on the command line).
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health[?model=]` | Liveness; also whether the LLM is reachable |
+| `POST /plan` | Start a plan job (202): `targets`, `model`, `images`, `limit`, `allow_cloud`. Jobs run one at a time, in order |
+| `GET /jobs`, `GET /jobs/<id>` | List jobs / status, progress, result (`result.plans` is one plan per target, `result.exit_code` is 0 or 4) |
+| `POST /apply` | Pass `plan` (plan JSON) or `job_id` (+ `index`). **Moves files only with `execute: true`** (dry run otherwise) |
+| `POST /undo` | `log` (an `apply_log_*.csv` in the output folder) |
+| `POST /shutdown` | Stop the server |
+| `GET /openapi.json` | The definition (`schema/openapi.json`) |
+
+Errors are `{"error": {"code", "message"}}`; `code` means what the CLI exit codes mean (1 unexpected, 3 input/settings, 5 cloud send not confirmed).
+
+Because this API can move files, it is locked down: it listens on loopback only (any other address is refused at startup); every request needs the bearer token; requests with a non-loopback `Host` (DNS rebinding) or any `Origin` header (cross-origin browser requests) are refused even with the token, and no CORS headers are sent, so a web page you have open cannot call it; `apply` moves files only with an explicit `execute: true`; `undo` reads only `apply_log_*.csv` inside the output folder; cloud models need `allow_cloud: true` per request (sensitive files are never sent); bodies are limited to 32 MiB and internal errors never return paths.
 
 ## Calling it from other software
 From Python:

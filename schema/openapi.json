@@ -1,0 +1,583 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Seiton-core local API",
+  "version": "0.1.0",
+  "description": "`seiton serve` が 127.0.0.1 だけで待ち受けるローカルAPI。ファイルを動かせるので、全リクエストにトークンが要る（起動時に標準出力の1行目へ出るJSONの `token`）。ブラウザからの別オリジン（Origin ヘッダ付き）と、ループバック以外の Host は拒否する。計画・結果の形は schema/*.json（plan / result / run）。エラーは {\"error\": {\"code\", \"message\"}}（code は CLI の終了コードと同じ意味: 1 想定外／3 入力・設定／5 クラウド送信が未確認）。"
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:8765",
+   "description": "既定のポート（--port で変更。0 なら空いているポート）"
+  }
+ ],
+ "security": [
+  {
+   "bearer": []
+  }
+ ],
+ "paths": {
+  "/health": {
+   "get": {
+    "summary": "動作確認。LLM に接続できるかも返す",
+    "operationId": "health",
+    "parameters": [
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "確認するモデル（省略すると config の先頭）"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "状態",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/plan": {
+   "post": {
+    "summary": "整理計画を作るジョブを開始する（ファイルは変更しない）",
+    "operationId": "createPlan",
+    "description": "時間がかかるのでジョブで返す。`GET /jobs/{job_id}` で完了まで確認する。ジョブは1本ずつ順に実行される。",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "ジョブを受け付けた",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobSummary"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "413": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/jobs": {
+   "get": {
+    "summary": "ジョブの一覧（新しいものから最大 50 件の完了分を覚えている）",
+    "operationId": "listJobs",
+    "responses": {
+     "200": {
+      "description": "一覧",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "jobs": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/JobSummary"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/jobs/{job_id}": {
+   "get": {
+    "summary": "ジョブの状態と結果",
+    "operationId": "getJob",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "状態（done なら result に計画）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/apply": {
+   "post": {
+    "summary": "計画を実行する（既定は dry-run。`execute: true` のときだけ移動する）",
+    "operationId": "applyPlan",
+    "description": "計画は本文の `plan` か、完了したジョブの `job_id`（と `index`）で渡す。結果の形は schema/result.schema.json。",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApplyRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "結果（schema/result.schema.json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error"
+     },
+     "413": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/undo": {
+   "post": {
+    "summary": "apply のログを元に戻す",
+    "operationId": "undo",
+    "description": "読めるのは出力フォルダ内の `apply_log_*.csv` だけ。",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UndoRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "結果（schema/result.schema.json）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/shutdown": {
+   "post": {
+    "summary": "サーバーを終了する",
+    "operationId": "shutdown",
+    "responses": {
+     "200": {
+      "description": "終了する",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "status": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/openapi.json": {
+   "get": {
+    "summary": "この定義",
+    "operationId": "openapi",
+    "responses": {
+     "200": {
+      "description": "OpenAPI",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "起動時に出力される token"
+   }
+  },
+  "responses": {
+   "Error": {
+    "description": "エラー",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "properties": {
+     "error": {
+      "type": "object",
+      "required": [
+       "code",
+       "message"
+      ],
+      "properties": {
+       "code": {
+        "type": "integer",
+        "enum": [
+         1,
+         3,
+         5
+        ]
+       },
+       "message": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "Health": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "out_dir": {
+      "type": "string"
+     },
+     "jobs_active": {
+      "type": "integer"
+     },
+     "llm": {
+      "type": "object",
+      "properties": {
+       "model": {
+        "type": "string"
+       },
+       "provider": {
+        "type": "string",
+        "nullable": true
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "reason": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "Target": {
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "object",
+      "required": [
+       "path"
+      ],
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "profile": {
+        "type": "string"
+       },
+       "keep_ext": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "keep_folders": {
+        "type": "boolean"
+       }
+      }
+     }
+    ]
+   },
+   "PlanRequest": {
+    "type": "object",
+    "properties": {
+     "targets": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Target"
+      },
+      "description": "省略すると config の targets（既定: ダウンロード）。`target`（1つ）でも可"
+     },
+     "model": {
+      "type": "string",
+      "description": "省略すると config の先頭のモデル。`mock` は LLM なし"
+     },
+     "images": {
+      "type": "boolean",
+      "default": false
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+     },
+     "allow_cloud": {
+      "type": "boolean",
+      "default": false,
+      "description": "クラウドのモデルへ送る内容を確認なしで許可する（機密は送られない）。無いとクラウドは code 5 で失敗する"
+     }
+    }
+   },
+   "JobSummary": {
+    "type": "object",
+    "properties": {
+     "job_id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "error"
+      ]
+     },
+     "targets": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "model": {
+      "type": "string"
+     },
+     "created_at": {
+      "type": "number"
+     },
+     "started_at": {
+      "type": "number",
+      "nullable": true
+     },
+     "finished_at": {
+      "type": "number",
+      "nullable": true
+     },
+     "error": {
+      "$ref": "#/components/schemas/JobError"
+     }
+    }
+   },
+   "JobError": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "integer"
+     },
+     "message": {
+      "type": "string"
+     }
+    }
+   },
+   "Job": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/JobSummary"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "progress": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "進捗ログ（最大 500 行）"
+       },
+       "result": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "exit_code": {
+          "type": "integer",
+          "enum": [
+           0,
+           4
+          ],
+          "description": "4 = LLM に接続できなかった（計画は出る）"
+         },
+         "plans": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "description": "schema/plan.schema.json"
+          },
+          "description": "対象の順の計画JSON"
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   "ApplyRequest": {
+    "type": "object",
+    "properties": {
+     "plan": {
+      "type": "object",
+      "description": "計画JSON（schema/plan.schema.json）"
+     },
+     "job_id": {
+      "type": "string",
+      "description": "完了した plan ジョブ（`plan` の代わり）"
+     },
+     "index": {
+      "type": "integer",
+      "default": 0,
+      "description": "job_id の何番目の対象か"
+     },
+     "execute": {
+      "type": "boolean",
+      "default": false,
+      "description": "true のときだけ実際に移動する"
+     }
+    }
+   },
+   "UndoRequest": {
+    "type": "object",
+    "required": [
+     "log"
+    ],
+    "properties": {
+     "log": {
+      "type": "string",
+      "description": "apply の結果の log（出力フォルダ内の apply_log_*.csv。ファイル名だけでも可）"
+     }
+    }
+   }
+  }
+ }
+}

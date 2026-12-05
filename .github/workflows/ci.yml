@@ -63,6 +63,8 @@ jobs:
           $en = & "$env:RUNNER_TEMP\v\Scripts\seiton.exe" plan --model mock --target "$work\dl" --json - 2>$null
           if ($LASTEXITCODE -ne 0) { throw "plan (en) failed: $LASTEXITCODE" }
           $p = $en | ConvertFrom-Json
+          & "$env:RUNNER_TEMP\v\Scripts\seiton.exe" serve --print-openapi 2>$null | ConvertFrom-Json | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "serve --print-openapi failed" }
           if ($p.language -ne "en" -or ($p.entries | Where-Object path -eq "invoice_2024.txt").theme -ne "Money, insurance & official documents") { throw "unexpected English plan" }
 
   exe:
