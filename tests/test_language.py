@@ -199,7 +199,7 @@ def test_plan_report_counts_use_roles(en, folder, tmp_path):
     from dlorg import report
     html_path = report.write_plan_outputs(items, extra, folder, "mock", meta, str(tmp_path / "r"))
     page = open(html_path, encoding="utf-8").read()
-    assert "機密の疑い" in page and '<b>1</b>' in page                                # 機密の件数が数えられている
+    assert "Possibly sensitive" in page and '<b>1</b>' in page                        # 機密の件数が数えられている（英語の表示）
 
 
 def test_compare_reads_the_english_gold_set(monkeypatch, tmp_path):

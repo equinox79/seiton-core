@@ -110,6 +110,53 @@ def test_english_provider_errors(tmp_path, monkeypatch, cfg):
     assert "is invalid" in str(ex.value) and not JP.search(str(ex.value))
 
 
+def _static_part(page):
+    """HTML のうち、ファイルや理由などの「データ」（JSON）を除いた、レポート自身の文言。"""
+    return re.sub(r"const DATA=.*?;const COLS=", "const COLS=", page, flags=re.S)
+
+
+def test_english_plan_html_and_csv_headers(folder, tmp_path, monkeypatch, capsys):
+    out = str(tmp_path / "out")
+    code, o, e = run(["plan", "--model", "mock", "--target", folder, "--out", out], monkeypatch, tmp_path, "en", capsys)
+    assert code == 0
+    htmls = [os.path.join(out, f) for f in os.listdir(out) if f.endswith(".html")]
+    csvs = [os.path.join(out, f) for f in os.listdir(out) if f.endswith(".csv")]
+    page = _static_part(open(htmls[0], encoding="utf-8").read())
+    assert 'lang="en"' in page and "Organize report" in page and "Possibly sensitive" in page
+    # 並べ替え・絞り込みに使う内部の名前（判定 など）は JS の中にだけ残る。見出し・説明・ラベルは英語
+    assert ">Verdict</th>" in page and 'placeholder="Search names and reasons"' in page and "Verdict: all" in page
+    head = open(csvs[0], encoding="utf-8-sig").readline()
+    assert head.startswith("Verdict,Theme,Year,Current path") and not JP.search(head)
+
+
+def test_japanese_plan_html_is_unchanged(folder, tmp_path, monkeypatch, capsys):
+    out = str(tmp_path / "out")
+    run(["plan", "--model", "mock", "--target", folder, "--out", out], monkeypatch, tmp_path, "ja", capsys)
+    htmls = [os.path.join(out, f) for f in os.listdir(out) if f.endswith(".html")]
+    page = open(htmls[0], encoding="utf-8").read()
+    assert 'lang="ja"' in page and "整理レポート" in page and "判定：すべて" in page and "名前・理由で検索" in page
+    csvs = [os.path.join(out, f) for f in os.listdir(out) if f.endswith(".csv")]
+    assert open(csvs[0], encoding="utf-8-sig").readline().startswith("判定,テーマ,年,現在のパス")
+
+
+def test_english_run_and_compare_html_have_no_japanese(folder, tmp_path, monkeypatch, capsys):
+    from dlorg import report
+    messages.set_language("en")
+    rec = {"status": "ok", "reason": "", "started_at": "2026-01-01 03:00", "model": "mock",
+           "targets": [{"label": "dl", "target": folder, "profile": "default", "status": "skipped", "reason": "busy"}]}
+    p = str(tmp_path / "run.html")
+    report.write_run_html(rec, {}, p)
+    page = re.sub(r"<style>.*?</style>", "", open(p, encoding="utf-8").read(), flags=re.S)      # CSS のセレクタは内部の名前
+    assert "Scheduled run result" in page and "Not run: busy" in page and not JP.search(page), page
+    summary = {"m": {"theme": .5, "date": .5, "title": .5, "sensitive_recall": 1, "json_ok": 1, "errors": 2, "sec": 1.0, "n": 3}}
+    details = [{"gold": {"path": "a.txt", "theme": "Other", "date": "", "title": "t"},
+                "by_model": {"m": {"theme": "Other", "theme_ok": True, "date_ok": True, "doc_date": "", "title": "t", "title_sim": 1}}}]
+    c = str(tmp_path / "compare.html")
+    report.write_compare_html(summary, details, ["m"], c, {})
+    page = re.sub(r"<style>.*?</style>", "", open(c, encoding="utf-8").read(), flags=re.S)
+    assert "Model comparison" in page and "(no date)" in page and "2 errors" in page and not JP.search(page), page
+
+
 def test_english_disclosure_and_skip_reasons(cfg):
     messages.set_language("en")
     d = {"provider": "claude", "type": "anthropic", "host": "api.anthropic.com", "model": "m", "text_chars": 900,
