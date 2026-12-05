@@ -32,7 +32,7 @@
 from __future__ import annotations
 import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
 
-from dlorg import api, rules, llm, report, paths, runner, goldsuggest
+from dlorg import api, rules, llm, report, paths, runner, goldsuggest, server
 
 import dlorg
 
@@ -183,6 +183,8 @@ def _load_plan(path):
 
 def _wants_json_on_stdout(args):
     """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
+    if args[:1] == ["serve"]:
+        return True                       # 1行目に接続情報のJSONを出す。表示はすべて標準エラー
     if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"]):
         return "--json" in args
     if args[:1] == ["plan"]:
@@ -253,6 +255,12 @@ def _run(args):
     pg.add_argument("--out", default=out_default)
     pg.add_argument("--adopt", action="store_true", help="候補のうち confirmed: true のものを正解データ（gold.local.jsonl）に追記する")
     pg.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
+    ps = sub.add_parser("serve", help="他のソフトから使うローカルHTTP API（127.0.0.1 だけで待ち受ける。トークン認証）")
+    ps.add_argument("--host", default="127.0.0.1", help="待ち受けるアドレス（ループバックのみ。既定 127.0.0.1）")
+    ps.add_argument("--port", type=int, default=8765, help="ポート（既定 8765。0 なら空いているポートを選ぶ）")
+    ps.add_argument("--out", default=out_default)
+    ps.add_argument("--verbose", action="store_true", help="リクエストを標準エラーに出す")
+    ps.add_argument("--print-openapi", action="store_true", help="OpenAPI の定義を標準出力に出して終わる")
     pa = sub.add_parser("apply", help="計画JSONを実行する（既定は一覧表示だけ。--execute で実際に移動）")
     pa.add_argument("plan", help="plan --json で作った計画JSON")
     pa.add_argument("--execute", action="store_true", help="実際にファイルを移動する")
@@ -293,6 +301,26 @@ def _run(args):
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "undo", **r})
         return EXIT_PARTIAL if r["skipped"] else EXIT_OK
+    if a.cmd == "serve":
+        if a.print_openapi:
+            emit_json(server.openapi_spec())
+            return EXIT_OK
+        os.makedirs(a.out, exist_ok=True)
+        httpd = server.make_server(cfg, a.out, host=a.host, port=a.port, token=os.environ.get("SEITON_TOKEN"),
+                                   verbose=log if a.verbose else None)
+        # 親プロセス（アプリ）が読む接続情報。標準出力の1行目。トークンは SEITON_TOKEN で渡すと固定できる（コマンドラインには出さない）
+        sys.stdout.write(json.dumps({"url": httpd.url, "token": httpd.token, "pid": os.getpid(),
+                                     "version": dlorg.__version__}, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+        log(f"待ち受け中: {httpd.url}（Ctrl+C か POST /shutdown で終了）。全リクエストに Authorization: Bearer <token> が要ります")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            httpd.server_close()
+        log("終了しました")
+        return EXIT_OK
     if a.cmd == "gold-suggest":
         if a.adopt:
             r = goldsuggest.adopt(themes=cfg["themes"])
