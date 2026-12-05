@@ -78,9 +78,11 @@ def test_run_writes_report_and_never_touches_files(cfg, folder, outd):
     jsonschema.validate(rec, RUN_SCHEMA)
     assert files(folder) == before                                   # ファイルは動かさない
     assert not os.path.exists(os.path.join(folder, "_整理済み")) and not os.path.exists(os.path.join(folder, "_to_delete"))
-    assert os.path.exists(os.path.join(rec["run_dir"], "plan.json")) and os.path.exists(rec["report"])
-    assert all(os.path.exists(os.path.join(rec["run_dir"], n)) for n in rec["files"].values())
-    assert rec["preview"]["would_quarantine"] == 1 and rec["summary"]["total"] == 4
+    t = rec["targets"][0]
+    assert len(rec["targets"]) == 1 and t["status"] == "ok" and t["target"] == folder
+    assert os.path.exists(t["plan"]) and os.path.exists(rec["report"])
+    assert all(os.path.exists(os.path.join(rec["run_dir"], n)) for n in t["files"].values())
+    assert t["preview"]["would_quarantine"] == 1 and t["summary"]["total"] == 4
     assert not os.path.exists(os.path.join(outd, "run.lock"))        # ロックは解放される
 
 
@@ -91,18 +93,86 @@ def test_run_leaves_last_run_latest_html_and_history(cfg, folder, outd):
     with open(os.path.join(outd, "latest.html"), encoding="utf-8") as f:
         latest = f.read()
     assert "dup (1).txt" in latest and "dry-run" in latest and "seiton apply" in latest
-    stamp = os.path.basename(rec["run_dir"])
-    assert f'href="runs/{stamp}/plan.json"' in latest                 # latest.html から run フォルダへ辿れる
+    stamp, label = os.path.basename(rec["run_dir"]), rec["targets"][0]["label"]
+    assert f'href="runs/{stamp}/{label}/plan.json"' in latest         # latest.html から run フォルダへ辿れる
     with open(rec["report"], encoding="utf-8") as f:
-        assert 'href="plan.json"' in f.read()                         # run フォルダ内のレポートは相対のまま
+        assert f'href="{label}/plan.json"' in f.read()                # run フォルダ内のレポートは相対のまま
     assert [h["status"] for h in history(outd)] == ["ok"]
 
 
 def test_plan_json_of_a_run_can_be_applied_afterwards(cfg, folder, outd):
     from dlorg import api
     rec = runner.run(cfg, folder, "mock", out_dir=outd)
-    res = api.apply_plan(api.load_plan(rec["plan"]), execute=False, cfg=cfg)
-    assert res["executed"] is False and len(res["moves"]) == rec["preview"]["would_move"] + rec["preview"]["would_quarantine"]
+    t = rec["targets"][0]
+    res = api.apply_plan(api.load_plan(t["plan"]), execute=False, cfg=cfg)
+    assert res["executed"] is False and len(res["moves"]) == t["preview"]["would_move"] + t["preview"]["would_quarantine"]
+
+
+# ---------- 複数の対象 ----------
+@pytest.fixture
+def two(tmp_path, make_file):
+    """ダウンロードとデスクトップを模した2つのフォルダ（デスクトップはショートカットと直下のフォルダを持つ）。"""
+    dl, desk = tmp_path / "Downloads", tmp_path / "Desktop"
+    for rel, body in (("Downloads/請求書_2024.txt", "請求書 保険料 契約"), ("Downloads/dup.txt", "same"),
+                      ("Downloads/dup (1).txt", "same"), ("Desktop/メモ.txt", "メモ"), ("Desktop/app.lnk", "shortcut"),
+                      ("Desktop/proj/inner.txt", "作業中")):
+        make_file(rel, body)
+    (desk / "空").mkdir()
+    return str(dl), str(desk)
+
+
+def test_run_handles_several_targets_in_one_report(cfg, two, outd):
+    before = [files(p) for p in two]
+    rec = runner.run(cfg, list(two), "mock", out_dir=outd)
+    assert rec["status"] == "ok" and rec["exit_code"] == 0 and [t["label"] for t in rec["targets"]] == ["Downloads", "Desktop"]
+    jsonschema.validate(rec, RUN_SCHEMA)
+    assert [files(p) for p in two] == before                         # どちらも動かさない
+    assert [t["profile"] for t in rec["targets"]] == ["default", "desktop"]
+    for t in rec["targets"]:
+        assert os.path.exists(t["plan"]) and t["plan"].startswith(os.path.join(rec["run_dir"], t["label"]))
+    with open(rec["report"], encoding="utf-8") as f:
+        page = f.read()
+    assert "Downloads" in page and "Desktop" in page and page.count("seiton apply") == 4     # 対象ごとに2行
+
+
+def test_desktop_plan_leaves_shortcuts_and_folders_alone(cfg, two, outd):
+    rec = runner.run(cfg, list(two), "mock", out_dir=outd)
+    from dlorg import api
+    plan = api.load_plan(rec["targets"][1]["plan"])
+    assert [e["path"] for e in plan["entries"]] == ["メモ.txt"] and plan["profile"] == "desktop"
+    assert rec["targets"][1]["summary"]["total"] == 1
+
+
+def test_one_missing_target_does_not_stop_the_others(cfg, two, tmp_path, outd):
+    rec = runner.run(cfg, [two[0], str(tmp_path / "Nowhere")], "mock", out_dir=outd)
+    assert rec["status"] == "error" and rec["exit_code"] == 3 and "Nowhere" in rec["reason"]
+    ok, bad = rec["targets"]
+    assert ok["status"] == "ok" and os.path.exists(ok["plan"]) and bad["status"] == "error"
+    jsonschema.validate(rec, RUN_SCHEMA)
+
+
+def test_overall_exit_code_is_the_largest(cfg, two, tmp_path, outd, monkeypatch):
+    real = runner.api.plan_items
+
+    def flaky(root, *a, **k):
+        if root.endswith("Desktop"):
+            raise RuntimeError("壊れた")
+        return real(root, *a, **k)
+    monkeypatch.setattr(runner.api, "plan_items", flaky)
+    rec = runner.run(cfg, [two[0], two[1], str(tmp_path / "Nowhere")], "mock", out_dir=outd)
+    assert [t["exit_code"] for t in rec["targets"]] == [0, 1, 3] and rec["exit_code"] == 3
+
+
+def test_run_uses_targets_from_config_when_none_given(cfg, two, outd):
+    c = copy.deepcopy(cfg)
+    c["targets"] = [two[1], {"path": two[0], "profile": "default"}]
+    rec = runner.run(c, None, "mock", out_dir=outd)
+    assert [t["label"] for t in rec["targets"]] == ["Desktop", "Downloads"]
+
+
+def test_unknown_profile_is_a_settings_error(cfg, two, outd):
+    rec = runner.run(cfg, [{"path": two[0], "profile": "nope"}], "mock", out_dir=outd)
+    assert rec["status"] == "error" and rec["exit_code"] == 3 and "profiles.nope" in rec["reason"]
 
 
 # ---------- LLM が止まっている ----------
@@ -154,7 +224,9 @@ def test_unexpected_error_is_recorded_and_lock_released(cfg, folder, outd, monke
     rec = runner.run(cfg, folder, "mock", out_dir=outd)
     assert rec["status"] == "error" and rec["exit_code"] == 1 and "RuntimeError" in rec["reason"]
     jsonschema.validate(rec, RUN_SCHEMA)
-    assert "Traceback" in open(os.path.join(rec["run_dir"], "error.txt"), encoding="utf-8").read()
+    t = rec["targets"][0]
+    assert t["status"] == "error" and "RuntimeError" in t["reason"]
+    assert "Traceback" in open(os.path.join(rec["run_dir"], t["label"], "error.txt"), encoding="utf-8").read()
     assert not os.path.exists(os.path.join(outd, "run.lock"))
     assert json.load(open(os.path.join(outd, "last_run.json"), encoding="utf-8"))["status"] == "error"
 
@@ -165,12 +237,13 @@ def test_all_llm_calls_failing_is_exit_4_but_report_is_kept(cfg, folder, outd, m
     use(monkeypatch, Fake(classify=down))
     rec = runner.run(cfg, folder, "qwen3.5:4b", out_dir=outd)
     assert rec["status"] == "error" and rec["exit_code"] == 4 and "全て失敗" in rec["reason"]
-    assert os.path.exists(rec["plan"]) and os.path.exists(rec["report"])
+    assert os.path.exists(rec["targets"][0]["plan"]) and os.path.exists(rec["report"])
 
 
 def test_missing_target_folder_is_exit_3(cfg, tmp_path, outd):
     rec = runner.run(cfg, str(tmp_path / "nothing"), "mock", out_dir=outd)
     assert rec["status"] == "error" and rec["exit_code"] == 3 and "見つからない" in rec["reason"]
+    assert rec["targets"][0]["status"] == "error" and rec["targets"][0]["plan"] is None
     jsonschema.validate(rec, RUN_SCHEMA)
 
 

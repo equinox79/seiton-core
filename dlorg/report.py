@@ -116,27 +116,31 @@ RUN_CSS = CSS + """
 .banner.good{background:#e7f6ec;color:#0b6b3a}.banner.warn{background:#fff4e0;color:#8a4b00}.banner.bad{background:#fde8e6;color:#b42318}
 pre{background:#1d2330;color:#e8ecf3;padding:10px 14px;border-radius:8px;overflow-x:auto}
 td.kind{white-space:nowrap}.cap{color:#5b6475;margin:4px 0 12px}
+h2 small{font-weight:400;color:#5b6475;font-size:13px}h2{margin:24px 0 8px}h3{margin:16px 0 6px;font-size:15px}
 """
 
 
-def write_run_html(rec, preview, path, prefix="", cap=200):
-    """定期実行（run）の結果ページ。preview = {"moves": [...], "skipped": [...], "root": ...} または None。
-    prefix は、このページから見た run フォルダへの相対パス（out\\latest.html なら "runs/<時刻>/"）。"""
+def _target_section(t, preview, prefix, cap):
     esc = html.escape
-    label, cls = STATUS_LABEL.get(rec["status"], (rec["status"], "warn"))
-    reason = f"：{rec['reason']}" if rec.get("reason") else ""
-    s = rec.get("summary") or {}
-    pv = rec.get("preview") or {}
-    cards = ""
+    label, cls = STATUS_LABEL.get(t["status"], (t["status"], "warn"))
+    reason = f"：{t['reason']}" if t.get("reason") else ""
+    s, pv = t.get("summary") or {}, t.get("preview") or {}
+    out = (f'<h2>{esc(t["label"])} <small>{esc(t["target"])}（{esc(t.get("profile", ""))}）</small></h2>'
+           f'<div class="banner {cls}">{esc(label)}{esc(reason)}</div>')
     if s:
-        items = [("全件", s.get("total", 0)), ("整理して移動", pv.get("would_move", 0)),
+        cards = [("全件", s.get("total", 0)), ("整理して移動", pv.get("would_move", 0)),
                  ("隔離（削除候補）", pv.get("would_quarantine", 0)), ("要確認", s.get("review", 0)),
                  ("機密の疑い", s.get("sensitive", 0)), ("見送り", pv.get("skipped", 0))]
-        cards = '<div class="cards">' + "".join(
-            f'<div class="card"><span>{esc(a)}</span><b>{b}</b></div>' for a, b in items) + "</div>"
-    body = ""
+        out += '<div class="cards">' + "".join(
+            f'<div class="card"><span>{esc(a)}</span><b>{b}</b></div>' for a, b in cards) + "</div>"
+    files = t.get("files") or {}
+    if files:
+        out += "<p>" + " ／ ".join(
+            f'<a href="{esc(prefix + files[k])}">{esc(name)}</a>'
+            for k, name in (("plan_html", "全件レポート"), ("plan_csv", "CSV"), ("plan_json", "計画JSON")) if k in files) + "</p>"
     if preview:
         root = preview.get("root", "")
+
         def rel(p):
             try:
                 return os.path.relpath(p, root)
@@ -150,26 +154,30 @@ def write_run_html(rec, preview, path, prefix="", cap=200):
         more = f'<p class="cap">…ほか {len(moves) - cap} 件（全件は計画JSON／全件レポート）</p>' if len(moves) > cap else ""
         srows = "".join(f'<tr><td class="path">{esc(x["path"])}</td><td>{esc(x["reason"])}</td></tr>' for x in skipped[:cap])
         smore = f'<p class="cap">…ほか {len(skipped) - cap} 件</p>' if len(skipped) > cap else ""
-        body += (f'<h2>動かす予定（dry-run。まだ何も動かしていません）</h2>'
-                 f'<table><thead><tr><th>種別</th><th>今の場所</th><th>移動先（_整理済み／_to_delete の中）</th></tr></thead><tbody>{mrows}</tbody></table>{more}'
-                 f'<h2>見送り（動かさない）</h2>'
-                 f'<table><thead><tr><th>ファイル</th><th>理由</th></tr></thead><tbody>{srows}</tbody></table>{smore}')
-    files = rec.get("files") or {}
-    links = ""
-    if files:
-        links = ('<p>' + " ／ ".join(
-            f'<a href="{esc(prefix + files[k])}">{esc(name)}</a>'
-            for k, name in (("plan_html", "全件レポート"), ("plan_csv", "CSV"), ("plan_json", "計画JSON")) if k in files) + "</p>")
-    howto = ""
-    if rec.get("plan"):
-        howto = ("<h2>実行するには</h2><p>内容を確認してから、次を実行します（先に dry-run の一覧が出ます）。</p>"
-                 f"<pre>seiton apply &quot;{esc(rec['plan'])}&quot;\nseiton apply &quot;{esc(rec['plan'])}&quot; --execute</pre>"
-                 "<p class=\"cap\">計画の作成後に変わったファイルは自動で見送られます。undo で元に戻せます。</p>")
-    title = f"定期実行の結果（{os.path.basename(rec['target'].rstrip(chr(92) + '/')) or rec['target']}）"
+        out += (f'<h3>動かす予定（dry-run。まだ何も動かしていません）</h3>'
+                f'<table><thead><tr><th>種別</th><th>今の場所</th><th>移動先（_整理済み／_to_delete の中）</th></tr></thead><tbody>{mrows}</tbody></table>{more}'
+                f'<h3>見送り（動かさない）</h3>'
+                f'<table><thead><tr><th>ファイル</th><th>理由</th></tr></thead><tbody>{srows}</tbody></table>{smore}')
+    if t.get("plan"):
+        out += ("<h3>実行するには</h3><p>内容を確認してから、次を実行します（先に dry-run の一覧が出ます）。</p>"
+                f"<pre>seiton apply &quot;{esc(t['plan'])}&quot;\nseiton apply &quot;{esc(t['plan'])}&quot; --execute</pre>"
+                "<p class=\"cap\">計画の作成後に変わったファイルは自動で見送られます。undo で元に戻せます。</p>")
+    return out
+
+
+def write_run_html(rec, previews, path, prefix="", cap=200):
+    """定期実行（run）の結果ページ。previews = {対象の label: {"moves", "skipped", "root"}}（無い対象は省略可）。
+    prefix は、このページから見た run フォルダへの相対パス（out\\latest.html なら "runs/<時刻>/"）。"""
+    esc = html.escape
+    label, cls = STATUS_LABEL.get(rec["status"], (rec["status"], "warn"))
+    reason = f"：{rec['reason']}" if rec.get("reason") else ""
+    names = "・".join(t["label"] for t in rec.get("targets", []))
+    title = f"定期実行の結果（{names}）" if names else "定期実行の結果"
+    sections = "".join(_target_section(t, (previews or {}).get(t["label"]), prefix, cap) for t in rec.get("targets", []))
     page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>{esc(title)}</title>
 <style>{RUN_CSS}</style></head><body><header><h1>{esc(title)}</h1>
 <p>{esc(rec['started_at'])} ／ モデル: {esc(str(rec.get('model')))} ／ ファイルは一切変更していません（レポートのみ）</p></header>
-<main><div class="banner {cls}">{esc(label)}{esc(reason)}</div>{cards}{links}{body}{howto}</main></body></html>"""
+<main><div class="banner {cls}">{esc(label)}{esc(reason)}</div>{sections}</main></body></html>"""
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
 

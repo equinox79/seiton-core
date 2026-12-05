@@ -10,9 +10,10 @@
   python organize.py undo out\apply_log_*.csv            … 取り消し
   python organize.py plan --model mock                   … Ollamaなしで動作確認
   python organize.py run                                 … 定期実行用: plan → dry-run → HTMLレポート（ファイルは動かさない）
+  python organize.py plan --target D:/Inbox C:/Users/me/Desktop   … 複数の対象（1つずつ計画を作る）
 
 他のソフトから呼ぶとき（機械可読）:
-  plan --json -        … 標準出力に計画JSONだけを出す（進捗・メッセージは標準エラー）
+  plan --json -        … 標準出力に計画JSONだけを出す（進捗・メッセージは標準エラー）。対象が複数なら対象の順の配列
   apply PLAN --json    … 標準出力に結果JSONだけを出す（schema/result.schema.json）
   run --json           … 標準出力に実行結果JSONだけを出す（schema/run.schema.json。out/last_run.json と同じ）
   undo LOG --json      … 同上
@@ -73,19 +74,23 @@ def make_confirm(allow_cloud):
 
 
 # ---------- plan ----------
-def run_plan(cfg, root, model, out_dir, use_images, limit, prepared=None, json_path=None, confirm=None):
-    """HTML/CSV を書き、(HTMLのパス, meta) を返す。json_path が "-" なら計画JSONを標準出力へ。"""
-    items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images,
-                                        limit=limit, prepared=prepared, progress=log, confirm=confirm)
-    base = os.path.join(out_dir, f"plan_{safe(os.path.basename(root))}_{safe(model)}")
+def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None):
+    """HTML/CSV を書き、(HTMLのパス, meta, 計画dict) を返す。target は api.resolve_targets の1件。"""
+    root = target["path"]
+    items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images, limit=limit,
+                                        prepared=prepared, progress=log, confirm=confirm, options=target["options"])
+    base = os.path.join(out_dir, f"plan_{target['label']}_{safe(model)}")
     report.write_plan_outputs(items, extra, root, model, meta, base)
-    if json_path == "-":
-        emit_json(api.to_plan(items, extra, meta))
-    elif json_path:
-        api.save_plan(api.to_plan(items, extra, meta), json_path)
-        log(f"      計画JSON: {json_path}")
     log(f"[4/4] 出力: {base}.html")
-    return base + ".html", meta
+    return base + ".html", meta, api.to_plan(items, extra, meta)
+
+
+def plan_json_path(path, label, multi):
+    """--json の書き出し先。対象が複数のときは、拡張子の前に対象の名前を入れる（plan.json → plan.Desktop.json）。"""
+    if not multi:
+        return path
+    stem, ext = os.path.splitext(path)
+    return f"{stem}.{label}{ext}"
 
 
 # ---------- compare ----------
@@ -156,8 +161,8 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confir
                       "json_ok": sum(r["json_ok"] for r in res) / n,
                       "sec": sum(r["sec"] for r in res) / n, "n": len(res), "errors": errors, "skipped": skipped}
         if not gold_only:
-            plan_links[m] = os.path.basename(run_plan(cfg, root, m, out_dir, use_images, limit, (items, dirs, sn),
-                                                      confirm=confirm)[0])
+            plan_links[m] = os.path.basename(run_plan(cfg, api.resolve_targets(cfg, [root])[0], m, out_dir, use_images,
+                                                      limit, (items, dirs, sn), confirm=confirm)[0])
     path = os.path.join(out_dir, "compare.html")
     report.write_compare_html(summary, details, models, path, plan_links)
     with open(os.path.join(out_dir, "compare.json"), "w", encoding="utf-8") as f:
@@ -215,7 +220,12 @@ def _run(args):
     out_default = paths.out_dir()
     for name in ("plan", "compare", "run"):
         p = sub.add_parser(name, help="定期実行用: plan → dry-run → HTMLレポート。ファイルは動かさない" if name == "run" else None)
-        p.add_argument("--target", default=default_target(), help="整理対象フォルダ（既定: ダウンロード）")
+        if name == "compare":
+            p.add_argument("--target", default=default_target(), help="正解データがあるフォルダ（1つ。既定: ダウンロード）")
+        else:
+            p.add_argument("--target", nargs="+", metavar="DIR",
+                           help="整理対象フォルダ（複数可）。省略すると config.json の targets（既定: ダウンロード）。"
+                                "名前が Desktop のフォルダは、ショートカットと直下のフォルダを動かさない設定（profiles.desktop）になる")
         p.add_argument("--out", default=out_default, help="出力先（既定: 環境変数 SEITON_HOME\\out、clone 時は直下の out、インストール時は %%LOCALAPPDATA%%\\Seiton-core\\out）")
         p.add_argument("--images", action="store_true", help="意味のない名前の画像・スキャンPDFも画像としてLLMに見せる（遅い）")
         if name != "run":
@@ -283,18 +293,33 @@ def _run(args):
         if a.json:
             emit_json(rec)
         return rec["exit_code"]
-    root = os.path.abspath(a.target)
+    if a.cmd == "plan":
+        targets = api.resolve_targets(cfg, a.target)
+        missing = [t["path"] for t in targets if not os.path.isdir(t["path"])]
+        if missing:
+            raise CliError(EXIT_INPUT, "対象フォルダが見つかりません: " + "、".join(missing))
+        os.makedirs(a.out, exist_ok=True)
+        confirm, multi, plans, code = make_confirm(a.allow_cloud), len(targets) > 1, [], EXIT_OK
+        for t in targets:
+            if multi:
+                log(f"=== {t['label']}（{t['path']}／{t['options']['profile']}）===")
+            _, meta, plan = run_plan(cfg, t, a.model, a.out, a.images, a.limit, confirm=confirm)
+            plans.append(plan)
+            if a.json and a.json != "-":
+                dest = plan_json_path(a.json, t["label"], multi)
+                api.save_plan(plan, dest)
+                log(f"      計画JSON: {dest}")
+            if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
+                log(f"エラー: LLM({a.model}) に接続できません（問い合わせ {meta['llm_targets']} 件が全て失敗。Ollama の起動とモデル名を確認）")
+                code = EXIT_LLM
+        if a.json == "-":
+            emit_json(plans if multi else plans[0])         # 複数の対象のときは、対象の順の配列
+        return code
+    root = api._expand(a.target)
     if not os.path.isdir(root):
         raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")
     os.makedirs(a.out, exist_ok=True)
-    if a.cmd == "plan":
-        _, meta = run_plan(cfg, root, a.model, a.out, a.images, a.limit, json_path=a.json,
-                           confirm=make_confirm(a.allow_cloud))
-        if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
-            log(f"エラー: LLM({a.model}) に接続できません（問い合わせ {meta['llm_targets']} 件が全て失敗。Ollama の起動とモデル名を確認）")
-            return EXIT_LLM
-    else:
-        run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit, confirm=make_confirm(a.allow_cloud))
+    run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit, confirm=make_confirm(a.allow_cloud))
 
 
 if __name__ == "__main__":

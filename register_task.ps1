@@ -2,6 +2,7 @@
 #   .\register_task.ps1 -DryRun                      登録する内容を表示するだけ（何も登録しない）
 #   .\register_task.ps1                              毎日 09:00 に、ダウンロードを対象にして登録する
 #   .\register_task.ps1 -At 21:30 -Target D:\Inbox   時刻や対象を変える
+#   .\register_task.ps1 -Target "$env:USERPROFILE\Downloads","$env:USERPROFILE\Desktop"   複数の対象（デスクトップはショートカットと直下のフォルダを動かさない）
 #   .\register_task.ps1 -Unregister                  登録を解除する
 #
 # 実行するのは `seiton run`（plan → dry-run → HTMLレポート）だけで、**ファイルは動かさない**。
@@ -11,7 +12,7 @@
 param(
     [string]$Name = "Seiton-core",
     [string]$At = "09:00",
-    [string]$Target = (Join-Path $env:USERPROFILE "Downloads"),
+    [string[]]$Target = @(Join-Path $env:USERPROFILE "Downloads"),
     [string]$Model,                       # 省略: config の先頭のモデル
     [string]$Exe,                         # 省略: dist\seiton.exe があればそれ、無ければ python organize.py
     [switch]$AllowCloud,                  # クラウドのモデルを使うとき。対話の確認ができないので、送る内容を確かめてから付ける
@@ -41,7 +42,7 @@ if ($Exe) {
     $ErrorActionPreference = $prev
     if (-not $ok) { throw "$Exe は run に対応していません。.\build_exe.ps1 で作り直すか、-Exe で別の exe を指定してください" }
 }
-$runArgs = "run --target `"$Target`""
+$runArgs = "run --target " + (($Target | ForEach-Object { "`"$_`"" }) -join " ")
 if ($Model) { $runArgs += " --model `"$Model`"" }
 if ($AllowCloud) { $runArgs += " --allow-cloud" }
 if ($Exe) {
@@ -53,7 +54,7 @@ if ($Exe) {
     $argument = "`"$(Join-Path $repo 'organize.py')`" $runArgs"
 }
 if (-not ($At -match '^\d{1,2}:\d{2}$')) { throw "-At は HH:mm の形で指定してください（例: 09:00）" }
-if (-not (Test-Path $Target)) { Write-Warning "対象フォルダが見つかりません: $Target（実行時にエラーとして記録されます）" }
+foreach ($t in $Target) { if (-not (Test-Path $t)) { Write-Warning "対象フォルダが見つかりません: $t（実行時にエラーとして記録されます）" } }
 
 $action = New-ScheduledTaskAction -Execute $execute -Argument $argument -WorkingDirectory $repo
 $trigger = New-ScheduledTaskTrigger -Daily -At $At

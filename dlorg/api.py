@@ -49,6 +49,49 @@ def default_target() -> str:
     return os.path.join(os.path.expanduser("~"), "Downloads")
 
 
+# ---------- 整理の対象（複数・対象ごとの設定） ----------
+def _expand(p: str) -> str:
+    """%USERPROFILE% や ~ を展開して絶対パスにする（PowerShell は引数の %VAR% を展開しないので、ここでやる）。"""
+    return os.path.abspath(os.path.expandvars(os.path.expanduser(p)))
+
+
+def target_options(cfg: dict, root: str, entry: dict | None = None) -> dict:
+    """対象フォルダごとの扱い。{"profile", "keep_ext", "keep_folders"}。
+    プロファイルは entry の "profile"、無ければフォルダ名が Desktop のとき desktop、それ以外は default。
+    desktop は、ショートカット（.lnk .url）を動かさず、直下のフォルダには触らない。
+    entry の "keep_ext" / "keep_folders" があればそれが優先。"""
+    entry = entry or {}
+    profiles = cfg.get("profiles") or {}
+    name = entry.get("profile") or ("desktop" if os.path.basename(os.path.normpath(root)).lower() == "desktop" else "default")
+    if name not in profiles:
+        raise llm.ProviderError(f"profiles.{name} が定義されていません（対象 {root}）")
+    prof = profiles[name]
+    return {"profile": name,
+            "keep_ext": list(entry.get("keep_ext", prof.get("keep_ext", []))),
+            "keep_folders": bool(entry.get("keep_folders", prof.get("keep_folders", False)))}
+
+
+def resolve_targets(cfg: dict, targets=None) -> list[dict]:
+    """整理する対象の一覧 [{"path", "label", "options"}]。targets は文字列／{"path", "profile", ...} のリスト。
+    省略すると config の "targets"、それも無ければダウンロード。同じフォルダは1つにまとめ、
+    label（出力ファイル名に使う。フォルダ名。重なれば _2 を付ける）は一意にする。"""
+    entries = targets or cfg.get("targets") or [default_target()]
+    out, seen, labels = [], set(), set()
+    for e in entries:
+        e = {"path": e} if isinstance(e, str) else dict(e)
+        path = _expand(e["path"])
+        if os.path.normcase(path) in seen:
+            continue
+        seen.add(os.path.normcase(path))
+        base = _safe(os.path.basename(path.rstrip("\\/")) or path.rstrip(":\\/") or "root")
+        label, n = base, 2
+        while label.lower() in labels:
+            label, n = f"{base}_{n}", n + 1
+        labels.add(label.lower())
+        out.append({"path": path, "label": label, "options": target_options(cfg, path, e)})
+    return out
+
+
 # ---------- キャッシュ ----------
 def _safe(s: str) -> str:
     return re.sub(r"[^\w.-]+", "_", s)
@@ -223,9 +266,10 @@ def ask(client, cache, cfg, root, it, text, use_images):
 
 # ---------- 計画 ----------
 def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=0,
-               prepared=None, progress=_noop, confirm=None):
+               prepared=None, progress=_noop, confirm=None, options=None):
     """走査→ルール→LLM→確定。(items, extra, meta) を返す。レポート作成など内部用。
     prepared=(items, dirs, snippets) を渡すと走査と本文取り出しを省く（compare 用）。
+    options は target_options() の結果（省略すると対象のフォルダ名から決める）。
     model は "qwen3.5:4b"（ollama）/ "lmstudio/モデル" / "claude" など（llm.resolve）。
     クラウドのプロバイダは confirm(disclosure)->bool で「何が送られるか」の確認を取る（記録済みなら不要）。"""
     cfg = cfg or load_config()
@@ -234,10 +278,12 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     os.makedirs(out_dir, exist_ok=True)
     root = os.path.abspath(root)
     t0 = time.time()
+    options = options or target_options(cfg, root)
     client = llm.make_client(cfg, model)            # 設定の誤り（ProviderError）は走査の前に分かるように
     if prepared is None:
         progress(f"[1/4] 走査中: {root}")
-        items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root))
+        items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root),
+                                 keep_ext=options["keep_ext"], keep_folders=options["keep_folders"])
         progress(f"      {len(items)} ファイル")
         progress("[2/4] 本文の取り出し")
         sn = snippets_for(cfg, root, items)
@@ -271,6 +317,7 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
             progress(f"      {k}/{len(targets)}")
     rules.finalize(items)
     meta = {"root": root, "model": model, "provider": getattr(client, "name", "ollama"), "cloud": cloud,
+            "profile": options["profile"],
             "prompt_version": prompt_version(cfg, getattr(client, "public_prompts", False)),
             "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
             "llm_targets": len(targets) - skipped, "llm_errors": llm_errors, "llm_skipped": skipped}
