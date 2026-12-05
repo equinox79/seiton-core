@@ -24,10 +24,11 @@ def home(tmp_path, monkeypatch):
 def dl(tmp_path, make_file):
     for i in range(6):
         make_file(f"Downloads/IMG_{i:04d}.jpg", "jpeg")
-    fitz = pytest.importorskip("fitz")
-    doc = fitz.open()
-    doc.new_page()                                            # 文字のないPDF = スキャン
-    doc.save(str(tmp_path / "Downloads" / "scan.pdf"))
+    pypdf = pytest.importorskip("pypdf")
+    w = pypdf.PdfWriter()
+    w.add_blank_page(width=200, height=200)                   # 文字のないPDF = スキャン
+    with open(tmp_path / "Downloads" / "scan.pdf", "wb") as f:
+        w.write(f)
     make_file("Downloads/archive.zip", "zipdata")
     make_file("Downloads/請求書_2024.pdf", "請求書 保険料 契約 " * 5)      # 本文あり。候補にならない
     make_file("Downloads/sub/IMG_9999.jpg", "x")              # 直下ではない。候補にならない

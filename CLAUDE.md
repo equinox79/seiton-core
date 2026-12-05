@@ -45,7 +45,7 @@ python -m pytest -q                              # テスト
 | `dlorg/paths.py` | 置き場所の解決。公開データは `dlorg/data/`（`public()`）、個人用 `*.local.*` は `SEITON_HOME` → リポジトリ直下（clone 時）→ `%LOCALAPPDATA%\Seiton-core` の順に探す（`resolve()` / `local_file()`）。出力の既定は `out_dir()` |
 | `dlorg/messages.py` | CLI・API が人に見せるメッセージの日本語／英語カタログ（`tr()`）。新しい表示文は、ここにキーを足して日英両方を書く |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
-| `dlorg/extract.py` | 中身の取り出し（PDFはPyMuPDF、Office XML、テキスト、zipの中身一覧、画像・PDF1ページ目のPNG化） |
+| `dlorg/extract.py` | 中身の取り出し（PDFの本文は pypdf。画像の縮小・PDF1ページ目のPNG化は pypdfium2 + Pillow（extras `images`）。PyMuPDF は任意で、入っていれば優先。Office XML、テキスト、zipの中身一覧）。無いライブラリの分は判定を省く |
 | `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、run の結果HTML、モデル比較HTML。見出し・ラベルは `messages.py` の `rp.*`（行のキー・判定の値 `判定`/`削除候補` などは内部名で日本語のまま） |
 | `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |
@@ -119,11 +119,11 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 整理対象の既定は `~/Downloads`（Windows では `%USERPROFILE%\Downloads`）。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
 
 ## 次のタスク（優先順）
-（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。PyMuPDF（AGPL-3.0）の扱いは、exe を配布しない方針で決着（README に注記済み）。切り替えはユーザーが行う。）
+（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。PyMuPDF（AGPL-3.0）は必須依存から外し、任意にした（#6。必須は pypdf＝BSD。pypdfium2・Pillow は extras `images`）。切り替えはユーザーが行う。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 （4. `serve` は完了：`dlorg/server.py`（標準ライブラリのみ）。守り＝ループバックのみ・全リクエストにトークン・Host/Origin 検査・CORS なし・execute:true 明示・undo は出力フォルダの apply_log_*.csv のみ・クラウドは allow_cloud 明示。`schema/openapi.json` は `serve --print-openapi` で再生成（テストが最新か確認）。**ジョブのキャンセルと SSE/WebSocket は未実装**。Tauri からの実利用は未確認。）
 （6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）
-（5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。**作り置きの exe は配布しない方針**（PyMuPDF が AGPL のため。CI の exe ジョブはビルドと動作確認だけで成果物をアップロードしない。使う人が `build_exe.ps1` で作る。配布したくなったら pypdfium2 への置き換えを先に検討）。）
+（5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。**作り置きの exe は配布しない方針**（ユーザーの決定。CI の exe ジョブはビルドと動作確認だけで成果物をアップロードしない。使う人が `build_exe.ps1` で作る。既定のビルドは PyMuPDF を含まない＝配布しても AGPL は及ばないが、配布するかは未決）。）
 （7. デスクトップ対応 は完了：`--target` 複数・`config.targets`・`profiles`。`api.resolve_targets` / `target_options`、`rules.scan(keep_ext, keep_folders)`。`run` の記録は schema_version 2（`targets` 配列）。実機のデスクトップでの確認は未了。）
 8. **評価セットの拡充**（道具は実装済み・**正解の確認は人の作業**）：`gold-suggest` が、正解データに無い画像・スキャンPDF・zip の候補を、ローカルモデルの提案つきで `eval/gold.candidates.local.jsonl` に書く（`confirmed: false`）。人が直して `confirmed: true` にし、`gold-suggest --adopt` で `gold.local.jsonl` に追記する。**モデルの提案を確認なしに正解へ入れない**（採点が自己採点になるため）。手元の正解は 72件中 PDF 56・画像 2・zip 0・スキャン 0 なので、まずここを埋める（対象になりうるのは画像746・スキャン56・zip143）。間違いを見つけたら同じ要領で足して再採点。取り込み後は `compare --gold-only` で数値を取り直し、上の「評価の推移」に追記する。
 （9. 英語README・言語の設定化 は完了：`README.en.md`、`config.language`（環境変数 `SEITON_LANGUAGE`）、`config.roles`（コードが特別扱うテーマ名）、`config.kinds`、`unsure_title_pattern`、`dlorg/data/locales/<言語>/`。ロケールは `api.load_config` で重ねる（`theme_keywords` だけ置換、他は深く重ねる）。**CLI のメッセージは `dlorg/messages.py`（`tr("キー", 値=...)`。ja/en の辞書。言語は `load_config` が設定。キーと{置換名}の一致は `tests/test_messages.py` が確認。日本語の文言は変えない＝同意記録の指紋（`prompts` の文字列）と既存テストが依存）で英語対応済み（HTMLレポート・CSV見出しを含む）。残り：`serve` のAPIエラー・計画の `reasons`（rules.py）は日本語固定**。英語の実モデルでの採点も未了。）

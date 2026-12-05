@@ -10,11 +10,13 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-dependencies = ["pymupdf>=1.24"]
+dependencies = ["pypdf>=4"]          # PDF の本文（BSD）。重いものは下の extras へ
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "jsonschema>=4"]
-exe = ["pyinstaller>=6"]          # build_exe.ps1 で seiton.exe を作る（Tauri の sidecar など）
+images = ["pypdfium2>=4", "pillow>=10"]   # 画像の縮小・スキャンPDFの画像化（どちらも許容的ライセンス）
+pymupdf = ["pymupdf>=1.24"]              # 任意：入っていれば PDF・画像の読み取りに優先して使う（AGPL-3.0。使う人が決める）
+dev = ["pytest>=8", "jsonschema>=4", "pypdfium2>=4", "pillow>=10"]
+exe = ["pyinstaller>=6", "pypdfium2>=4", "pillow>=10"]          # build_exe.ps1 で seiton.exe を作る（Tauri の sidecar など）
 
 [project.scripts]
 seiton = "organize:main"
