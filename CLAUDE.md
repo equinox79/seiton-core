@@ -12,10 +12,10 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
 - 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト289件（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
-- GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows・Python 3.10 / 3.12 で `pytest`。
+- GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で `pytest`（package / exe は Windows のみ）。
 
 ## 実行環境
-- Windows、RTX 5050（VRAM 8GB）、メモリ48GB、Python 3.10以上（開発は3.12）。
+- Windows が本命（開発・利用環境。GPU は VRAM 8GB 級）。Python 3.10以上（開発は3.12）。Ubuntu / macOS は CI でテストが通る。
 - Ollama：既定モデルは `qwen3.5:4b`（`dlorg/data/config.json` の `models` の先頭）。比較用に `qwen3.5:9b`、`gemma4:e4b`。
 - インストール：開発は `pip install -e ".[dev]"`、通常は `pip install .`（`seiton` コマンド＝`python organize.py`）。`pytest` は Ollama なしで動く。
 - **配布**：公開データ（`config.json`・`prompts/`・`eval/gold.jsonl`）は **`dlorg/data/`（パッケージ内）** にあり、wheel と exe に同梱される。exe は `.\build_exe.ps1`（`dist\seiton.exe`、約70MB）。**ビルドは専用venv（`%TEMP%\seiton-build`）で行う**（普段のPythonに torch 等が入っていると exe が数GBになり、F: が埋まる）。
@@ -59,13 +59,13 @@ python -m pytest -q                              # テスト
 
 ## 個人の中身は `*.local.*` に置く（git 管理外）
 **場所はリポジトリ直下のまま**（`dlorg/data/` には置かない。置くと wheel / exe に入りかねない。`test_no_personal_files_inside_the_package_data` が見張っている）。
-`config.local.json`（`themes` と `theme_keywords`。手元は11種＋バスケ）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
+`config.local.json`（`themes` と `theme_keywords`。手元は趣味のテーマを1つ足した11種）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
 読み込みは `.local` 優先。`config.local.json` は**書いた項目だけ上書き**し、辞書は再帰的に重ねる。
-**キー順は「個人用のキー → 公開側の残り」**（`api._merge`）。`theme_keywords` は順序が優先順位なので、ここを崩すと採点が落ちる（過去に `バスケ` が後ろに回って mock が 80.6%→77.8% に下がった）。
+**キー順は「個人用のキー → 公開側の残り」**（`api._merge`）。`theme_keywords` は順序が優先順位なので、ここを崩すと採点が落ちる（過去に個人用の追加テーマが後ろに回って mock が 80.6%→77.8% に下がった）。
 **`*.local.*` と `out/` をコミットしない。**
 
 ## 決定事項（ユーザーと合意済み）
-- **フォルダ分けは「年＼テーマ」**。公開用の既定は10種、手元は11種（バスケ／学校・受験／家族・旅行・行事／健康・医療／お金・保険・公的書類／住まい・管理組合／仕事・学習／PC・IT・ソフト／機密・認証情報／写真・画像／その他）。
+- **フォルダ分けは「年＼テーマ」**。公開用の既定は10種（学校・受験／家族・旅行・行事／健康・医療／お金・保険・公的書類／住まい・管理組合／仕事・学習／PC・IT・ソフト／機密・認証情報／写真・画像／その他）。手元はこれに趣味のテーマを1つ足した11種。
 - **ファイル名は `YYYY-MM-DD_内容.ext`**（日付が本文に無ければ日付なし）。
 - **改名するのは意味のない名前だけ**（ハッシュ名・UUID・download・無題・Scan… など。`meaningless_name_pattern`）。読める名前はテーマだけ判定し、名前は変えない。
 - **ファイル名に使う日付**：案内・要項・日程表 → 開催日（期間なら初日）／請求・領収・通知・証明・申込 → 発行日／議事録・メモ・資料 → 会議の日・書いた日。ダウンロード日は使わない。
@@ -114,11 +114,11 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 「その他」に残るもの：アプリ固有形式（.xcf .af .dzvc .aly など）、中身の読めないファイル。
 - 画像判定（`--images`）は評価セットに正解が少なく、精度を十分に測れていない。
 - 濁点が分解形（NFD）のファイル名がある。照合は NFC 正規化で対応済み。
-- Windows 前提（パス・フォルダ名・日本語のテーマ）。Mac / Linux は未確認。
-- 置き場所は `F:\tools\Seiton-core`。整理対象の既定は `%USERPROFILE%\Downloads`。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
+- Windows が本命（パス・フォルダ名・日本語のテーマ）。Ubuntu / macOS は CI でテストが通るだけで、実機の使い込みは未了。
+- 整理対象の既定は `~/Downloads`（Windows では `%USERPROFILE%\Downloads`）。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
 
 ## 次のタスク（優先順）
-（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public にする前に、コミット作者名と CLAUDE.md の中身を再確認する。）
+（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。**残り：PyMuPDF（AGPL-3.0）と exe 配布の扱いを決める**（README に注記済み。exe を配るなら pypdfium2 への置き換えも選択肢）。切り替えはユーザーが行う。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 （4. `serve` は完了：`dlorg/server.py`（標準ライブラリのみ）。守り＝ループバックのみ・全リクエストにトークン・Host/Origin 検査・CORS なし・execute:true 明示・undo は出力フォルダの apply_log_*.csv のみ・クラウドは allow_cloud 明示。`schema/openapi.json` は `serve --print-openapi` で再生成（テストが最新か確認）。**ジョブのキャンセルと SSE/WebSocket は未実装**。Tauri からの実利用は未確認。）
 （6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）

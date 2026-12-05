@@ -19,6 +19,12 @@ Seiton-core tidies **any folder where files pile up without order**: Downloads, 
 | Knowledge (`dlorg/data/config.json`, `dlorg/data/prompts/`) | Theme list, keyword dictionary, naming rules, few-shot examples |
 | Evaluation (`dlorg/data/eval/gold.jsonl`) | Ground truth used to score models. The bundled file is a dummy; build your own from your files |
 
+## Before you use it (please read)
+- **This tool moves files. Use it at your own risk.** Before the first `--execute`, back up anything important and read the `apply` dry-run list. `undo` restores files, but not, for example, when another file has since been put in the original place.
+- `plan` and the dry run change nothing. The LLM never decides deletions, and delete candidates are moved to `_to_delete`, not erased.
+- **Not verified against real services:** OpenAI-compatible servers (LM Studio, llama.cpp, ...) and Claude (cloud) have not been exercised against the real services (the tests substitute the network layer). Check the `plan` output first when you use them.
+- **License note:** the code is MIT, but [PyMuPDF](https://pymupdf.readthedocs.io/), used to read PDFs, is AGPL-3.0 (or commercial). You install it yourself (`pip install pymupdf`); it is not included in this repository. **If you distribute a build that bundles PyMuPDF, such as `seiton.exe`, AGPL terms apply to it.**
+
 ## Supported platforms
 - **Windows**: the main target; used for real, and CI (tests, package, exe) passes here.
 - **Ubuntu / macOS**: the test suite passes in CI (Python 3.10 and 3.12); not yet used extensively in practice. Personal files and output live under `~/.local/share/seiton-core`, and the default target is `~/Downloads`.
@@ -167,4 +173,4 @@ The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schem
 Personal files use a `.local` name and are never committed or bundled: `config.local.json` (themes, keywords, providers), `prompts/system.local.md`, `prompts/fewshot.local.jsonl`, `eval/gold.local.jsonl`. To grow your evaluation set, `seiton gold-suggest` proposes candidates for images, scanned PDFs and zips, and `seiton gold-suggest --adopt` adds the ones you marked `"confirmed": true`. A model's suggestion never enters the ground truth without your confirmation.
 
 ## License
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The PyMuPDF dependency is AGPL-3.0 or commercial (see "Before you use it").
