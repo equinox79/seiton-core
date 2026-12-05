@@ -11,7 +11,8 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。テスト77件。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。テスト94件。
+- GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows・Python 3.10 / 3.12 で `pytest`。
 
 ## 実行環境
 - Windows、RTX 5050（VRAM 8GB）、メモリ48GB、Python 3.10以上（開発は3.12）。
@@ -30,7 +31,8 @@ python organize.py plan --model mock             # Ollamaなし（キーワー�
 python organize.py compare --gold-only           # 正解データで採点（モデル比較）
 python -m pytest -q                              # テスト
 ```
-他のソフトから：`from dlorg import api` → `api.plan()` / `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`。
+他のソフトから：`from dlorg import api` → `api.plan()` / `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`、`apply` / `undo` の結果は `schema/result.schema.json`。
+子プロセスで呼ぶなら `--json`（`plan` は `--json -`）。**標準出力はJSONだけ、進捗・表示は標準エラー**。終了コード：0 成功／1 一部失敗（apply の移動失敗・undo で戻せないもの。「見送り」は失敗ではない）／2 引数／3 入力エラー（`--json` のときは `{"error": {"code", "message"}}`）／4 LLM に接続できない（`plan`。全問い合わせが失敗。計画JSONは出る）。`main()` は終了コードを返す。
 
 ## 構成
 | ファイル | 役割 |
@@ -43,10 +45,11 @@ python -m pytest -q                              # テスト
 | `dlorg/llm.py` | Ollama `/api/chat`（`format`=JSONスキーマ、`think:false`、温度0）、Mock |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、モデル比較HTML |
 | `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |
+| `schema/result.schema.json` | `apply` / `undo` の結果JSONと、入力エラー（`error`）の契約 |
 | `config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
 | `prompts/system.md` / `fewshot.jsonl` | LLMへの指示とfew-shot（公開用は一般化済み）。**few-shotに評価セットと同じファイルを入れないこと** |
 | `eval/gold.jsonl` | 公開用のダミー（3件）。実データは `eval/gold.local.jsonl` |
-| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI のテスト。公開用 `config.json` だけを読む（`.local` に依存しない） |
+| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI（`--json`・終了コード）のテスト。公開用 `config.json` だけを読む（`.local` に依存しない） |
 
 ## 個人の中身は `*.local.*` に置く（git 管理外）
 `config.local.json`（`themes` と `theme_keywords`。手元は11種＋趣味）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
@@ -102,8 +105,7 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 置き場所は `F:\tools\Seiton-core`。整理対象の既定は `%USERPROFILE%\Downloads`。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
 
 ## 次のタスク（優先順）
-1. **LICENSE と CI**（GitHub Actions で `pytest`）。公開前の最低条件。公開範囲（Private / Public）はユーザーが決める。
-2. **JSON出力の整理**：`plan --json -` で標準出力にJSONだけ（進捗は標準エラー）、終了コードの定義、`apply` / `undo` の結果もJSONで返す。
+（1. LICENSE と CI、2. JSON出力の整理 は完了。公開範囲は Private のまま。Public にする前に、コミット作者名と CLAUDE.md の中身を再確認する。）
 3. **`providers`**：`config.json` に `providers`（`ollama` / `openai`（OpenAI互換）/ `anthropic`）を定義し `--model` で選ぶ。出力のJSON強制は型ごとに変える（Ollama=`format`、OpenAI系=`response_format`、Claude=tool use）。上の安全策を実装する。
 4. **`serve`**（任意）：`127.0.0.1` だけで待ち受けるHTTP API（`/plan` `/apply` `/undo` `/health`、時間のかかる `plan` はジョブID方式）。OpenAPI を定義。
 5. **配布**：通常インストール用にデータ（`config.json`・`prompts/`）をパッケージへ同梱、PyInstaller で exe 化（Tauri の sidecar 用）。

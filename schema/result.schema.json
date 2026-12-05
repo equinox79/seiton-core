@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Seiton-core apply / undo result",
+  "description": "`organize.py apply PLAN --json` / `undo LOG --json` が標準出力に出すJSON。入力エラー（終了コード3）のときは error だけを返す。",
+  "oneOf": [
+    {"$ref": "#/$defs/apply"},
+    {"$ref": "#/$defs/undo"},
+    {"$ref": "#/$defs/error"}
+  ],
+  "$defs": {
+    "skipped": {
+      "type": "object",
+      "required": ["path", "reason"],
+      "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}
+    },
+    "apply": {
+      "type": "object",
+      "required": ["schema_version", "command", "executed", "moved", "failed", "skipped", "log", "moves"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "command": {"const": "apply"},
+        "executed": {"type": "boolean", "description": "false なら dry-run（何も動かしていない）"},
+        "moved": {"type": "integer"},
+        "failed": {"type": "integer", "description": "1以上なら終了コード1"},
+        "skipped": {"type": "array", "items": {"$ref": "#/$defs/skipped"}, "description": "見送り（動かしていない）と理由"},
+        "log": {"type": ["string", "null"], "description": "undo に渡すログCSV。dry-run は null"},
+        "moves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "src", "dst", "size"],
+            "properties": {
+              "kind": {"enum": ["organize", "quarantine"]},
+              "src": {"type": "string"}, "dst": {"type": "string"}, "size": {"type": "integer"}
+            }
+          }
+        }
+      }
+    },
+    "undo": {
+      "type": "object",
+      "required": ["schema_version", "command", "restored", "skipped"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "command": {"const": "undo"},
+        "restored": {"type": "integer"},
+        "skipped": {"type": "array", "items": {"$ref": "#/$defs/skipped"}, "description": "戻せなかったもの。1件以上なら終了コード1"}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {"code": {"type": "integer"}, "message": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

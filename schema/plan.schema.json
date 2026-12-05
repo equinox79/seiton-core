@@ -13,6 +13,8 @@
     "images": {"type": "boolean"},
     "limit": {"type": "integer"},
     "seconds": {"type": "number"},
+    "llm_targets": {"type": "integer", "description": "LLMに問い合わせた件数"},
+    "llm_errors": {"type": "integer", "description": "そのうち失敗した件数。llm_targets と同数なら LLM に接続できていない（CLI の終了コード 4）"},
     "summary": {
       "type": "object",
       "properties": {
