@@ -222,9 +222,9 @@ def test_locale_files_are_in_the_package_data():
     for rel in (("config.json",), ("prompts", "system.md"), ("prompts", "fewshot.jsonl"), ("eval", "gold.jsonl")):
         p = paths.public(*rel, lang="en")
         assert os.path.isfile(p) and "locales" in p, rel
-    import tomllib
-    pd = tomllib.load(open(os.path.join(ROOT, "pyproject.toml"), "rb"))["tool"]["setuptools"]["package-data"]["dlorg"]
-    assert {"data/locales/*/*.json", "data/locales/*/prompts/*", "data/locales/*/eval/*"} <= set(pd)
+    toml = open(os.path.join(ROOT, "pyproject.toml"), encoding="utf-8").read()       # tomllib は 3.11 以降なので文字列で見る
+    for pat in ("data/locales/*/*.json", "data/locales/*/prompts/*", "data/locales/*/eval/*"):
+        assert f'"{pat}"' in toml, pat
 
 
 def test_important_english_documents_are_never_delete_candidates(en, tmp_path, make_file):
