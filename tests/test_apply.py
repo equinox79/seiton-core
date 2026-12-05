@@ -93,6 +93,22 @@ def test_two_files_same_destination_get_numbered(cfg, root, make_file, tmp_path)
 
 
 # ---------- 見送り ----------
+def test_matching_fingerprint_is_moved_and_changed_content_is_skipped(cfg, root, make_file):
+    import hashlib
+    make_file("same.txt", "aaaa")
+    make_file("edited.txt", "aaaa")
+    sha = hashlib.sha256(b"aaaa").hexdigest()
+    p = plan_of(root, entry(root, "same.txt", sha256=sha), entry(root, "edited.txt", sha256=sha))
+    # 計画のあとで、同じ大きさのまま中身だけ書き換える（大きさ・更新日では見分けられない）
+    st = os.stat(os.path.join(root, "edited.txt"))
+    with open(os.path.join(root, "edited.txt"), "w", encoding="utf-8", newline="") as f:
+        f.write("bbbb")
+    os.utime(os.path.join(root, "edited.txt"), (st.st_atime, st.st_mtime))
+    moves, skipped = api.plan_moves(p, cfg)
+    assert [os.path.basename(m["src"]) for m in moves] == ["same.txt"]
+    assert [s["path"] for s in skipped] == ["edited.txt"] and "変更" in skipped[0]["reason"]
+
+
 def test_skips_sensitive_review_recent_and_folders(cfg, root, make_file):
     make_file("secret.txt")
     make_file("check.txt")
