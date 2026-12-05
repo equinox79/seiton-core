@@ -69,7 +69,8 @@ jobs:
           if ($p.language -ne "en" -or ($p.entries | Where-Object path -eq "invoice_2024.txt").theme -ne "Money, insurance & official documents") { throw "unexpected English plan" }
 
   exe:
-    # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う
+    # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。
+    # 成果物はアップロードしない：exe は AGPL の PyMuPDF を含むため、作り置きを配らない（使う人が自分でビルドする）
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,8 +79,3 @@ jobs:
           python-version: "3.12"
       - name: Build and smoke-test seiton.exe
         run: .\build_exe.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: seiton-exe
-          path: dist/seiton.exe
-          retention-days: 14

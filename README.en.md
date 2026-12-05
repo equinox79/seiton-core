@@ -43,7 +43,7 @@ pip install pymupdf        # PDF text/image extraction
 ollama pull qwen3.5:4b     # or any model listed in "models" of config.json
 ```
 
-A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built with `.\build_exe.ps1`. It behaves exactly like `python organize.py`, so it can be used as, for example, a sidecar of a desktop app. Ollama is not bundled.
+A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built on your own machine with `.\build_exe.ps1`. **Prebuilt exes are not distributed**, because the exe contains PyMuPDF (AGPL-3.0). It behaves exactly like `python organize.py`, so it can be used as, for example, a sidecar of a desktop app. Ollama is not bundled.
 
 **Where things live.** When you run from a git clone, output goes to `out\` in the repository and personal files (`*.local.*`) sit in the repository root. With `pip install` or the exe, both live under `%LOCALAPPDATA%\Seiton-core`. Setting the environment variable `SEITON_HOME` overrides both; `--out` overrides the output folder only.
 

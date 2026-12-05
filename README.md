@@ -58,10 +58,11 @@ seiton --version
 
 ### exe にする（Tauri の sidecar などから呼ぶ）
 ```powershell
-.\build_exe.ps1            # dist\seiton.exe（1ファイル、約70MB）を作り、動作確認まで行う
+.\build_exe.ps1            # dist\seiton.exe（1ファイル、約70MB）を自分の PC で作り、動作確認まで行う
 .\build_exe.ps1 -NoTest    # ビルドだけ
 ```
 - ビルド専用の仮想環境（pymupdf と pyinstaller だけ）を `%TEMP%\seiton-build` に作って使います。普段使いの Python に torch などが入っていても、exe は大きくなりません。
+- **作り置きの exe は配布しません。** exe は PyMuPDF（AGPL-3.0）を含むため、使う人が自分の PC で上のスクリプトを実行して作ります。
 - exe の使い方は `python organize.py` と同じです（`seiton.exe plan --json -` など。終了コードも同じ）。Python は不要です。
 - Ollama や外部のLLMサーバーは同梱しません。別に起動しておいてください。
 - 個人用の設定は `%LOCALAPPDATA%\Seiton-core`（または `SEITON_HOME`）に置きます。

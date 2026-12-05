@@ -118,11 +118,11 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 整理対象の既定は `~/Downloads`（Windows では `%USERPROFILE%\Downloads`）。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
 
 ## 次のタスク（優先順）
-（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。**残り：PyMuPDF（AGPL-3.0）と exe 配布の扱いを決める**（README に注記済み。exe を配るなら pypdfium2 への置き換えも選択肢）。切り替えはユーザーが行う。）
+（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。PyMuPDF（AGPL-3.0）の扱いは、exe を配布しない方針で決着（README に注記済み）。切り替えはユーザーが行う。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 （4. `serve` は完了：`dlorg/server.py`（標準ライブラリのみ）。守り＝ループバックのみ・全リクエストにトークン・Host/Origin 検査・CORS なし・execute:true 明示・undo は出力フォルダの apply_log_*.csv のみ・クラウドは allow_cloud 明示。`schema/openapi.json` は `serve --print-openapi` で再生成（テストが最新か確認）。**ジョブのキャンセルと SSE/WebSocket は未実装**。Tauri からの実利用は未確認。）
 （6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）
-（5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。）
+（5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。**作り置きの exe は配布しない方針**（PyMuPDF が AGPL のため。CI の exe ジョブはビルドと動作確認だけで成果物をアップロードしない。使う人が `build_exe.ps1` で作る。配布したくなったら pypdfium2 への置き換えを先に検討）。）
 （7. デスクトップ対応 は完了：`--target` 複数・`config.targets`・`profiles`。`api.resolve_targets` / `target_options`、`rules.scan(keep_ext, keep_folders)`。`run` の記録は schema_version 2（`targets` 配列）。実機のデスクトップでの確認は未了。）
 8. **評価セットの拡充**（道具は実装済み・**正解の確認は人の作業**）：`gold-suggest` が、正解データに無い画像・スキャンPDF・zip の候補を、ローカルモデルの提案つきで `eval/gold.candidates.local.jsonl` に書く（`confirmed: false`）。人が直して `confirmed: true` にし、`gold-suggest --adopt` で `gold.local.jsonl` に追記する。**モデルの提案を確認なしに正解へ入れない**（採点が自己採点になるため）。手元の正解は 72件中 PDF 56・画像 2・zip 0・スキャン 0 なので、まずここを埋める（対象になりうるのは画像746・スキャン56・zip143）。間違いを見つけたら同じ要領で足して再採点。取り込み後は `compare --gold-only` で数値を取り直し、上の「評価の推移」に追記する。
 （9. 英語README・言語の設定化 は完了：`README.en.md`、`config.language`（環境変数 `SEITON_LANGUAGE`）、`config.roles`（コードが特別扱うテーマ名）、`config.kinds`、`unsure_title_pattern`、`dlorg/data/locales/<言語>/`。ロケールは `api.load_config` で重ねる（`theme_keywords` だけ置換、他は深く重ねる）。**残り：CLI のメッセージ・HTMLレポートの文言・計画の `reasons` は日本語固定**（i18n していない）。英語の実モデルでの採点も未了。）
