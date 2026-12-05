@@ -12,6 +12,22 @@
     "text_chars": 900,
     "image_px": 896
   },
+  "providers": {
+    "ollama": {"type": "ollama"},
+    "lmstudio": {
+      "type": "openai",
+      "base_url": "http://127.0.0.1:1234/v1",
+      "api_key_env": "",
+      "models": []
+    },
+    "claude": {
+      "type": "anthropic",
+      "enabled": false,
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "allow_images": false,
+      "models": ["claude-haiku-5-5"]
+    }
+  },
   "themes": [
     "学校・受験",
     "家族・旅行・行事",

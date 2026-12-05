@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。テスト94件。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト131件。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows・Python 3.10 / 3.12 で `pytest`。
 
 ## 実行環境
@@ -32,7 +32,7 @@ python organize.py compare --gold-only           # 正解データで採点（�
 python -m pytest -q                              # テスト
 ```
 他のソフトから：`from dlorg import api` → `api.plan()` / `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`、`apply` / `undo` の結果は `schema/result.schema.json`。
-子プロセスで呼ぶなら `--json`（`plan` は `--json -`）。**標準出力はJSONだけ、進捗・表示は標準エラー**。終了コード：0 成功／1 一部失敗（apply の移動失敗・undo で戻せないもの。「見送り」は失敗ではない）／2 引数／3 入力エラー（`--json` のときは `{"error": {"code", "message"}}`）／4 LLM に接続できない（`plan`。全問い合わせが失敗。計画JSONは出る）。`main()` は終了コードを返す。
+子プロセスで呼ぶなら `--json`（`plan` は `--json -`）。**標準出力はJSONだけ、進捗・表示は標準エラー**。終了コード：0 成功／1 一部失敗（apply の移動失敗・undo で戻せないもの。「見送り」は失敗ではない）／2 引数／3 入力エラー（`--json` のときは `{"error": {"code", "message"}}`）／4 LLM に接続できない（`plan`。全問い合わせが失敗。計画JSONは出る）／5 クラウド送信が未確認（何も送っていない）。プロバイダの設定ミスは 3。`main()` は終了コードを返す。
 
 ## 構成
 | ファイル | 役割 |
@@ -42,14 +42,14 @@ python -m pytest -q                              # テスト
 | `dlorg/paths.py` | `*.local.*` があればそちらを優先して解決する |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
 | `dlorg/extract.py` | 中身の取り出し（PDFはPyMuPDF、Office XML、テキスト、zipの中身一覧、画像・PDF1ページ目のPNG化） |
-| `dlorg/llm.py` | Ollama `/api/chat`（`format`=JSONスキーマ、`think:false`、温度0）、Mock |
+| `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、モデル比較HTML |
 | `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |
 | `schema/result.schema.json` | `apply` / `undo` の結果JSONと、入力エラー（`error`）の契約 |
 | `config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
 | `prompts/system.md` / `fewshot.jsonl` | LLMへの指示とfew-shot（公開用は一般化済み）。**few-shotに評価セットと同じファイルを入れないこと** |
 | `eval/gold.jsonl` | 公開用のダミー（3件）。実データは `eval/gold.local.jsonl` |
-| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI（`--json`・終了コード）のテスト。公開用 `config.json` だけを読む（`.local` に依存しない） |
+| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI（`--json`・終了コード）／providers・クラウド安全策（`test_providers.py`）のテスト。公開用 `config.json` だけを読む（`.local` に依存しない） |
 
 ## 個人の中身は `*.local.*` に置く（git 管理外）
 `config.local.json`（`themes` と `theme_keywords`。手元は11種＋趣味）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
@@ -72,12 +72,15 @@ python -m pytest -q                              # テスト
   - `_整理済み` と `_to_delete` は次回以降の走査から除外。
 - dry-run が既定。ファイルを変更する機能は明示フラグ（`--execute`）でのみ動かす。
 
-## クラウドLLM（Claude API など）の安全策（実装時に必ず守る）
+## クラウドLLM（Claude API など）の安全策（実装済み。変更するときも必ず守る）
 ダウンロードフォルダには個人情報・認証情報が含まれる。クラウドに送ると本文・画像が外部に出る。
-- **既定は常にローカル**。クラウドは設定で明示的に有効にしたときだけ使う。
-- **機密と判定したファイルは送らない**。送る前の判定はルールだけ（Luhn、パスワード語、機密キーワード）で行う。
-- **画像は別スイッチで許可制**（本文より漏れ方が大きい）。
-- 初回は「何が送られるか」を表示して確認する。APIキーは環境変数（`api_key_env`）で受け取り、設定ファイルに書かせない。
+- **既定は常にローカル**。クラウドは `providers.<名>.enabled=true` にしたときだけ使う。`127.0.0.1` 以外へ送るものは種類を問わずクラウド扱い（`llm.make_client`）。
+- **機密と判定したファイルは送らない**。判定はルールだけ（`api.cloud_guard`：テーマ＝機密・認証情報、Luhn、パスワード語）。**出口は `api.ask()` の1か所**で、plan も compare もここを通る。新しい呼び出し経路を作るときも `ask()` を使い、直接 `classify` を呼ばない。送らなかった件数は `llm_skipped`。
+- **画像は別スイッチ**（`allow_images`、既定 false）。
+- **初回は「何が送られるか」を表示して確認**（`api.authorize` / `format_disclosure`）。記録は `out/cloud_consent.json`（送信先・モデル・画像・文字数・プロンプトが変わると再確認）。**確認なしでは `classify` が `ConsentRequired` を投げる**（`ask()` はこれを握りつぶさない）。CLI は対話の y/N、自動実行は `--allow-cloud`、どちらも無ければ終了コード 5。
+- **個人用の `*.local.*` のプロンプト・few-shot は送らない**（`paths.public`、クラウドは `public_prompts`）。キャッシュ名もそれに合わせる。
+- APIキーは環境変数（`api_key_env`）。設定に `api_key` があればエラー。エラー文にキーが混ざらないよう伏せる（`llm._post_json`）。
+- 注意：クラウドの実モデル（Claude）での動作・精度は未検証。テストは通信を差し替えて、送信形式と安全策だけを確認している。
 
 ## 評価の推移（実データ72件。手元の `eval/gold.local.jsonl`）
 | 時点 | モデル | テーマ | 日付 | 名前の近さ | 機密の検出 | 秒/件 |
@@ -105,8 +108,8 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 置き場所は `F:\tools\Seiton-core`。整理対象の既定は `%USERPROFILE%\Downloads`。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
 
 ## 次のタスク（優先順）
-（1. LICENSE と CI、2. JSON出力の整理 は完了。公開範囲は Private のまま。Public にする前に、コミット作者名と CLAUDE.md の中身を再確認する。）
-3. **`providers`**：`config.json` に `providers`（`ollama` / `openai`（OpenAI互換）/ `anthropic`）を定義し `--model` で選ぶ。出力のJSON強制は型ごとに変える（Ollama=`format`、OpenAI系=`response_format`、Claude=tool use）。上の安全策を実装する。
+（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public にする前に、コミット作者名と CLAUDE.md の中身を再確認する。）
+3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 4. **`serve`**（任意）：`127.0.0.1` だけで待ち受けるHTTP API（`/plan` `/apply` `/undo` `/health`、時間のかかる `plan` はジョブID方式）。OpenAPI を定義。
 5. **配布**：通常インストール用にデータ（`config.json`・`prompts/`）をパッケージへ同梱、PyInstaller で exe 化（Tauri の sidecar 用）。
 6. **定期実行**：タスクスケジューラーで `plan` → `apply`。結果のHTMLを残す。Ollama停止時は何もせず終了。

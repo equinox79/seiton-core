@@ -62,6 +62,36 @@ python organize.py plan --model mock
 比較表の `mock` は「LLMを使わずキーワードだけで判定した場合」の基準線です。
 キーワード辞書はこのダウンロードフォルダを見て作ったので、テーマ正解率は実力より高めに出ます。
 
+## モデルとプロバイダ（ローカル／OpenAI互換／Claude）
+`--model` で使うモデルを選びます。既定は Ollama（ローカル）です。
+
+| 指定 | 使うもの |
+|---|---|
+| `--model qwen3.5:4b` | Ollama（これまでどおり） |
+| `--model lmstudio/モデル名` | OpenAI互換サーバー（LM Studio など。`config.json` の `providers.lmstudio`） |
+| `--model claude` | Claude（`providers.claude` の先頭モデル）。`claude/モデル名` で指定も可 |
+| `--model mock` | LLMなし（キーワード判定だけ） |
+
+`providers` は `config.json`（手元の上書きは `config.local.json`）で定義します。`type` は `ollama` / `openai` / `anthropic` です。
+出力のJSON強制は型ごとに変わります（Ollama=`format`、OpenAI互換=`response_format`、Claude=tool use）。OpenAI互換サーバーが `response_format` に対応していなければ、自動で弱い形式に落とします。
+llama.cpp や vLLM を使うときは、`providers` に `{"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["モデル名"]}` のような項目を足します。
+
+### クラウドに送るときの安全策
+ダウンロードフォルダには個人情報・認証情報が含まれるため、`127.0.0.1` 以外へ送るプロバイダは**すべてクラウド扱い**で、次の制限がかかります。
+- **既定は無効。** `config.local.json` に `{"providers": {"claude": {"enabled": true}}}` を書いたときだけ使えます。
+- **機密と判定したファイルは送りません。** 判定はルールだけです（機密キーワード、カード番号のLuhn検査、パスワード語）。`plan` でも `compare` でも同じ出口で止めます。送らなかったものは理由つきで計画に残り、`llm_skipped` に数えます。
+- **画像は別スイッチ。** `allow_images: true` のときだけ、`--images` で画像を送ります。
+- **初回は送る内容を表示して確認します。** 送信先・モデル・件数・画像の有無を出します。対話端末では y/N を聞き、自動実行では内容を確かめたうえで `--allow-cloud` を付けます。確認の記録は `out/cloud_consent.json` で、送信先・モデル・画像設定が変わるとまた確認します。確認なしでは通信しません（終了コード 5）。
+- **個人用のプロンプト・few-shot（`*.local.*`）は送りません。** クラウドには公開用だけを使います。
+- **APIキーは環境変数。** `api_key_env` に変数名（例: `ANTHROPIC_API_KEY`）を書きます。設定ファイルに `api_key` を書くとエラーです。
+
+```powershell
+$env:ANTHROPIC_API_KEY = "..."
+python organize.py plan --model claude                      # 初回は内容を確認される
+python organize.py plan --model claude --allow-cloud --json -   # 自動実行向け（機密は送られない）
+```
+削除の判断にはLLMを使わないので、クラウドを使っても削除候補はルールだけで決まります。
+
 ## 自分用の設定（公開しない部分）
 同梱の `config.json`・`prompts/`・`eval/gold.jsonl` は一般的な既定とダミーです。自分の書類名・固有名詞・テーマを入れるときは、`.local` 付きのファイルに置きます。`*.local.*` は `.gitignore` で除外され、**あれば既定より優先して読み込まれます**。
 
@@ -123,6 +153,9 @@ python organize.py undo out\apply_log_<日時>.csv --json
 | 2 | 引数エラー |
 | 3 | 入力エラー（計画JSON・ログ・対象フォルダが読めない／形が不正）。`--json` のときは `{"error": {"code": 3, "message": "..."}}` を標準出力に出す |
 | 4 | LLM に接続できない（`plan`。問い合わせが全部失敗。計画JSONは出力され、`llm_errors` が `llm_targets` と同数になる） |
+| 5 | クラウドLLMへの送信が確認されていない（何も送っていない。対話端末で確認するか `--allow-cloud`） |
+
+プロバイダの設定ミス（無効・APIキー未設定・`api_key` の直書きなど）は、コード 3 です。
 
 「見送り」（更新7日未満・機密・要確認など）は失敗ではなく、終了コードは 0 です。
 
@@ -131,4 +164,3 @@ python organize.py undo out\apply_log_<日時>.csv --json
 ## 今後（未実装）
 - タスクスケジューラーでの定期実行（ダウンロード・デスクトップを自動で整理。Ollama停止時は何もしない）
 - デスクトップなど複数フォルダの対象指定
-- OpenAI互換API（llama.cpp、LM Studio など）への対応

@@ -19,18 +19,23 @@
   0 成功   1 一部失敗（apply で移動に失敗／undo で戻せないものがあった）
   2 引数エラー   3 入力エラー（計画・ログ・対象フォルダが読めない／不正）
   4 LLM に接続できない（plan。LLMへの問い合わせが全部失敗。計画JSON自体は出力される）
+  5 クラウドLLMへの送信が確認されていない（対話端末で確認するか --allow-cloud。何も送っていない）
 --json のとき入力エラーは {"error": {"code": 3, "message": "..."}} を標準出力に出す。
+
+モデルの選び方（--model）: qwen3.5:4b（Ollama）／ lmstudio/モデル名（config.json の providers）／ claude（既定モデル）
+  Claude など外部へ送るプロバイダは providers.<名前>.enabled=true が必要。機密と判定したファイルは送らず、
+  画像は allow_images=true のときだけ、初回は送る内容を確認する。APIキーは環境変数（api_key_env）。
 """
 from __future__ import annotations
-import argparse, csv, datetime, difflib, json, os, re, sys, unicodedata
+import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
 
 from dlorg import api, rules, llm, report, paths
 
 HERE = api.HERE
 load_cfg, default_target, safe = api.load_config, api.default_target, api._safe
-Cache, ask, snippets_for, cache_path = api.Cache, api.ask, api.snippets_for, api.cache_path
+Cache, ask, snippets_for = api.Cache, api.ask, api.snippets_for
 
-EXIT_OK, EXIT_PARTIAL, EXIT_USAGE, EXIT_INPUT, EXIT_LLM = 0, 1, 2, 3, 4
+EXIT_OK, EXIT_PARTIAL, EXIT_USAGE, EXIT_INPUT, EXIT_LLM, EXIT_CONSENT = 0, 1, 2, 3, 4, 5
 _to_stderr = False          # JSONを標準出力に出すときは、人向けの表示を標準エラーへ回す
 
 
@@ -49,11 +54,26 @@ def emit_json(obj):
     sys.stdout.flush()
 
 
+def make_confirm(allow_cloud):
+    """クラウドへ送る内容の確認。--allow-cloud なら表示して通す。対話端末なら y/N を聞く。
+    それ以外（自動実行）は通さない → 終了コード 5。表示と質問は標準エラー（JSON出力を汚さない）。"""
+    def confirm(d):
+        log(api.format_disclosure(d))
+        if allow_cloud:
+            log("  --allow-cloud が指定されたため、確認なしで送信を許可します")
+            return True
+        if not sys.stdin.isatty():
+            return False
+        print("  送信してよいですか？ [y/N] ", end="", file=sys.stderr, flush=True)
+        return sys.stdin.readline().strip().lower() in ("y", "yes")
+    return confirm
+
+
 # ---------- plan ----------
-def run_plan(cfg, root, model, out_dir, use_images, limit, prepared=None, json_path=None):
+def run_plan(cfg, root, model, out_dir, use_images, limit, prepared=None, json_path=None, confirm=None):
     """HTML/CSV を書き、(HTMLのパス, meta) を返す。json_path が "-" なら計画JSONを標準出力へ。"""
     items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images,
-                                        limit=limit, prepared=prepared, progress=log)
+                                        limit=limit, prepared=prepared, progress=log, confirm=confirm)
     rows = report.item_rows(items, extra, root)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     base = os.path.join(out_dir, f"plan_{safe(os.path.basename(root))}_{safe(model)}")
@@ -88,14 +108,17 @@ def score(gold, out):
     }
 
 
-def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit):
+def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confirm=None):
     gold_file = paths.resolve("eval", "gold.jsonl")
     log(f"正解データ: {os.path.relpath(gold_file, HERE)}")
     gold = [json.loads(l) for l in open(gold_file, encoding="utf-8") if l.strip()]
     items, dirs = rules.scan(root, exclude=[HERE])
     sn = snippets_for(cfg, root, items)
+    # 機密の判定（名前のキーワード）に使う theme を付けた写しで問い合わせる。クラウドへ送る前の除外に必要
+    judged = copy.deepcopy(items)
+    rules.apply_rules(cfg, root, judged, dirs, sn)
     nfc = lambda s: unicodedata.normalize("NFC", s)
-    by_rel = {nfc(i.rel): i for i in items}
+    by_rel = {nfc(i.rel): i for i in judged}
     gold = [g for g in gold if nfc(g["path"]) in by_rel]
     log(f"正解データ {len(gold)} 件（このフォルダに実在するもの）")
     summary, details = {}, [{"gold": g, "by_model": {}} for g in gold]
@@ -103,11 +126,18 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit):
     for m in models:
         log(f"\n=== {m} ===")
         client = llm.make_client(cfg, m)
-        cache = Cache(cache_path(cfg, out_dir, m))
-        res, errors = [], 0
+        if getattr(client, "is_cloud", False):
+            pairs = [(by_rel[nfc(g["path"])], sn.get(by_rel[nfc(g["path"])].rel, "")) for g in gold]
+            api.authorize(client, cfg, out_dir, api.cloud_stats(cfg, client, pairs, True), confirm, log)
+        cache = Cache(api.client_cache_path(cfg, out_dir, client, m))
+        res, errors, skipped = [], 0, 0
         for k, (g, d) in enumerate(zip(gold, details), 1):
             it = by_rel[nfc(g["path"])]
             out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), True) or {}
+            if out.get("_skipped"):                  # クラウドへ送らなかったもの（採点しない）
+                skipped += 1
+                log(f"  {k:3}/{len(gold)} 送らず {g['path'][:50]}：{out['_skipped']}")
+                continue
             s = score(g, out)
             d["by_model"][m] = s
             res.append(s)
@@ -125,9 +155,10 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit):
                       "title": sum(r["title_sim"] for r in res) / n,
                       "sensitive_recall": (sum(sens) / len(sens)) if sens else None,
                       "json_ok": sum(r["json_ok"] for r in res) / n,
-                      "sec": sum(r["sec"] for r in res) / n, "n": len(res), "errors": errors}
+                      "sec": sum(r["sec"] for r in res) / n, "n": len(res), "errors": errors, "skipped": skipped}
         if not gold_only:
-            plan_links[m] = os.path.basename(run_plan(cfg, root, m, out_dir, use_images, limit, (items, dirs, sn))[0])
+            plan_links[m] = os.path.basename(run_plan(cfg, root, m, out_dir, use_images, limit, (items, dirs, sn),
+                                                      confirm=confirm)[0])
     path = os.path.join(out_dir, "compare.html")
     report.write_compare_html(summary, details, models, path, plan_links)
     with open(os.path.join(out_dir, "compare.json"), "w", encoding="utf-8") as f:
@@ -155,7 +186,7 @@ def _wants_json_on_stdout(args):
 
 
 def main(argv=None):
-    """終了コードを返す（0 成功 / 1 一部失敗 / 2 引数 / 3 入力 / 4 LLM）。"""
+    """終了コードを返す（0 成功 / 1 一部失敗 / 2 引数 / 3 入力・設定 / 4 LLM / 5 クラウド送信が未確認）。"""
     global _to_stderr
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
@@ -164,7 +195,12 @@ def main(argv=None):
     want_json = _wants_json_on_stdout(args)
     _to_stderr = want_json
     try:
-        return _run(args) or EXIT_OK
+        try:
+            return _run(args) or EXIT_OK
+        except llm.ProviderError as ex:
+            raise CliError(EXIT_INPUT, str(ex))
+        except llm.ConsentRequired as ex:
+            raise CliError(EXIT_CONSENT, str(ex))
     except CliError as ex:
         print(f"エラー: {ex.message}", file=sys.stderr, flush=True)
         if want_json:
@@ -182,8 +218,11 @@ def _run(args):
         p.add_argument("--out", default=os.path.join(HERE, "out"))
         p.add_argument("--images", action="store_true", help="意味のない名前の画像・スキャンPDFも画像としてLLMに見せる（遅い）")
         p.add_argument("--limit", type=int, default=0, help="LLMに送る件数の上限（お試し用）")
+        p.add_argument("--allow-cloud", action="store_true",
+                       help="クラウドLLMへ送る内容を表示したうえで、対話の確認を省く（自動実行用。機密は送られない）")
         if name == "plan":
-            p.add_argument("--model", default=cfg["models"][0])
+            p.add_argument("--model", default=cfg["models"][0],
+                           help="Ollama のモデル名、プロバイダ名/モデル名（lmstudio/xxx）、プロバイダ名（claude）、mock")
             p.add_argument("--json", metavar="PATH",
                            help="計画JSONの書き出し先（schema/plan.schema.json）。- なら標準出力にJSONだけを出す（進捗は標準エラー）")
         else:
@@ -235,12 +274,13 @@ def _run(args):
         raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")
     os.makedirs(a.out, exist_ok=True)
     if a.cmd == "plan":
-        _, meta = run_plan(cfg, root, a.model, a.out, a.images, a.limit, json_path=a.json)
+        _, meta = run_plan(cfg, root, a.model, a.out, a.images, a.limit, json_path=a.json,
+                           confirm=make_confirm(a.allow_cloud))
         if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
             log(f"エラー: LLM({a.model}) に接続できません（問い合わせ {meta['llm_targets']} 件が全て失敗。Ollama の起動とモデル名を確認）")
             return EXIT_LLM
     else:
-        run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit)
+        run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit, confirm=make_confirm(a.allow_cloud))
 
 
 if __name__ == "__main__":

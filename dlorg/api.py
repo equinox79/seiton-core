@@ -54,18 +54,25 @@ def _safe(s: str) -> str:
     return re.sub(r"[^\w.-]+", "_", s)
 
 
-def prompt_version(cfg: dict) -> str:
-    """プロンプト・few-shot・テーマ一覧が変わったら別のキャッシュを使う（古い回答を使い回さない）。"""
+def prompt_version(cfg: dict, public: bool = False) -> str:
+    """プロンプト・few-shot・テーマ一覧が変わったら別のキャッシュを使う（古い回答を使い回さない）。
+    public=True は個人用（*.local.*）を見ない（クラウドLLMが実際に使うプロンプトに合わせる）。"""
+    pick = paths.public if public else paths.resolve
     h = hashlib.sha1()
-    for p in (paths.resolve("prompts", "system.md"), paths.resolve("prompts", "fewshot.jsonl")):
+    for p in (pick("prompts", "system.md"), pick("prompts", "fewshot.jsonl")):
         with open(p, "rb") as f:
             h.update(f.read())
     h.update(json.dumps([cfg["themes"], cfg["llm"]], ensure_ascii=False).encode())
     return h.hexdigest()[:8]
 
 
-def cache_path(cfg: dict, out_dir: str, model: str) -> str:
-    return os.path.join(out_dir, f"cache_{_safe(model)}_{prompt_version(cfg)}.jsonl")
+def cache_path(cfg: dict, out_dir: str, label: str, public: bool = False) -> str:
+    """label はモデル名（ollama）または client.label（プロバイダ名_モデル名）。"""
+    return os.path.join(out_dir, f"cache_{_safe(label)}_{prompt_version(cfg, public)}.jsonl")
+
+
+def client_cache_path(cfg: dict, out_dir: str, client, fallback: str) -> str:
+    return cache_path(cfg, out_dir, getattr(client, "label", fallback), getattr(client, "public_prompts", False))
 
 
 class Cache:
@@ -98,9 +105,97 @@ def snippets_for(cfg, root, items) -> dict:
     return sn
 
 
+def wants_image(it, text) -> bool:
+    return it.cat == "image" or (it.ext == ".pdf" and len(text.strip()) < 20)
+
+
+# ---------- クラウドLLMの安全策 ----------
+def cloud_guard(cfg, it, text) -> str | None:
+    """クラウドへ送ってはいけない理由（送ってよければ None）。ルールだけで判定する（LLMは使わない）。
+    名前・本文の機密判定（テーマ＝機密・認証情報、カード番号のLuhn、パスワード語）に当たるものは送らない。"""
+    if it.theme == "機密・認証情報":
+        return "機密の可能性があるためクラウドLLMには送らない"
+    if text and (re.search(cfg["sensitive_content_patterns"][1], text, re.I) or rules.has_card_number(text)):
+        return "機密の可能性があるためクラウドLLMには送らない"
+    return None
+
+
+def cloud_stats(cfg, client, pairs, images) -> dict:
+    """送る予定の件数。pairs=[(Item, 本文)]。ask() と同じ判定を使う（表示と実際がずれないように）。"""
+    files = imgs = blocked = withheld = 0
+    for it, text in pairs:
+        if cloud_guard(cfg, it, text):
+            blocked += 1
+            continue
+        if wants_image(it, text):
+            if images and client.allow_images:
+                imgs += 1
+            elif it.cat == "image":
+                withheld += 1
+                continue
+        files += 1
+    return {"files": files, "images": imgs, "blocked_sensitive": blocked, "images_withheld": withheld}
+
+
+def _consent_fingerprint(d: dict) -> str:
+    keys = ("provider", "type", "host", "model", "allow_images", "text_chars", "prompts")
+    return hashlib.sha1(json.dumps([d.get(k) for k in keys], ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def format_disclosure(d: dict) -> str:
+    """初回に表示する「何が送られるか」。"""
+    lines = [
+        "クラウドLLMへの送信確認",
+        f"  送信先    : {d['provider']}（{d['type']}） {d['host']}　モデル: {d['model']}",
+        f"  送るもの  : ファイル名・更新日・種類、本文の冒頭 {d['text_chars']} 文字（取り出せたものだけ）",
+        f"  プロンプト: {d['prompts']}（個人用の few-shot は送らない）",
+        "  画像      : " + ("送る（allow_images）。画像は本文より漏れ方が大きい" if d["allow_images"] else "送らない"),
+        f"  件数      : {d['files']} 件を送る（うち画像 {d['images']} 件）／ 機密の可能性があり送らない {d['blocked_sensitive']} 件",
+        f"  APIキー   : 環境変数 {d['api_key_env'] or '（なし）'}（設定ファイルには書かない）",
+        "  ※ 削除の判断にLLMは使いません。送った内容は先方に保存される場合があります。",
+    ]
+    return "\n".join(lines)
+
+
+def authorize(client, cfg, out_dir, stats, confirm=None, progress=_noop) -> None:
+    """クラウドのクライアントに送信を許可する。確認済みの記録（out/cloud_consent.json）が無ければ、
+    送る内容を confirm(d) で確認する。送るものが無ければ何もしない。許可されなければ ConsentRequired。
+    送信先・モデル・画像・文字数・プロンプトが変わったら、また確認する。"""
+    if not getattr(client, "is_cloud", False) or stats["files"] == 0:
+        return
+    d = {**client.describe(), **stats}
+    fp = _consent_fingerprint(d)
+    path = os.path.join(out_dir, "cloud_consent.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            rec = json.load(f)
+    except (OSError, ValueError):
+        rec = {}
+    if rec.get(client.name, {}).get("fingerprint") == fp:
+        progress(f"      クラウドLLM: {d['provider']} → {d['host']}（確認済み。{d['files']} 件を送る／機密 {d['blocked_sensitive']} 件は送らない）")
+        client.consented = True
+        return
+    if confirm is None or not confirm(d):
+        raise llm.ConsentRequired(
+            f"クラウドLLM（{d['provider']} → {d['host']}）への送信が確認されていません。"
+            f"対話端末で実行して確認するか、内容を確かめたうえで --allow-cloud を付けてください")
+    os.makedirs(out_dir, exist_ok=True)
+    rec[client.name] = {"fingerprint": fp, "at": datetime.datetime.now().isoformat(timespec="seconds")}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(rec, f, ensure_ascii=False, indent=1)
+    client.consented = True
+
+
 def ask(client, cache, cfg, root, it, text, use_images):
-    """1件をLLMに問い合わせる（キャッシュ付き）。エラー時は {"_error": ...}（キャッシュしない）。"""
-    wants_img = it.cat == "image" or (it.ext == ".pdf" and len(text.strip()) < 20)
+    """1件をLLMに問い合わせる（キャッシュ付き）。エラー時は {"_error": ...}（キャッシュしない）。
+    クラウドで送らない理由があれば {"_skipped": 理由}（ここが唯一の出口なので plan / compare 共通で守られる）。"""
+    cloud = getattr(client, "is_cloud", False)
+    if cloud:
+        why = cloud_guard(cfg, it, text)
+        if why:
+            return {"_skipped": why}
+        use_images = use_images and client.allow_images
+    wants_img = wants_image(it, text)
     if it.cat == "image" and not use_images:
         return None
     # Mock は即時に返るのでキャッシュしない（設定を変えたとき古い結果を読まないように）
@@ -118,6 +213,8 @@ def ask(client, cache, cfg, root, it, text, use_images):
         img = extract.pdf_page_png_b64(os.path.join(root, it.rel), cfg["llm"]["image_px"])
     try:
         out = client.classify(it.name, it.date_str, it.cat, text, img)
+    except llm.ConsentRequired:
+        raise                                   # 確認なしの送信は「エラー扱いで続行」にしない
     except Exception as e:
         return {"_error": f"{type(e).__name__}: {e}", "_json_ok": False, "_sec": 0}
     cache.put(key, out)
@@ -126,15 +223,18 @@ def ask(client, cache, cfg, root, it, text, use_images):
 
 # ---------- 計画 ----------
 def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=0,
-               prepared=None, progress=_noop):
+               prepared=None, progress=_noop, confirm=None):
     """走査→ルール→LLM→確定。(items, extra, meta) を返す。レポート作成など内部用。
-    prepared=(items, dirs, snippets) を渡すと走査と本文取り出しを省く（compare 用）。"""
+    prepared=(items, dirs, snippets) を渡すと走査と本文取り出しを省く（compare 用）。
+    model は "qwen3.5:4b"（ollama）/ "lmstudio/モデル" / "claude" など（llm.resolve）。
+    クラウドのプロバイダは confirm(disclosure)->bool で「何が送られるか」の確認を取る（記録済みなら不要）。"""
     cfg = cfg or load_config()
     model = model or cfg["models"][0]
     out_dir = out_dir or os.path.join(HERE, "out")
     os.makedirs(out_dir, exist_ok=True)
     root = os.path.abspath(root)
     t0 = time.time()
+    client = llm.make_client(cfg, model)            # 設定の誤り（ProviderError）は走査の前に分かるように
     if prepared is None:
         progress(f"[1/4] 走査中: {root}")
         items, dirs = rules.scan(root, exclude=[HERE] + _own_dirs(cfg, root))
@@ -149,12 +249,20 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     if limit:
         targets = targets[:limit]
     progress(f"[3/4] LLM({model}) に問い合わせ: {len(targets)} 件")
-    client = llm.make_client(cfg, model)
-    cache = Cache(cache_path(cfg, out_dir, model))
-    llm_errors = 0
+    cloud = getattr(client, "is_cloud", False)
+    if cloud:
+        authorize(client, cfg, out_dir, cloud_stats(cfg, client, [(i, sn.get(i.rel, "")) for i in targets], images),
+                  confirm, progress)
+        if images and not client.allow_images:
+            progress("      画像は送りません（providers の allow_images が false）")
+    cache = Cache(client_cache_path(cfg, out_dir, client, model))
+    llm_errors = skipped = 0
     for k, it in enumerate(targets, 1):
         out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), images)
-        if out and not out.get("_error"):
+        if out and out.get("_skipped"):
+            skipped += 1
+            it.reasons.append(out["_skipped"])
+        elif out and not out.get("_error"):
             it.llm = out
         elif out:
             llm_errors += 1
@@ -162,9 +270,10 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
         if k % 10 == 0 or k == len(targets):
             progress(f"      {k}/{len(targets)}")
     rules.finalize(items)
-    meta = {"root": root, "model": model, "prompt_version": prompt_version(cfg),
+    meta = {"root": root, "model": model, "provider": getattr(client, "name", "ollama"), "cloud": cloud,
+            "prompt_version": prompt_version(cfg, getattr(client, "public_prompts", False)),
             "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
-            "llm_targets": len(targets), "llm_errors": llm_errors}
+            "llm_targets": len(targets) - skipped, "llm_errors": llm_errors, "llm_skipped": skipped}
     return items, extra, meta
 
 
@@ -213,10 +322,12 @@ def to_plan(items, extra, meta) -> dict:
     }
 
 
-def plan(root=None, model=None, *, cfg=None, out_dir=None, images=False, limit=0, progress=_noop) -> dict:
-    """対象フォルダの整理計画（dict）を返す。何も変更しない。"""
+def plan(root=None, model=None, *, cfg=None, out_dir=None, images=False, limit=0, progress=_noop,
+         confirm=None) -> dict:
+    """対象フォルダの整理計画（dict）を返す。何も変更しない。
+    クラウドのプロバイダでは confirm(disclosure)->bool が必要（確認済みの記録があれば不要）。"""
     items, extra, meta = plan_items(root or default_target(), model, cfg=cfg, out_dir=out_dir,
-                                    images=images, limit=limit, progress=progress)
+                                    images=images, limit=limit, progress=progress, confirm=confirm)
     return to_plan(items, extra, meta)
 
 
