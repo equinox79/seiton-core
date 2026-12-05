@@ -180,7 +180,7 @@ python organize.py undo out\apply_log_<日時>.csv  # 取り消し
 `config.local.json` に書くか、環境変数 `SEITON_LANGUAGE=en` で指定します。`en` にすると、**テーマ一覧、キーワード辞書、特別扱いするテーマ名（`roles`）、LLM が返す種類（`kinds`）、システムプロンプト、few-shot、評価セット、フォルダ名（`_organized`）** が `dlorg/data/locales/en/` の英語版になります。個人用の `*.local.*`（`prompts/system.local.md` など）は、言語に関係なく同梱のものより優先されます。
 - コードが特別扱いするテーマ名（写真・IT・機密・その他、`kind` の「写真」）は `config.json` の `roles` に出してあり、言語ごとに変えられます。
 - 言語を足すには、`dlorg/data/locales/en/` を `locales/<コード>/` にコピーして翻訳します。`roles`・`theme_keywords`・`rules.never_delete_themes`・few-shot・評価セットのテーマが `themes` に含まれること、`kind` が `kinds` に含まれることが必要です（テストが確認します）。
-- `en` にすると **CLI のメッセージ**（進捗・エラー・`--help`・見送り理由・クラウド送信の確認）も英語になります（`dlorg/messages.py`。言語を足すときは、ここに辞書を足します）。ただし、スコープ外の **HTML レポートの文言、`serve` の API エラー、計画に書かれる「理由」（`reasons`）は日本語のまま** です。
+- `en` にすると **CLI のメッセージ**（進捗・エラー・`--help`・見送り理由・クラウド送信の確認）と、**HTML レポート・CSV の見出し**（plan・run・compare）も英語になります（`dlorg/messages.py`。言語を足すときは、ここに辞書を足します）。ただし、**`serve` の API エラーと、計画に書かれる「理由」（`reasons`）は日本語のまま** です。
 - 手元に個人用の `config.local.json`（`themes` など）があると、それが英語版より優先されます。英語で試すときは、環境変数 `SEITON_HOME` を空のフォルダにして、リポジトリ直下の個人用ファイルも外してください。
 
 ## 定期実行（タスクスケジューラー）

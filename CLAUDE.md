@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト289件（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト304件（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で `pytest`（package / exe は Windows のみ）。
 
 ## 実行環境
@@ -47,7 +47,7 @@ python -m pytest -q                              # テスト
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
 | `dlorg/extract.py` | 中身の取り出し（PDFはPyMuPDF、Office XML、テキスト、zipの中身一覧、画像・PDF1ページ目のPNG化） |
 | `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
-| `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、モデル比較HTML |
+| `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、run の結果HTML、モデル比較HTML。見出し・ラベルは `messages.py` の `rp.*`（行のキー・判定の値 `判定`/`削除候補` などは内部名で日本語のまま） |
 | `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |
 | `schema/result.schema.json` | `apply` / `undo` の結果JSONと、入力エラー（`error`）の契約 |
 | `dlorg/data/config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
@@ -126,7 +126,7 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 （5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。**作り置きの exe は配布しない方針**（PyMuPDF が AGPL のため。CI の exe ジョブはビルドと動作確認だけで成果物をアップロードしない。使う人が `build_exe.ps1` で作る。配布したくなったら pypdfium2 への置き換えを先に検討）。）
 （7. デスクトップ対応 は完了：`--target` 複数・`config.targets`・`profiles`。`api.resolve_targets` / `target_options`、`rules.scan(keep_ext, keep_folders)`。`run` の記録は schema_version 2（`targets` 配列）。実機のデスクトップでの確認は未了。）
 8. **評価セットの拡充**（道具は実装済み・**正解の確認は人の作業**）：`gold-suggest` が、正解データに無い画像・スキャンPDF・zip の候補を、ローカルモデルの提案つきで `eval/gold.candidates.local.jsonl` に書く（`confirmed: false`）。人が直して `confirmed: true` にし、`gold-suggest --adopt` で `gold.local.jsonl` に追記する。**モデルの提案を確認なしに正解へ入れない**（採点が自己採点になるため）。手元の正解は 72件中 PDF 56・画像 2・zip 0・スキャン 0 なので、まずここを埋める（対象になりうるのは画像746・スキャン56・zip143）。間違いを見つけたら同じ要領で足して再採点。取り込み後は `compare --gold-only` で数値を取り直し、上の「評価の推移」に追記する。
-（9. 英語README・言語の設定化 は完了：`README.en.md`、`config.language`（環境変数 `SEITON_LANGUAGE`）、`config.roles`（コードが特別扱うテーマ名）、`config.kinds`、`unsure_title_pattern`、`dlorg/data/locales/<言語>/`。ロケールは `api.load_config` で重ねる（`theme_keywords` だけ置換、他は深く重ねる）。**CLI のメッセージは `dlorg/messages.py`（`tr("キー", 値=...)`。ja/en の辞書。言語は `load_config` が設定。キーと{置換名}の一致は `tests/test_messages.py` が確認。日本語の文言は変えない＝同意記録の指紋（`prompts` の文字列）と既存テストが依存）で英語対応済み。残り：HTMLレポートの文言・`serve` のAPIエラー・計画の `reasons`（rules.py）は日本語固定**。英語の実モデルでの採点も未了。）
+（9. 英語README・言語の設定化 は完了：`README.en.md`、`config.language`（環境変数 `SEITON_LANGUAGE`）、`config.roles`（コードが特別扱うテーマ名）、`config.kinds`、`unsure_title_pattern`、`dlorg/data/locales/<言語>/`。ロケールは `api.load_config` で重ねる（`theme_keywords` だけ置換、他は深く重ねる）。**CLI のメッセージは `dlorg/messages.py`（`tr("キー", 値=...)`。ja/en の辞書。言語は `load_config` が設定。キーと{置換名}の一致は `tests/test_messages.py` が確認。日本語の文言は変えない＝同意記録の指紋（`prompts` の文字列）と既存テストが依存）で英語対応済み（HTMLレポート・CSV見出しを含む）。残り：`serve` のAPIエラー・計画の `reasons`（rules.py）は日本語固定**。英語の実モデルでの採点も未了。）
 
 ## 作業時の注意
 - 雑多に置かれたファイルには個人情報・認証情報が含まれる。中身を外部に送る処理を、上の安全策なしに追加しない（既定のOllamaは localhost のみ）。

@@ -2,7 +2,23 @@
 from __future__ import annotations
 import csv, html, json, os
 
+from .messages import language, tr
+
 COLS = ["判定", "テーマ", "年", "現在のパス", "提案フォルダ", "提案ファイル名", "命名元", "理由", "種類", "サイズMB", "更新日"]
+# 行のキー・判定の値は内部の名前（日本語のまま）。表に出す見出し・値だけを messages で言語に合わせる。
+_COL_KEY = dict(zip(COLS, ("rp.c_verdict", "rp.c_theme", "rp.c_year", "rp.c_path", "rp.c_folder", "rp.c_name",
+                           "rp.c_source", "rp.c_reason", "rp.c_kind", "rp.c_size", "rp.c_date")))
+_VAL_KEY = {"削除候補": "rp.v_delete", "要確認": "rp.v_review", "残す": "rp.v_keep", "ルール": "rp.s_rule"}
+
+
+def col_label(c):
+    return tr(_COL_KEY[c])
+
+
+def _labels():
+    """HTML の JS へ渡す表示名。"""
+    return {"cols": {c: col_label(c) for c in COLS}, "vals": {k: tr(v) for k, v in _VAL_KEY.items()},
+            "renamed": tr("rp.renamed_opt"), "count": tr("rp.count", n="%N%"), "lang": language()}
 
 CSS = """
 body{font-family:"Yu Gothic UI","Meiryo",system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330;font-size:14px}
@@ -26,24 +42,26 @@ details{background:#fff;border-radius:8px;padding:8px 12px;margin:8px 0}
 TABLE_JS = """
 const rows=DATA, cols=COLS; let sortKey=null, asc=true;
 const $=s=>document.querySelector(s);
+const lab=v=>(L.vals[v]!==undefined?L.vals[v]:v);
 function uniq(k){return [...new Set(rows.map(r=>r[k]))].filter(x=>x!=='').sort()}
 for(const [id,k] of [['f-v','判定'],['f-t','テーマ'],['f-y','年'],['f-s','命名元']]){
-  const s=$('#'+id); for(const v of uniq(k)){const o=document.createElement('option');o.value=o.textContent=v;s.appendChild(o)}
+  const s=$('#'+id); for(const v of uniq(k)){const o=document.createElement('option');o.value=v;o.textContent=lab(v);s.appendChild(o)}
   s.onchange=draw}
 $('#q').oninput=draw;
 function draw(){
   const fv=$('#f-v').value,ft=$('#f-t').value,fy=$('#f-y').value,fs=$('#f-s').value,q=$('#q').value.toLowerCase();
   let r=rows.filter(x=>(!fv||x['判定']==fv)&&(!ft||x['テーマ']==ft)&&(!fy||x['年']==fy)&&(!fs||(fs=='(改名あり)'?x['提案ファイル名']:x['命名元']==fs))
     &&(!q||(x['現在のパス']+' '+x['提案ファイル名']+' '+x['理由']).toLowerCase().includes(q)));
-  if(sortKey) r.sort((a,b)=>{const A=a[sortKey],B=b[sortKey];return (typeof A=='number'?A-B:String(A).localeCompare(String(B),'ja'))*(asc?1:-1)});
-  $('#n').textContent=r.length+' 件';
+  if(sortKey) r.sort((a,b)=>{const A=a[sortKey],B=b[sortKey];return (typeof A=='number'?A-B:String(A).localeCompare(String(B),L.lang))*(asc?1:-1)});
+  $('#n').textContent=L.count.replace('%N%',r.length);
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   $('#tb').innerHTML=r.slice(0,3000).map(x=>'<tr>'+cols.map(c=>{
     const v=esc(x[c]);
-    if(c=='判定')return `<td class="v-${v}">${v}</td>`;
+    if(c=='判定')return `<td class="v-${v}">${esc(lab(x[c]))}</td>`;
     if(c=='現在のパス')return `<td class="path">${v}</td>`;
     if(c=='提案ファイル名')return `<td class="new">${v}</td>`;
     if(c=='サイズMB')return `<td class="num">${v}</td>`;
+    if(c=='命名元')return `<td>${esc(lab(x[c]))}</td>`;
     return `<td>${v}</td>`}).join('')+'</tr>').join('');
 }
 document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;asc=sortKey==k?!asc:true;sortKey=k;draw()});
@@ -69,33 +87,35 @@ def item_rows(items, extra, root_label):
 def write_csv(rows, path):
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
-        w.writeheader()
+        w.writerow({c: col_label(c) for c in COLS})            # 見出しだけ言語に合わせる（行のキーは内部名）
         w.writerows(rows)
 
 
 def write_plan_html(rows, path, title, subtitle, roles=None):
-    RL = {"sensitive": "機密・認証情報", "other": "その他", **(roles or {})}
+    RL = {"sensitive": "機密・認証情報", "other": "その他", **(roles or {})}      # 役割名は config のテーマ名（データ）
     n = len(rows)
     def cnt(k, v): return sum(1 for r in rows if r[k] == v)
     def gb(v): return round(sum(r["サイズMB"] for r in rows if r["判定"] == v) / 1024, 2)
     renamed = sum(1 for r in rows if r["提案ファイル名"])
-    cards = [("全件", n, ""), ("削除候補", cnt("判定", "削除候補"), f"{gb('削除候補')} GB"),
-             ("要確認", cnt("判定", "要確認"), ""), ("改名の提案", renamed,
-             f"LLM {cnt('命名元', 'LLM')} / ルール {cnt('命名元', 'ルール')}"),
-             ("機密の疑い", cnt("テーマ", RL["sensitive"]), f"個人情報の可能性 {sum(1 for r in rows if '個人情報を含む可能性' in r['理由'])}"), ("その他（未分類）", cnt("テーマ", RL["other"]), "")]
+    cards = [(tr("rp.card_all"), n, ""), (tr("rp.card_delete"), cnt("判定", "削除候補"), f"{gb('削除候補')} GB"),
+             (tr("rp.card_review"), cnt("判定", "要確認"), ""), (tr("rp.card_rename"), renamed,
+             tr("rp.card_rename_sub", llm=cnt("命名元", "LLM"), rule=cnt("命名元", "ルール"))),
+             (tr("rp.card_sensitive"), cnt("テーマ", RL["sensitive"]),
+              tr("rp.card_sensitive_sub", n=sum(1 for r in rows if "個人情報を含む可能性" in r["理由"]))),
+             (tr("rp.card_other"), cnt("テーマ", RL["other"]), "")]
     card_html = "".join(f'<div class="card"><span>{html.escape(a)}</span><b>{b}</b><span>{html.escape(str(c))}</span></div>'
                         for a, b, c in cards)
-    head = "".join(f'<th data-k="{c}">{c}</th>' for c in COLS)
-    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
-<style>{CSS}</style></head><body><header><h1>{html.escape(title)}</h1><p>{html.escape(subtitle)}　※dry-run：ファイルは一切変更していません</p></header>
+    head = "".join(f'<th data-k="{c}">{html.escape(col_label(c))}</th>' for c in COLS)
+    page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
+<style>{CSS}</style></head><body><header><h1>{html.escape(title)}</h1><p>{html.escape(subtitle)}{html.escape(tr("rp.dryrun_note"))}</p></header>
 <main><div class="cards">{card_html}</div>
-<div class="bar"><select id="f-v"><option value="">判定：すべて</option></select>
-<select id="f-t"><option value="">テーマ：すべて</option></select>
-<select id="f-y"><option value="">年：すべて</option></select>
-<select id="f-s"><option value="">命名：すべて</option><option>(改名あり)</option></select>
-<input id="q" placeholder="名前・理由で検索" size="30"><span id="n"></span></div>
+<div class="bar"><select id="f-v"><option value="">{html.escape(tr("rp.f_verdict"))}</option></select>
+<select id="f-t"><option value="">{html.escape(tr("rp.f_theme"))}</option></select>
+<select id="f-y"><option value="">{html.escape(tr("rp.f_year"))}</option></select>
+<select id="f-s"><option value="">{html.escape(tr("rp.f_naming"))}</option><option value="(改名あり)">{html.escape(tr("rp.renamed_opt"))}</option></select>
+<input id="q" placeholder="{html.escape(tr("rp.search"), quote=True)}" size="30"><span id="n"></span></div>
 <table><thead><tr>{head}</tr></thead><tbody id="tb"></tbody></table></main>
-<script>const DATA={json.dumps(rows, ensure_ascii=False)};const COLS={json.dumps(COLS, ensure_ascii=False)};{TABLE_JS}</script></body></html>"""
+<script>const DATA={json.dumps(rows, ensure_ascii=False)};const COLS={json.dumps(COLS, ensure_ascii=False)};const L={json.dumps(_labels(), ensure_ascii=False)};{TABLE_JS}</script></body></html>"""
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -106,12 +126,17 @@ def write_plan_outputs(items, extra, root, model, meta, base):
     rows = item_rows(items, extra, root)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     write_csv(rows, base + ".csv")
-    write_plan_html(rows, base + ".html", f"整理レポート（{os.path.basename(root)}）",
-                    f"モデル: {model} ／ {stamp} ／ {len(rows)} 件 ／ {meta['seconds']:.0f} 秒", roles=meta.get("roles"))
+    write_plan_html(rows, base + ".html", tr("rp.title", name=os.path.basename(root)),
+                    tr("rp.subtitle", model=model, stamp=stamp, n=len(rows), sec=f"{meta['seconds']:.0f}"), roles=meta.get("roles"))
     return base + ".html"
 
 
-STATUS_LABEL = {"ok": ("完了", "good"), "skipped": ("実行しなかった", "warn"), "error": ("エラー", "bad")}
+STATUS_LABEL = {"ok": ("rp.st_ok", "good"), "skipped": ("rp.st_skipped", "warn"), "error": ("rp.st_error", "bad")}
+
+
+def _status(st):
+    key, cls = STATUS_LABEL.get(st, (None, "warn"))
+    return (tr(key) if key else st), cls
 RUN_CSS = CSS + """
 .banner{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-weight:600}
 .banner.good{background:#e7f6ec;color:#0b6b3a}.banner.warn{background:#fff4e0;color:#8a4b00}.banner.bad{background:#fde8e6;color:#b42318}
@@ -123,22 +148,22 @@ h2 small{font-weight:400;color:#5b6475;font-size:13px}h2{margin:24px 0 8px}h3{ma
 
 def _target_section(t, preview, prefix, cap):
     esc = html.escape
-    label, cls = STATUS_LABEL.get(t["status"], (t["status"], "warn"))
-    reason = f"：{t['reason']}" if t.get("reason") else ""
+    label, cls = _status(t["status"])
+    reason = tr("rp.reason_sep", reason=t["reason"]) if t.get("reason") else ""
     s, pv = t.get("summary") or {}, t.get("preview") or {}
-    out = (f'<h2>{esc(t["label"])} <small>{esc(t["target"])}（{esc(t.get("profile", ""))}）</small></h2>'
+    out = (f'<h2>{esc(t["label"])} <small>{esc(tr("rp.target_sub", target=t["target"], profile=t.get("profile", "")))}</small></h2>'
            f'<div class="banner {cls}">{esc(label)}{esc(reason)}</div>')
     if s:
-        cards = [("全件", s.get("total", 0)), ("整理して移動", pv.get("would_move", 0)),
-                 ("隔離（削除候補）", pv.get("would_quarantine", 0)), ("要確認", s.get("review", 0)),
-                 ("機密の疑い", s.get("sensitive", 0)), ("見送り", pv.get("skipped", 0))]
+        cards = [(tr("rp.card_all"), s.get("total", 0)), (tr("rp.t_move"), pv.get("would_move", 0)),
+                 (tr("rp.t_quarantine"), pv.get("would_quarantine", 0)), (tr("rp.card_review"), s.get("review", 0)),
+                 (tr("rp.card_sensitive"), s.get("sensitive", 0)), (tr("rp.t_skipped"), pv.get("skipped", 0))]
         out += '<div class="cards">' + "".join(
             f'<div class="card"><span>{esc(a)}</span><b>{b}</b></div>' for a, b in cards) + "</div>"
     files = t.get("files") or {}
     if files:
-        out += "<p>" + " ／ ".join(
+        out += "<p>" + tr("rp.sep").join(
             f'<a href="{esc(prefix + files[k])}">{esc(name)}</a>'
-            for k, name in (("plan_html", "全件レポート"), ("plan_csv", "CSV"), ("plan_json", "計画JSON")) if k in files) + "</p>"
+            for k, name in (("plan_html", tr("rp.l_html")), ("plan_csv", "CSV"), ("plan_json", tr("rp.l_json"))) if k in files) + "</p>"
     if preview:
         root = preview.get("root", "")
 
@@ -149,20 +174,20 @@ def _target_section(t, preview, prefix, cap):
                 return p
         moves, skipped = preview["moves"], preview["skipped"]
         mrows = "".join(
-            f'<tr><td class="kind">{"隔離" if m["kind"] == "quarantine" else "移動"}</td>'
+            f'<tr><td class="kind">{tr("rp.k_quarantine") if m["kind"] == "quarantine" else tr("rp.k_move")}</td>'
             f'<td class="path">{esc(rel(m["src"]))}</td><td class="new">{esc(rel(m["dst"]))}</td></tr>'
             for m in moves[:cap])
-        more = f'<p class="cap">…ほか {len(moves) - cap} 件（全件は計画JSON／全件レポート）</p>' if len(moves) > cap else ""
+        more = f'<p class="cap">{esc(tr("rp.more_moves", n=len(moves) - cap))}</p>' if len(moves) > cap else ""
         srows = "".join(f'<tr><td class="path">{esc(x["path"])}</td><td>{esc(x["reason"])}</td></tr>' for x in skipped[:cap])
-        smore = f'<p class="cap">…ほか {len(skipped) - cap} 件</p>' if len(skipped) > cap else ""
-        out += (f'<h3>動かす予定（dry-run。まだ何も動かしていません）</h3>'
-                f'<table><thead><tr><th>種別</th><th>今の場所</th><th>移動先（_整理済み／_to_delete の中）</th></tr></thead><tbody>{mrows}</tbody></table>{more}'
-                f'<h3>見送り（動かさない）</h3>'
-                f'<table><thead><tr><th>ファイル</th><th>理由</th></tr></thead><tbody>{srows}</tbody></table>{smore}')
+        smore = f'<p class="cap">{esc(tr("rp.more_skipped", n=len(skipped) - cap))}</p>' if len(skipped) > cap else ""
+        out += (f'<h3>{esc(tr("rp.h_moves"))}</h3>'
+                f'<table><thead><tr><th>{esc(tr("rp.th_kind"))}</th><th>{esc(tr("rp.th_src"))}</th><th>{esc(tr("rp.th_dst"))}</th></tr></thead><tbody>{mrows}</tbody></table>{more}'
+                f'<h3>{esc(tr("rp.h_skipped"))}</h3>'
+                f'<table><thead><tr><th>{esc(tr("rp.th_file"))}</th><th>{esc(tr("rp.c_reason"))}</th></tr></thead><tbody>{srows}</tbody></table>{smore}')
     if t.get("plan"):
-        out += ("<h3>実行するには</h3><p>内容を確認してから、次を実行します（先に dry-run の一覧が出ます）。</p>"
+        out += (f"<h3>{esc(tr('rp.h_apply'))}</h3><p>{esc(tr('rp.p_apply'))}</p>"
                 f"<pre>seiton apply &quot;{esc(t['plan'])}&quot;\nseiton apply &quot;{esc(t['plan'])}&quot; --execute</pre>"
-                "<p class=\"cap\">計画の作成後に変わったファイルは自動で見送られます。undo で元に戻せます。</p>")
+                f"<p class=\"cap\">{esc(tr('rp.p_apply_note'))}</p>")
     return out
 
 
@@ -170,14 +195,14 @@ def write_run_html(rec, previews, path, prefix="", cap=200):
     """定期実行（run）の結果ページ。previews = {対象の label: {"moves", "skipped", "root"}}（無い対象は省略可）。
     prefix は、このページから見た run フォルダへの相対パス（out\\latest.html なら "runs/<時刻>/"）。"""
     esc = html.escape
-    label, cls = STATUS_LABEL.get(rec["status"], (rec["status"], "warn"))
-    reason = f"：{rec['reason']}" if rec.get("reason") else ""
-    names = "・".join(t["label"] for t in rec.get("targets", []))
-    title = f"定期実行の結果（{names}）" if names else "定期実行の結果"
+    label, cls = _status(rec["status"])
+    reason = tr("rp.reason_sep", reason=rec["reason"]) if rec.get("reason") else ""
+    names = tr("rp.names_sep").join(t["label"] for t in rec.get("targets", []))
+    title = tr("rp.run_title", names=names) if names else tr("rp.run_title0")
     sections = "".join(_target_section(t, (previews or {}).get(t["label"]), prefix, cap) for t in rec.get("targets", []))
-    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>{esc(title)}</title>
+    page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{esc(title)}</title>
 <style>{RUN_CSS}</style></head><body><header><h1>{esc(title)}</h1>
-<p>{esc(rec['started_at'])} ／ モデル: {esc(str(rec.get('model')))} ／ ファイルは一切変更していません（レポートのみ）</p></header>
+<p>{esc(tr("rp.run_sub", started=rec["started_at"], model=str(rec.get("model"))))}</p></header>
 <main><div class="banner {cls}">{esc(label)}{esc(reason)}</div>{sections}</main></body></html>"""
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
@@ -188,10 +213,10 @@ def write_compare_html(summary, details, models, path, plan_links):
     for m in models:
         s = summary[m]
         link = plan_links.get(m)
-        link_html = f'<a href="{html.escape(link)}">全件レポート</a>' if link else "-"
+        link_html = f'<a href="{html.escape(link)}">{html.escape(tr("rp.l_html"))}</a>' if link else "-"
         srows += (f"<tr><td><b>{html.escape(m)}</b></td><td class=num>{pct(s['theme'])}</td><td class=num>{pct(s['date'])}</td>"
                   f"<td class=num>{pct(s['title'])}</td><td class=num>{pct(s['sensitive_recall'])}</td>"
-                  f"<td class=num>{pct(s['json_ok'])}{'<br><span class=bad>エラー '+str(s.get('errors',0))+'件</span>' if s.get('errors') else ''}</td><td class=num>{s['sec']:.1f}</td><td class=num>{s['n']}</td>"
+                  f"<td class=num>{pct(s['json_ok'])}{'<br><span class=bad>'+html.escape(tr("rp.cmp_errors", n=s.get('errors',0)))+'</span>' if s.get('errors') else ''}</td><td class=num>{s['sec']:.1f}</td><td class=num>{s['n']}</td>"
                   f"<td>{link_html}</td></tr>")
     drows = ""
     for d in details:
@@ -201,21 +226,22 @@ def write_compare_html(summary, details, models, path, plan_links):
             ok_t = "good" if r.get("theme_ok") else "bad"
             ok_d = "good" if r.get("date_ok") else "bad"
             cells += (f"<td><span class='{ok_t}'>{html.escape(r.get('theme', ''))}</span><br>"
-                      f"<span class='{ok_d}'>{html.escape(r.get('doc_date', '') or '（日付なし）')}</span><br>"
+                      f"<span class='{ok_d}'>{html.escape(r.get('doc_date', '') or tr("rp.cmp_nodate"))}</span><br>"
                       f"{html.escape(r.get('title', ''))} <span class=tag>{r.get('title_sim', 0):.2f}</span></td>")
         g = d["gold"]
         drows += (f"<tr><td class=path>{html.escape(g['path'])}</td><td><b>{html.escape(g['theme'])}</b><br>"
-                  f"{html.escape(g.get('date') or '（日付なし）')}<br>{html.escape(g.get('title', ''))}</td>{cells}</tr>")
+                  f"{html.escape(g.get('date') or tr("rp.cmp_nodate"))}<br>{html.escape(g.get('title', ''))}</td>{cells}</tr>")
     mh = "".join(f"<th>{html.escape(m)}</th>" for m in models)
-    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>モデル比較</title><style>{CSS}</style></head>
-<body><header><h1>軽量LLM 比較（ファイル整理）</h1><p>正解データ eval/gold.jsonl に対する採点　※dry-run</p></header><main>
-<table><thead><tr><th>モデル</th><th>テーマ正解</th><th>日付正解</th><th>名前の近さ</th><th>機密の検出</th><th>JSON成功</th><th>秒/件</th><th>件数</th><th></th></tr></thead><tbody>{srows}</tbody></table>
-<details><summary>指標の意味</summary><ul>
-<li>テーマ正解：11テーマのうち正解と一致した割合</li>
-<li>日付正解：文書の日付（無い場合は「なし」と答えられたか）が一致した割合。ダウンロード日を答えると不正解</li>
-<li>名前の近さ：提案名と正解名の文字列類似度（0〜1）の平均</li>
-<li>機密の検出：正解で機密扱いのファイルを is_sensitive=true と答えた割合</li></ul></details>
-<h2 style="font-size:16px">1件ごとの答え（緑＝正解、赤＝不正解）</h2>
-<table><thead><tr><th>ファイル</th><th>正解</th>{mh}</tr></thead><tbody>{drows}</tbody></table></main></body></html>"""
+    e = lambda k: html.escape(tr(k))
+    page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{e("rp.cmp_title")}</title><style>{CSS}</style></head>
+<body><header><h1>{e("rp.cmp_h1")}</h1><p>{e("rp.cmp_sub")}</p></header><main>
+<table><thead><tr><th>{e("rp.cmp_th_model")}</th><th>{e("rp.cmp_th_theme")}</th><th>{e("rp.cmp_th_date")}</th><th>{e("rp.cmp_th_title")}</th><th>{e("rp.cmp_th_sens")}</th><th>{e("rp.cmp_th_json")}</th><th>{e("rp.cmp_th_sec")}</th><th>{e("rp.cmp_th_n")}</th><th></th></tr></thead><tbody>{srows}</tbody></table>
+<details><summary>{e("rp.cmp_meaning")}</summary><ul>
+<li>{e("rp.cmp_m1")}</li>
+<li>{e("rp.cmp_m2")}</li>
+<li>{e("rp.cmp_m3")}</li>
+<li>{e("rp.cmp_m4")}</li></ul></details>
+<h2 style="font-size:16px">{e("rp.cmp_each")}</h2>
+<table><thead><tr><th>{e("rp.th_file")}</th><th>{e("rp.cmp_th_gold")}</th>{mh}</tr></thead><tbody>{drows}</tbody></table></main></body></html>"""
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
