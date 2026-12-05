@@ -172,6 +172,18 @@ seiton run --target "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop"   # 複数
 - 対象が複数のとき、1つが失敗（フォルダが無いなど）しても残りは続けます。終了コードは、失敗した対象のうち最も大きいものです。
 - 登録スクリプトは、ログオン中のユーザーとして動かします（パスワードを預けません）。実行時にコンソールが一瞬開きます。`dist\seiton.exe` があればそれを、無ければ `python organize.py` を呼びます。登録せずに試すには `-DryRun`、すぐ動かすには `Start-ScheduledTask -TaskName Seiton-core` です。
 
+## 評価セット（正解データ）を増やす
+モデルや指示を変えたときの採点（`compare --gold-only`）は、手元の正解データで行います。正解データは個人のファイルに基づくので、`eval\gold.local.jsonl`（git に入りません）に置きます。画像・スキャンPDF・zip の正解が少ないときは、候補を作って確認します。
+```powershell
+seiton gold-suggest --per-kind 10        # 正解に無い画像・スキャンPDF・zip を、モデルの提案つきで候補にする
+# eval\gold.candidates.local.jsonl を開いて直し、正しいものを "confirmed": true にする
+seiton gold-suggest --adopt              # confirmed のものだけを gold.local.jsonl に追記する
+seiton compare --gold-only               # 採点し直す
+```
+- 候補のモデルの提案（theme・date・title）は**たたき台**です。必ず人が見て直します。確認なしには正解データに入りません。
+- ローカルのモデルだけで動きます（クラウドは使えません）。機密の疑いのあるファイルは候補にしません。
+- `--adopt` は、`config.json` の `themes` に無いテーマ（綴り違い）は取り込まずに知らせます。
+
 ## 他のソフトから使う
 Pythonから：
 ```python
