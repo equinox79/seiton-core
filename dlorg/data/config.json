@@ -12,6 +12,11 @@
     "text_chars": 900,
     "image_px": 896
   },
+  "schedule": {
+    "keep_runs": 30,
+    "lock_stale_hours": 6,
+    "health_timeout_sec": 3
+  },
   "providers": {
     "ollama": {"type": "ollama"},
     "lmstudio": {

@@ -100,6 +100,12 @@ def _post_json(url, body, headers, timeout, secrets=()):
         raise LLMHTTPError(e.code, text) from None
 
 
+def _get_json(url, headers, timeout):
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
 # ---------- クライアント ----------
 class Client:
     """共通部分。サブクラスは _call(user_text, image_b64) で「JSON文字列または dict」を返す。"""
@@ -132,6 +138,11 @@ class Client:
                 "cloud": self.is_cloud, "allow_images": self.allow_images,
                 "text_chars": self.opts.get("text_chars", 900), "api_key_env": self.key_env,
                 "prompts": "公開用のみ" if self.public_prompts else "個人用を含む（ローカルのみ）"}
+
+    def health(self, timeout=3):
+        """問い合わせの前の疎通確認 → (使えるか, 使えない理由)。定期実行で「止まっていたら何もしない」ために使う。
+        既定は通信しない（クラウドは確認のために送信先へアクセスしない）。"""
+        return True, ""
 
     def _shot_pairs(self):
         return [(user_message(s["name"], s["mtime"], s["cat"], s["text"], False),
@@ -174,6 +185,17 @@ class Ollama(Client):
     def _post(self, body):
         return _post_json(self.url + "/api/chat", body, {}, self.timeout)
 
+    def health(self, timeout=3):
+        try:
+            res = _get_json(self.url + "/api/tags", {}, timeout)
+        except Exception as e:
+            return False, f"Ollama に接続できない（{self.url}）: {type(e).__name__}"
+        names = {m.get(k) for m in res.get("models", []) for k in ("name", "model")}
+        want = self.model if ":" in self.model else self.model + ":latest"
+        if self.model not in names and want not in names:
+            return False, f"モデル {self.model} が Ollama に無い（ollama pull {self.model}）"
+        return True, ""
+
     def _call(self, user_text, image_b64):
         msgs = [{"role": "system", "content": self.sysmsg}]
         for u, a in self._shot_pairs():
@@ -204,6 +226,16 @@ class OpenAICompat(Client):
         super().__init__(name, pcfg, model, cfg, cloud)
         self.schema = schema(self.themes, strict=True)
         self._rf = ["json_schema", "json_object", None]    # まだ試していない／使える形式（先頭から）
+
+    def health(self, timeout=3):
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        try:
+            _get_json(self.url + "/models", headers, timeout)
+        except urllib.error.HTTPError:
+            return True, ""                     # サーバーは答えた（/models を持たない実装もある）
+        except Exception as e:
+            return False, f"{self.name} に接続できない（{self.url}）: {type(e).__name__}"
+        return True, ""
 
     def _response_format(self, kind):
         if kind == "json_schema":
@@ -279,6 +311,9 @@ class Mock:
 
     def __init__(self, cfg):
         self.cfg = cfg
+
+    def health(self, timeout=3):
+        return True, ""
 
     def classify(self, name, mtime_date, cat, text, image_b64=None):
         from .rules import Item, keyword_theme

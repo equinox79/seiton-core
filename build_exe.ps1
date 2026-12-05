@@ -47,8 +47,16 @@ try {
     if ($code -ne 0) { throw "plan が失敗しました（終了コード $code）" }
     $plan = $json | ConvertFrom-Json
     if ($plan.summary.total -ne 1) { throw "計画JSONが想定と違います" }
+    # 定期実行用の run（ファイルは動かさず、out\latest.html と last_run.json を残す）
+    $ErrorActionPreference = "Continue"
+    $rj = & $exe run --model mock --target "$check\dl" --json 2>$null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($code -ne 0 -or ($rj | ConvertFrom-Json).status -ne "ok") { throw "run が失敗しました（終了コード $code）" }
+    if (-not (Test-Path "$check\home\out\latest.html")) { throw "run の結果ページ（latest.html）がありません" }
+    if (@(Get-ChildItem "$check\dl" -File).Count -ne 1) { throw "run が対象フォルダのファイルを変えました" }
     if (-not (Test-Path "$check\home\out")) { throw "出力が SEITON_HOME\out に出ていません" }
-    Write-Host "動作確認 OK（plan --json - → 計画JSON、出力は SEITON_HOME\out）"
+    Write-Host "動作確認 OK（plan --json - と run。出力は SEITON_HOME\out）"
 } finally {
     Pop-Location
     Remove-Item Env:SEITON_HOME -ErrorAction SilentlyContinue

@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト142件。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト164件。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows・Python 3.10 / 3.12 で `pytest`。
 
 ## 実行環境
@@ -38,6 +38,8 @@ python -m pytest -q                              # テスト
 | ファイル | 役割 |
 |---|---|
 | `dlorg/api.py` | **公開API（他のソフトはここだけ使う）**：`plan` / `plan_items` / `to_plan` / `save_plan` / `load_plan` / `plan_moves` / `apply_plan` / `undo`、設定読み込み（`load_config`、`.local` の重ね合わせ）、LLM問い合わせとキャッシュ |
+| `dlorg/runner.py` | 定期実行 `run`：LLM の疎通確認（`Client.health()`）→ plan → dry-run → `out/latest.html`・`last_run.json`・`runs/<時刻>/`。ロック（`out/run.lock`）と古い結果の整理。例外は投げず記録に残す。`schema/run.schema.json` |
+| `register_task.ps1` | タスクスケジューラーへの登録／解除（`-DryRun` で表示だけ）。UTF-8 BOM 付き。**実行するのは `run` だけ** |
 | `organize.py` | 付属の簡易CLI（plan / compare / apply / undo）と採点。ロジックは持たず `api` を呼ぶ |
 | `dlorg/paths.py` | 置き場所の解決。公開データは `dlorg/data/`（`public()`）、個人用 `*.local.*` は `SEITON_HOME` → リポジトリ直下（clone 時）→ `%LOCALAPPDATA%\Seiton-core` の順に探す（`resolve()` / `local_file()`）。出力の既定は `out_dir()` |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
@@ -113,8 +115,8 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 （1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public にする前に、コミット作者名と CLAUDE.md の中身を再確認する。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 4. **`serve`**（任意）：`127.0.0.1` だけで待ち受けるHTTP API（`/plan` `/apply` `/undo` `/health`、時間のかかる `plan` はジョブID方式）。OpenAPI を定義。
+（6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）
 （5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。）
-6. **定期実行**：タスクスケジューラーで `plan` → `apply`。結果のHTMLを残す。Ollama停止時は何もせず終了。
 7. **デスクトップ対応**：`--target` に複数指定、またはconfigで対象一覧を持つ。
 8. **評価セットの拡充**：画像・スキャン・zip の正解を増やす。間違いを見つけたら `eval/gold.local.jsonl` に足して再採点。
 9. 英語README、テーマ・言語の設定化（OSS として海外でも使えるように）。
