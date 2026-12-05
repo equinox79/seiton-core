@@ -69,7 +69,7 @@
     "パスワード|password|暗証番号|recovery code|リカバリーコード|マイナンバー|個人番号"
   ],
   "photo_zip_pattern": "^(Photos(-\\d+)?-\\d{3}|AmazonPhotos|Photos)( \\(\\d+\\))?\\.zip$|-\\d{8}T\\d{6}Z-\\d+-\\d{3}\\.zip$|-\\d{3}( \\(\\d+\\))?\\.zip$",
-  "meaningless_name_pattern": "(?i)^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{20,}|download|file|document|image|untitled|無題|名称未設定|scan|\\d{8,}_\\d{3}|C\\d{15,}|[A-Z0-9]{12,}_|f\\d{4}_\\d+|te\\d{6}|item-list|attachments_|code_artifact|現地写真|要項)",
+  "meaningless_name_pattern": "(?i)^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{20,}|download|file|document|image|untitled|無題|名称未設定|scan|\\d{8,}_\\d{3}|C\\d{15,}|[A-Z0-9]{12,}_)",
   "apply": {
     "organized_dir": "_整理済み",
     "quarantine_dir": "_to_delete",
