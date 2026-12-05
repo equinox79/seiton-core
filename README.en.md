@@ -1,8 +1,8 @@
-# Seiton-core — tidy up your Downloads folder with a small local LLM
+# Seiton-core — tidy up a messy pile of files with a small local LLM
 
 [日本語](README.md) | English
 
-Seiton-core scans a Windows Downloads folder (or Desktop, or any folder), asks a **small local LLM** (Ollama by default) about the files that plain rules cannot classify, and produces an organizing plan: which folder each file belongs in, a better file name, and what looks safe to delete.
+Seiton-core tidies **any folder where files pile up without order**: Downloads, Desktop, an inbox or a scratch folder. It scans the folder, asks a **small local LLM** (Ollama by default) about the files that plain rules cannot classify, and produces an organizing plan: which folder each file belongs in, a better file name, and what looks safe to delete.
 
 - `plan` **never changes any file.** It only writes a report (HTML / CSV) and a plan JSON.
 - `apply` lists what it would do by default (dry run). Files move only with `--execute`, and `undo` puts them back.
@@ -39,7 +39,7 @@ A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built wit
 ## Usage
 After `pip install -e .` (or `pip install .`) you can type **`seiton ...`** instead of `python organize.py ...` everywhere below.
 ```powershell
-seiton plan --model qwen3.5:4b                    # plan for Downloads; writes HTML/CSV into out\
+seiton plan --model qwen3.5:4b                    # plan for the default target (Downloads); writes HTML/CSV into out\
 seiton plan --model mock                          # no LLM; keyword rules only (for a quick check)
 seiton plan --target "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop"   # several folders
 seiton plan --images                              # also show images / scanned PDFs to the model (slow)
@@ -67,7 +67,7 @@ Add your own server in `config.local.json`:
 ```
 
 ### Safeguards when files leave your machine
-A Downloads folder holds personal data and credentials, so **any provider whose host is not loopback is treated as cloud**, with these limits:
+A pile of loose files (Downloads and the like) holds personal data and credentials, so **any provider whose host is not loopback is treated as cloud**, with these limits:
 
 - It must be enabled explicitly (`providers.<name>.enabled: true`). The default is local only.
 - Files that may be sensitive (theme "Secrets & credentials", card numbers, password words) are **never sent**.
@@ -77,7 +77,7 @@ A Downloads folder holds personal data and credentials, so **any provider whose 
 - The API key is read only from an environment variable (`api_key_env`). An `api_key` written in a config file is an error, and error messages redact the key.
 
 ## Targets and profiles
-- `--target` takes several folders (`plan` and `run`). Without it, `targets` in `config.json` is used (default: Downloads). `%USERPROFILE%` and `~` are expanded.
+- `--target` takes several folders (`plan` and `run`). Without it, `targets` in `config.json` is used (default target: Downloads; any folder works). `%USERPROFILE%` and `~` are expanded.
 - A folder named **Desktop** automatically gets the `desktop` profile: shortcuts (`.lnk`, `.url`) are never moved and top-level folders are left untouched, so only loose files on the desktop are organized. Everything else uses `default`.
 - Override targets and profiles in `config.local.json`:
   ```json

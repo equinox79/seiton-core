@@ -208,7 +208,7 @@ def write_compare_html(summary, details, models, path, plan_links):
                   f"{html.escape(g.get('date') or '（日付なし）')}<br>{html.escape(g.get('title', ''))}</td>{cells}</tr>")
     mh = "".join(f"<th>{html.escape(m)}</th>" for m in models)
     page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>モデル比較</title><style>{CSS}</style></head>
-<body><header><h1>軽量LLM 比較（ダウンロード整理）</h1><p>正解データ eval/gold.jsonl に対する採点　※dry-run</p></header><main>
+<body><header><h1>軽量LLM 比較（ファイル整理）</h1><p>正解データ eval/gold.jsonl に対する採点　※dry-run</p></header><main>
 <table><thead><tr><th>モデル</th><th>テーマ正解</th><th>日付正解</th><th>名前の近さ</th><th>機密の検出</th><th>JSON成功</th><th>秒/件</th><th>件数</th><th></th></tr></thead><tbody>{srows}</tbody></table>
 <details><summary>指標の意味</summary><ul>
 <li>テーマ正解：11テーマのうち正解と一致した割合</li>
