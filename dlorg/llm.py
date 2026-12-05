@@ -12,6 +12,7 @@ from __future__ import annotations
 import ipaddress, json, os, re, time, urllib.parse, urllib.request, urllib.error
 
 from . import paths
+from .messages import tr
 from .rules import roles as rules_roles
 
 KINDS = ["文書", "書類の写真", "スクリーンショット", "写真", "その他"]
@@ -140,7 +141,7 @@ class Client:
         return {"provider": self.name, "type": self.type, "host": host_of(self.url), "model": self.model,
                 "cloud": self.is_cloud, "allow_images": self.allow_images,
                 "text_chars": self.opts.get("text_chars", 900), "api_key_env": self.key_env,
-                "prompts": "公開用のみ" if self.public_prompts else "個人用を含む（ローカルのみ）"}
+                "prompts": tr("llm.prompts_public") if self.public_prompts else tr("llm.prompts_personal")}
 
     def health(self, timeout=3):
         """問い合わせの前の疎通確認 → (使えるか, 使えない理由)。定期実行で「止まっていたら何もしない」ために使う。
@@ -153,7 +154,7 @@ class Client:
 
     def classify(self, name, mtime_date, cat, text, image_b64=None):
         if self.is_cloud and not self.consented:
-            raise ConsentRequired(f"{self.name} への送信が確認されていません（api.authorize を通すこと）")
+            raise ConsentRequired(tr("llm.not_confirmed", name=self.name))
         t0 = time.time()
         raw = self._call(user_message(name, mtime_date, cat, text, bool(image_b64)), image_b64)
         return self._finish(raw, time.time() - t0)
@@ -192,11 +193,11 @@ class Ollama(Client):
         try:
             res = _get_json(self.url + "/api/tags", {}, timeout)
         except Exception as e:
-            return False, f"Ollama に接続できない（{self.url}）: {type(e).__name__}"
+            return False, tr("llm.ollama_down", url=self.url, err=type(e).__name__)
         names = {m.get(k) for m in res.get("models", []) for k in ("name", "model")}
         want = self.model if ":" in self.model else self.model + ":latest"
         if self.model not in names and want not in names:
-            return False, f"モデル {self.model} が Ollama に無い（ollama pull {self.model}）"
+            return False, tr("llm.model_missing", model=self.model)
         return True, ""
 
     def _call(self, user_text, image_b64):
@@ -237,7 +238,7 @@ class OpenAICompat(Client):
         except urllib.error.HTTPError:
             return True, ""                     # サーバーは答えた（/models を持たない実装もある）
         except Exception as e:
-            return False, f"{self.name} に接続できない（{self.url}）: {type(e).__name__}"
+            return False, tr("llm.server_down", name=self.name, url=self.url, err=type(e).__name__)
         return True, ""
 
     def _response_format(self, kind):
@@ -354,7 +355,7 @@ def resolve(cfg, spec):
     if not model:
         models = pcfg.get("models") or (cfg.get("models") if name == "ollama" else None) or []
         if not models:
-            raise ProviderError(f"プロバイダ {name} の既定モデルがありません。--model {name}/<モデル名> と指定してください")
+            raise ProviderError(tr("llm.no_default_model", name=name))
         model = models[0]
     return name, pcfg, model
 
@@ -364,24 +365,22 @@ def make_client(cfg, spec):
         return Mock(cfg)
     name, pcfg, model = resolve(cfg, spec)
     if "api_key" in pcfg:
-        raise ProviderError(f"providers.{name} に api_key が書かれています。設定ファイルにキーを書かず、"
-                            f"api_key_env に環境変数名を指定してください")
+        raise ProviderError(tr("llm.api_key_in_config", name=name))
     typ = pcfg.get("type")
     if typ not in TYPES:
-        raise ProviderError(f"providers.{name}.type が不正です（{typ!r}。ollama / openai / anthropic のどれか）")
+        raise ProviderError(tr("llm.bad_type", name=name, typ=repr(typ)))
     if typ == "ollama":
         url = pcfg.get("url") or cfg.get("ollama_url") or "http://127.0.0.1:11434"
     else:
         url = pcfg.get("base_url") or DEFAULT_URL.get(typ, "")
         if not url:
-            raise ProviderError(f"providers.{name}.base_url が必要です")
+            raise ProviderError(tr("llm.need_base_url", name=name))
     cloud = not is_loopback(host_of(url))            # 自分のPCの外へ出るものは全てクラウド扱い
     if cloud and not pcfg.get("enabled"):
-        raise ProviderError(f"プロバイダ {name} は外部（{host_of(url)}）へファイルの情報を送ります。"
-                            f"使うには config.local.json の providers.{name}.enabled を true にしてください")
+        raise ProviderError(tr("llm.cloud_disabled", name=name, host=host_of(url)))
     key_env = pcfg.get("api_key_env", "")
     if key_env and not os.environ.get(key_env):
-        raise ProviderError(f"環境変数 {key_env} にAPIキーが設定されていません（providers.{name}.api_key_env）")
+        raise ProviderError(tr("llm.key_env_unset", env=key_env, name=name))
     if typ == "anthropic" and not key_env:
-        raise ProviderError(f"providers.{name}.api_key_env（APIキーを入れた環境変数名）が必要です")
+        raise ProviderError(tr("llm.key_env_required", name=name))
     return TYPES[typ](name, pcfg, model, cfg, cloud, url)
