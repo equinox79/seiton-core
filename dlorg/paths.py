@@ -13,6 +13,11 @@ def local_variant(path: str) -> str:
     return f"{stem}.local{ext}"
 
 
+def public(*rel: str) -> str:
+    """HERE からの相対パス。`.local` 版は見ない（個人の中身を外部に送らないため、クラウドLLM用）。"""
+    return os.path.join(HERE, *rel)
+
+
 def resolve(*rel: str) -> str:
     """HERE からの相対パス。`.local` 版があればそれを返す。"""
     p = os.path.join(HERE, *rel)
