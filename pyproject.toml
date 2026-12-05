@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seiton-core"
-version = "0.1.0"
+dynamic = ["version"]
 description = "ローカルの軽量LLMでダウンロードフォルダを整理する（計画JSONを作り、確認してから実行・取り消し）"
 readme = "README.md"
 license = "MIT"
@@ -14,6 +14,7 @@ dependencies = ["pymupdf>=1.24"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "jsonschema>=4"]
+exe = ["pyinstaller>=6"]          # build_exe.ps1 で seiton.exe を作る（Tauri の sidecar など）
 
 [project.scripts]
 seiton = "organize:main"
@@ -21,6 +22,16 @@ seiton = "organize:main"
 [tool.setuptools]
 packages = ["dlorg"]
 py-modules = ["organize"]
+
+[tool.setuptools.dynamic]
+version = {attr = "dlorg.__version__"}
+
+# 既定の設定・プロンプト・評価データ（dlorg/data）を配布物に入れる。個人用の *.local.* は入れない。
+[tool.setuptools.package-data]
+dlorg = ["data/*.json", "data/prompts/*", "data/eval/*"]
+
+[tool.setuptools.exclude-package-data]
+dlorg = ["data/*.local.*", "data/*/*.local.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

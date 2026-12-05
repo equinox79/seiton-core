@@ -11,8 +11,8 @@
 |---|---|
 | ルール（`dlorg/rules.py`） | 完全重複（SHA-256）、空フォルダ、ドライバ展開フォルダ、古いインストーラ、ダウンロード途中のファイル、ブラウザの「(1)」、先頭日付の統一、Notion書き出しのUUID除去、重要書類の保護 |
 | LLM（`dlorg/llm.py`） | ルールでは決められないファイル（意味のない名前・テーマ不明）だけを1件ずつ判定し、`テーマ / 文書の日付 / 名前 / 機密か` をJSONで返す |
-| 知識（`config.json`、`prompts/`） | テーマ一覧とキーワード辞書、命名規則、few-shot例 |
-| 評価（`eval/gold.jsonl`） | 正解データ。モデルの採点に使う。同梱はダミーなので、自分のファイルで作る（下の「自分用の設定」） |
+| 知識（`dlorg/data/config.json`、`dlorg/data/prompts/`） | テーマ一覧とキーワード辞書、命名規則、few-shot例 |
+| 評価（`dlorg/data/eval/gold.jsonl`） | 正解データ。モデルの採点に使う。同梱はダミーなので、自分のファイルで作る（下の「自分用の設定」） |
 
 **削除の判断にはLLMを関わらせていません。** 削除候補はルールだけで決めます。
 
@@ -24,15 +24,34 @@ ollama pull qwen3.5:9b
 ollama pull qwen3.5:4b
 ollama pull gemma4:e4b
 ```
-モデル名（タグ）が違うときは `config.json` の `"models"` を書き換えてください。
+モデル名（タグ）が違うときは `dlorg/data/config.json` の `"models"` を書き換えてください（自分用の上書きは `config.local.json`。下の「自分用の設定」）。
 
 ## インストールとテスト
 ```powershell
-pip install -e .          # `seiton` コマンドが使えるようになる（`python organize.py` と同じ）
-pip install -e ".[dev]"   # テスト用（pytest, jsonschema）
+pip install .             # 通常のインストール。`seiton` コマンドが使える（既定の設定・プロンプトも同梱）
+pip install -e ".[dev]"   # 開発用（編集がそのまま反映される。pytest, jsonschema も入る）
 pytest                    # Ollama なしで動く（Mock を使用）
+seiton --version
 ```
-**注意:** 設定・プロンプト・評価データはリポジトリ直下を読むので、今は `-e`（開発モード）でのインストールだけを想定しています。`pip install .`（通常インストール）では同梱データが入りません。
+既定の設定・プロンプト・評価データは `dlorg/data/` にあり、`pip install .` でも exe でも一緒に配られます。個人用の `*.local.*` は配布物に入りません。
+
+### 置き場所
+| | git clone して動かす（開発） | `pip install .` / exe |
+|---|---|---|
+| 出力（`out\`） | リポジトリ直下の `out\` | `%LOCALAPPDATA%\Seiton-core\out` |
+| 個人用ファイル（`*.local.*`） | リポジトリ直下 | `%LOCALAPPDATA%\Seiton-core`（中の並びは同じ） |
+
+環境変数 `SEITON_HOME` を設定すると、どちらでも `SEITON_HOME\out` と `SEITON_HOME` 内の個人用ファイルが優先されます（他のソフトから呼ぶときに場所を固定できます）。`--out` を付ければ出力先だけ変えられます。
+
+### exe にする（Tauri の sidecar などから呼ぶ）
+```powershell
+.\build_exe.ps1            # dist\seiton.exe（1ファイル、約70MB）を作り、動作確認まで行う
+.\build_exe.ps1 -NoTest    # ビルドだけ
+```
+- ビルド専用の仮想環境（pymupdf と pyinstaller だけ）を `%TEMP%\seiton-build` に作って使います。普段使いの Python に torch などが入っていても、exe は大きくなりません。
+- exe の使い方は `python organize.py` と同じです（`seiton.exe plan --json -` など。終了コードも同じ）。Python は不要です。
+- Ollama や外部のLLMサーバーは同梱しません。別に起動しておいてください。
+- 個人用の設定は `%LOCALAPPDATA%\Seiton-core`（または `SEITON_HOME`）に置きます。
 
 ## 使い方
 ```powershell
@@ -68,11 +87,11 @@ python organize.py plan --model mock
 | 指定 | 使うもの |
 |---|---|
 | `--model qwen3.5:4b` | Ollama（これまでどおり） |
-| `--model lmstudio/モデル名` | OpenAI互換サーバー（LM Studio など。`config.json` の `providers.lmstudio`） |
+| `--model lmstudio/モデル名` | OpenAI互換サーバー（LM Studio など。`providers.lmstudio`） |
 | `--model claude` | Claude（`providers.claude` の先頭モデル）。`claude/モデル名` で指定も可 |
 | `--model mock` | LLMなし（キーワード判定だけ） |
 
-`providers` は `config.json`（手元の上書きは `config.local.json`）で定義します。`type` は `ollama` / `openai` / `anthropic` です。
+`providers` は `dlorg/data/config.json`（手元の上書きは `config.local.json`）で定義します。`type` は `ollama` / `openai` / `anthropic` です。
 出力のJSON強制は型ごとに変わります（Ollama=`format`、OpenAI互換=`response_format`、Claude=tool use）。OpenAI互換サーバーが `response_format` に対応していなければ、自動で弱い形式に落とします。
 llama.cpp や vLLM を使うときは、`providers` に `{"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["モデル名"]}` のような項目を足します。
 
@@ -93,21 +112,21 @@ python organize.py plan --model claude --allow-cloud --json -   # 自動実行�
 削除の判断にはLLMを使わないので、クラウドを使っても削除候補はルールだけで決まります。
 
 ## 自分用の設定（公開しない部分）
-同梱の `config.json`・`prompts/`・`eval/gold.jsonl` は一般的な既定とダミーです。自分の書類名・固有名詞・テーマを入れるときは、`.local` 付きのファイルに置きます。`*.local.*` は `.gitignore` で除外され、**あれば既定より優先して読み込まれます**。
+同梱の `dlorg/data/` の `config.json`・`prompts/`・`eval/gold.jsonl` は一般的な既定とダミーです。自分の書類名・固有名詞・テーマを入れるときは、`.local` 付きのファイルに置きます。`*.local.*` は `.gitignore` で除外され、配布物にも入らず、**あれば既定より優先して読み込まれます**。置く場所は上の「置き場所」の表のとおりです（clone 時はリポジトリ直下）。
 
 | 既定（公開） | 自分用（手元のみ） | 上書きの仕方 |
 |---|---|---|
-| `config.json` | `config.local.json` | 書いた項目だけ上書き。`theme_keywords` は**書いたテーマが先に判定される**（上から順に優先） |
-| `prompts/system.md` | `prompts/system.local.md` | ファイルごと差し替え |
-| `prompts/fewshot.jsonl` | `prompts/fewshot.local.jsonl` | ファイルごと差し替え |
-| `eval/gold.jsonl` | `eval/gold.local.jsonl` | ファイルごと差し替え |
+| `dlorg/data/config.json` | `config.local.json` | 書いた項目だけ上書き。`theme_keywords` は**書いたテーマが先に判定される**（上から順に優先） |
+| `dlorg/data/prompts/system.md` | `prompts/system.local.md` | ファイルごと差し替え |
+| `dlorg/data/prompts/fewshot.jsonl` | `prompts/fewshot.local.jsonl` | ファイルごと差し替え |
+| `dlorg/data/eval/gold.jsonl` | `eval/gold.local.jsonl` | ファイルごと差し替え |
 
 ## 賢くする手順
 1. `compare.html` で、間違えたファイルの傾向を見る
 2. 直し方を決める
-   - テーマの境界があいまい → `prompts/system.md` の「テーマの目安」を足す
-   - 同じ種類の間違いが続く → `prompts/fewshot.jsonl` に例を1件足す（**正解データと同じファイルは入れない**）
-   - キーワードで確実に決まるもの → `config.json` の `theme_keywords` に足す
+   - テーマの境界があいまい → `dlorg/data/prompts/system.md` の「テーマの目安」を足す
+   - 同じ種類の間違いが続く → `dlorg/data/prompts/fewshot.jsonl` に例を1件足す（**正解データと同じファイルは入れない**）
+   - キーワードで確実に決まるもの → `dlorg/data/config.json` の `theme_keywords` に足す
 3. `compare --gold-only` で採点し直す（プロンプトやfew-shotを変えると自動で別キャッシュになるので、消さなくてよい）
 
 ## 整理を実行する（apply / undo）
@@ -122,7 +141,7 @@ python organize.py undo out\apply_log_<日時>.csv  # 取り消し
 - **動かさないもの**（理由つきで「見送り」と表示）：更新から7日未満、機密の可能性があるもの、要確認、計画の作成後に変更されたもの
 - 同名があれば上書きせず連番を付けます。移動の前後でサイズとSHA-256を確認し、`out\apply_log_*.csv` に記録します
 - `_整理済み`・`_to_delete` は次回以降の走査から除外されます
-- フォルダ名と日数は `config.json` の `apply` で変えられます
+- フォルダ名と日数は `dlorg/data/config.json` の `apply` で変えられます
 
 **初めて `--execute` するときは、先に `apply`（dry-run）の一覧を必ず確認してください。**
 

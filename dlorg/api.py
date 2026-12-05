@@ -11,7 +11,7 @@ import copy, datetime, hashlib, json, os, re, time
 
 from . import extract, llm, paths, rules
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = paths.ROOT                  # clone 時のリポジトリ直下（互換用の別名）
 SCHEMA_VERSION = 1
 ACTION = {"残す": "keep", "削除候補": "delete_candidate", "要確認": "review"}
 SOURCE = {"ルール": "rule", "LLM": "llm"}
@@ -34,12 +34,12 @@ def _merge(base: dict, over: dict) -> dict:
 
 
 def load_config(path: str | None = None) -> dict:
-    """config.json を読み、config.local.json があれば重ねる（個人用の上書き）。"""
-    path = path or os.path.join(HERE, "config.json")
-    with open(path, encoding="utf-8") as f:
+    """同梱の config.json を読み、config.local.json があれば重ねる（個人用の上書き。探す場所は paths.py）。
+    path を渡したときは、その隣の `.local` 版だけを重ねる。"""
+    with open(path or paths.public("config.json"), encoding="utf-8") as f:
         cfg = json.load(f)
-    lp = paths.local_variant(path)
-    if os.path.exists(lp):
+    lp = paths.local_variant(path) if path else paths.local_file("config.json")
+    if lp and os.path.exists(lp):
         with open(lp, encoding="utf-8") as f:
             cfg = _merge(cfg, json.load(f))
     return cfg
@@ -230,14 +230,14 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     クラウドのプロバイダは confirm(disclosure)->bool で「何が送られるか」の確認を取る（記録済みなら不要）。"""
     cfg = cfg or load_config()
     model = model or cfg["models"][0]
-    out_dir = out_dir or os.path.join(HERE, "out")
+    out_dir = out_dir or paths.out_dir()
     os.makedirs(out_dir, exist_ok=True)
     root = os.path.abspath(root)
     t0 = time.time()
     client = llm.make_client(cfg, model)            # 設定の誤り（ProviderError）は走査の前に分かるように
     if prepared is None:
         progress(f"[1/4] 走査中: {root}")
-        items, dirs = rules.scan(root, exclude=[HERE] + _own_dirs(cfg, root))
+        items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root))
         progress(f"      {len(items)} ファイル")
         progress("[2/4] 本文の取り出し")
         sn = snippets_for(cfg, root, items)
@@ -434,7 +434,7 @@ def apply_plan(plan_dict: dict, *, execute: bool = False, cfg: dict | None = Non
     if not execute:
         return res
     import csv, shutil
-    log_dir = log_dir or os.path.join(HERE, "out")
+    log_dir = log_dir or paths.out_dir()
     os.makedirs(log_dir, exist_ok=True)
     res["log"] = os.path.join(log_dir, f"apply_log_{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}.csv")
     with open(res["log"], "w", newline="", encoding="utf-8-sig") as f:

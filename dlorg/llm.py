@@ -13,7 +13,6 @@ import ipaddress, json, os, re, time, urllib.parse, urllib.request, urllib.error
 
 from . import paths
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KINDS = ["文書", "書類の写真", "スクリーンショット", "写真", "その他"]
 
 

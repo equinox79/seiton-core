@@ -214,7 +214,7 @@ def test_cloud_client_uses_public_prompts_only(pcfg, key):
     c = llm.make_client(pcfg, "claude")
     pub_sys, pub_shots = llm.load_prompt(pcfg["themes"], public=True)
     assert c.public_prompts is True and c.sysmsg == pub_sys and c.shots == pub_shots
-    with open(os.path.join(ROOT, "prompts", "system.md"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "dlorg", "data", "prompts", "system.md"), encoding="utf-8") as f:
         assert c.sysmsg == f.read().replace("{{THEMES}}", "、".join(pcfg["themes"]))
 
 

@@ -11,14 +11,14 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト131件。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト142件。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows・Python 3.10 / 3.12 で `pytest`。
 
 ## 実行環境
 - Windows、RTX 5050（VRAM 8GB）、メモリ48GB、Python 3.10以上（開発は3.12）。
-- Ollama：既定モデルは `qwen3.5:4b`（`config.json` の `models` の先頭）。比較用に `qwen3.5:9b`、`gemma4:e4b`。
-- インストール：`pip install -e ".[dev]"`（開発モード。`seiton` コマンド＝`python organize.py`）。`pytest` は Ollama なしで動く。
-  **通常の `pip install .` は未対応**（`config.json`・`prompts/` などをリポジトリ直下から読むため同梱されない）。
+- Ollama：既定モデルは `qwen3.5:4b`（`dlorg/data/config.json` の `models` の先頭）。比較用に `qwen3.5:9b`、`gemma4:e4b`。
+- インストール：開発は `pip install -e ".[dev]"`、通常は `pip install .`（`seiton` コマンド＝`python organize.py`）。`pytest` は Ollama なしで動く。
+- **配布**：公開データ（`config.json`・`prompts/`・`eval/gold.jsonl`）は **`dlorg/data/`（パッケージ内）** にあり、wheel と exe に同梱される。exe は `.\build_exe.ps1`（`dist\seiton.exe`、約70MB）。**ビルドは専用venv（`%TEMP%\seiton-build`）で行う**（普段のPythonに torch 等が入っていると exe が数GBになり、F: が埋まる）。
 
 ## 使い方
 ```powershell
@@ -39,19 +39,21 @@ python -m pytest -q                              # テスト
 |---|---|
 | `dlorg/api.py` | **公開API（他のソフトはここだけ使う）**：`plan` / `plan_items` / `to_plan` / `save_plan` / `load_plan` / `plan_moves` / `apply_plan` / `undo`、設定読み込み（`load_config`、`.local` の重ね合わせ）、LLM問い合わせとキャッシュ |
 | `organize.py` | 付属の簡易CLI（plan / compare / apply / undo）と採点。ロジックは持たず `api` を呼ぶ |
-| `dlorg/paths.py` | `*.local.*` があればそちらを優先して解決する |
+| `dlorg/paths.py` | 置き場所の解決。公開データは `dlorg/data/`（`public()`）、個人用 `*.local.*` は `SEITON_HOME` → リポジトリ直下（clone 時）→ `%LOCALAPPDATA%\Seiton-core` の順に探す（`resolve()` / `local_file()`）。出力の既定は `out_dir()` |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
 | `dlorg/extract.py` | 中身の取り出し（PDFはPyMuPDF、Office XML、テキスト、zipの中身一覧、画像・PDF1ページ目のPNG化） |
 | `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、モデル比較HTML |
 | `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |
 | `schema/result.schema.json` | `apply` / `undo` の結果JSONと、入力エラー（`error`）の契約 |
-| `config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
-| `prompts/system.md` / `fewshot.jsonl` | LLMへの指示とfew-shot（公開用は一般化済み）。**few-shotに評価セットと同じファイルを入れないこと** |
-| `eval/gold.jsonl` | 公開用のダミー（3件）。実データは `eval/gold.local.jsonl` |
-| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI（`--json`・終了コード）／providers・クラウド安全策（`test_providers.py`）のテスト。公開用 `config.json` だけを読む（`.local` に依存しない） |
+| `dlorg/data/config.json` | 公開用の既定：テーマ（10種）、キーワード辞書（**上から順に優先**）、機密パターン、意味のない名前のパターン、ルールの閾値、`apply` の設定 |
+| `dlorg/data/prompts/system.md` / `fewshot.jsonl` | LLMへの指示とfew-shot（公開用は一般化済み）。**few-shotに評価セットと同じファイルを入れないこと** |
+| `dlorg/data/eval/gold.jsonl` | 公開用のダミー（3件）。実データは `eval/gold.local.jsonl`（リポジトリ直下） |
+| `seiton.spec` / `build_exe.ps1` | PyInstaller の設定とビルド・動作確認スクリプト（`.ps1` は UTF-8 BOM 付き。Windows PowerShell 5.1 でも動かすため。BOM を外さない） |
+| `tests/` | rules / apply・undo / 計画JSON・スキーマ / CLI（`--json`・終了コード）／providers・クラウド安全策（`test_providers.py`）のテスト。公開用 `dlorg/data/config.json` だけを読む（`.local` に依存しない） |
 
 ## 個人の中身は `*.local.*` に置く（git 管理外）
+**場所はリポジトリ直下のまま**（`dlorg/data/` には置かない。置くと wheel / exe に入りかねない。`test_no_personal_files_inside_the_package_data` が見張っている）。
 `config.local.json`（`themes` と `theme_keywords`。手元は11種＋バスケ）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
 読み込みは `.local` 優先。`config.local.json` は**書いた項目だけ上書き**し、辞書は再帰的に重ねる。
 **キー順は「個人用のキー → 公開側の残り」**（`api._merge`）。`theme_keywords` は順序が優先順位なので、ここを崩すと採点が落ちる（過去に `バスケ` が後ろに回って mock が 80.6%→77.8% に下がった）。
@@ -65,7 +67,7 @@ python -m pytest -q                              # テスト
 - **写真の書き出しzip（Photos-001…、AmazonPhotos…）は名前を変えない。**
 - **削除の判断にLLMを使わない**（ルールのみ：完全重複、ダウンロード途中、旧版／90日超のインストーラ、ドライバ展開フォルダ、保存Webページの付属、空フォルダ）。重要書類テーマは削除候補から外す。
 - **`apply` の仕様**：
-  - 移動先は `Downloads\_整理済み\年\テーマ\`（提案名があれば改名）。削除候補は `Downloads\_to_delete\`（元の相対パス。**完全削除はしない**）。設定は `config.json` の `apply`。
+  - 移動先は `Downloads\_整理済み\年\テーマ\`（提案名があれば改名）。削除候補は `Downloads\_to_delete\`（元の相対パス。**完全削除はしない**）。設定は `dlorg/data/config.json` の `apply`。
   - 動かさない（「見送り」と理由を表示）：更新7日未満、機密（`sensitive`）、要確認、計画の作成後に変更されたファイル、ファイル名にパス区切りなどを含む提案。
   - 移動先は必ず `_整理済み` / `_to_delete` の中（計画JSONが外部ツール製でも範囲を越えさせない）。同名は上書きせず連番。移動前後でサイズ・SHA-256 を確認。
   - `out\apply_log_*.csv`（元パス・新パス・SHA-256）を書き、`undo` で戻す。元の場所に別ファイルがある／移動後に内容が変わっている場合は戻さず報告。
@@ -111,7 +113,7 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 （1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public にする前に、コミット作者名と CLAUDE.md の中身を再確認する。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 4. **`serve`**（任意）：`127.0.0.1` だけで待ち受けるHTTP API（`/plan` `/apply` `/undo` `/health`、時間のかかる `plan` はジョブID方式）。OpenAPI を定義。
-5. **配布**：通常インストール用にデータ（`config.json`・`prompts/`）をパッケージへ同梱、PyInstaller で exe 化（Tauri の sidecar 用）。
+（5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。）
 6. **定期実行**：タスクスケジューラーで `plan` → `apply`。結果のHTMLを残す。Ollama停止時は何もせず終了。
 7. **デスクトップ対応**：`--target` に複数指定、またはconfigで対象一覧を持つ。
 8. **評価セットの拡充**：画像・スキャン・zip の正解を増やす。間違いを見つけたら `eval/gold.local.jsonl` に足して再採点。
