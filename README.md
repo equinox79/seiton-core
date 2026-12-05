@@ -23,6 +23,12 @@
 - **Ubuntu / macOS**：CI でテストが通っています（Python 3.10・3.12）。実機での使い込みはまだです。個人用ファイルと出力は `~/.local/share/seiton-core` に置かれ、既定の対象は `~/Downloads` です。
 - Windows 専用のもの：`register_task.ps1`（タスクスケジューラー。他の OS では cron や launchd から `seiton run` を呼びます）、`build_exe.ps1` と `dist\seiton.exe`、確認ページを自動で開く動作、`desktop` プロファイルが守る `.lnk`。
 
+## 使う前に（必ず読んでください）
+- **ファイルを動かすツールです。自己責任で使ってください。** 初めて `--execute` する前に、大事なフォルダはバックアップを取り、`apply` の dry-run の一覧を必ず確認してください。`undo` で戻せますが、元の場所に別のファイルが置かれた場合などは戻せません。
+- `plan` と dry-run のあいだは何も動かしません。削除の判断に LLM は使わず、削除候補も完全削除ではなく `_to_delete` への移動です。
+- **未検証のもの：** LM Studio / llama.cpp などの OpenAI互換サーバーと Claude（クラウド）は、実サービスでの動作確認をしていません（テストは通信を差し替えたものです）。使う場合は、まず `plan` の結果を確認してください。
+- **ライセンスの注意：** 本ツールのコードは MIT ですが、PDF の読み取りに使う [PyMuPDF](https://pymupdf.readthedocs.io/) は AGPL-3.0（または商用ライセンス）です。`pip install pymupdf` は各自で行う形で、本リポジトリには含みません。**PyMuPDF を同梱した `seiton.exe` などを配布する場合は、AGPL の条件が及びます。**
+
 ## 準備（初回だけ）
 ```powershell
 cd Seiton-core
@@ -276,3 +282,6 @@ python organize.py undo out\apply_log_<日時>.csv --json
 
 ## 今後（未実装）
 - 定期実行での自動移動（今は計画とレポートまで。確認なしで `--execute` する運用は入れていない）
+
+## ライセンス
+MIT（[LICENSE](LICENSE)）。依存する PyMuPDF は AGPL-3.0 または商用ライセンスです（上の「使う前に」を参照）。
