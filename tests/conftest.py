@@ -12,7 +12,7 @@ sys.path.insert(0, ROOT)
 
 @pytest.fixture(scope="session")
 def cfg():
-    with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "dlorg", "data", "config.json"), encoding="utf-8") as f:
         return json.load(f)
 
 

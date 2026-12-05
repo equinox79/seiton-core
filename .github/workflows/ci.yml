@@ -27,3 +27,49 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Test (Ollama 不要)
         run: python -m pytest -q
+
+  package:
+    # 通常の `pip install .` で動くこと（同梱データが入っていること）を、リポジトリとは別の場所で確かめる
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir "$env:RUNNER_TEMP\wheel"
+      - name: Wheel has public data and no personal files
+        run: |
+          python -c "import glob, sys, zipfile; z = zipfile.ZipFile(glob.glob(sys.argv[1] + '/*.whl')[0]); n = z.namelist(); need = ['dlorg/data/config.json', 'dlorg/data/prompts/system.md', 'dlorg/data/prompts/fewshot.jsonl', 'dlorg/data/eval/gold.jsonl']; miss = [x for x in need if x not in n]; leak = [x for x in n if '.local.' in x]; print(miss, leak); sys.exit(1 if miss or leak else 0)" "$env:RUNNER_TEMP\wheel"
+      - name: Install into a fresh venv and run from another directory
+        run: |
+          python -m venv "$env:RUNNER_TEMP\v"
+          & "$env:RUNNER_TEMP\v\Scripts\python.exe" -m pip install (Get-ChildItem "$env:RUNNER_TEMP\wheel\*.whl").FullName
+          $work = Join-Path $env:RUNNER_TEMP "work"
+          New-Item -ItemType Directory -Force "$work\dl", "$work\home" | Out-Null
+          Set-Content "$work\dl\請求書_2024.txt" "請求書 2024-01-05 保険料 契約" -Encoding utf8
+          $env:SEITON_HOME = "$work\home"
+          Set-Location $work
+          & "$env:RUNNER_TEMP\v\Scripts\seiton.exe" --version
+          $json = & "$env:RUNNER_TEMP\v\Scripts\seiton.exe" plan --model mock --target "$work\dl" --json - 2>$null
+          if ($LASTEXITCODE -ne 0) { throw "plan failed: $LASTEXITCODE" }
+          if (($json | ConvertFrom-Json).summary.total -ne 1) { throw "unexpected plan" }
+          if (-not (Test-Path "$work\home\out")) { throw "output not under SEITON_HOME" }
+
+  exe:
+    # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and smoke-test seiton.exe
+        run: .\build_exe.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seiton-exe
+          path: dist/seiton.exe
+          retention-days: 14

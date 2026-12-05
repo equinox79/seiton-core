@@ -31,7 +31,8 @@ import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
 
 from dlorg import api, rules, llm, report, paths
 
-HERE = api.HERE
+import dlorg
+
 load_cfg, default_target, safe = api.load_config, api.default_target, api._safe
 Cache, ask, snippets_for = api.Cache, api.ask, api.snippets_for
 
@@ -110,9 +111,9 @@ def score(gold, out):
 
 def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confirm=None):
     gold_file = paths.resolve("eval", "gold.jsonl")
-    log(f"正解データ: {os.path.relpath(gold_file, HERE)}")
+    log(f"正解データ: {gold_file}")
     gold = [json.loads(l) for l in open(gold_file, encoding="utf-8") if l.strip()]
-    items, dirs = rules.scan(root, exclude=[HERE])
+    items, dirs = rules.scan(root, exclude=paths.self_dirs())
     sn = snippets_for(cfg, root, items)
     # 機密の判定（名前のキーワード）に使う theme を付けた写しで問い合わせる。クラウドへ送る前の除外に必要
     judged = copy.deepcopy(items)
@@ -211,11 +212,13 @@ def main(argv=None):
 def _run(args):
     cfg = load_cfg()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"seiton-core {dlorg.__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    out_default = paths.out_dir()
     for name in ("plan", "compare"):
         p = sub.add_parser(name)
         p.add_argument("--target", default=default_target(), help="整理対象フォルダ（既定: ダウンロード）")
-        p.add_argument("--out", default=os.path.join(HERE, "out"))
+        p.add_argument("--out", default=out_default, help="出力先（既定: 環境変数 SEITON_HOME\\out、clone 時は直下の out、インストール時は %%LOCALAPPDATA%%\\Seiton-core\\out）")
         p.add_argument("--images", action="store_true", help="意味のない名前の画像・スキャンPDFも画像としてLLMに見せる（遅い）")
         p.add_argument("--limit", type=int, default=0, help="LLMに送る件数の上限（お試し用）")
         p.add_argument("--allow-cloud", action="store_true",
@@ -232,7 +235,7 @@ def _run(args):
     pa = sub.add_parser("apply", help="計画JSONを実行する（既定は一覧表示だけ。--execute で実際に移動）")
     pa.add_argument("plan", help="plan --json で作った計画JSON")
     pa.add_argument("--execute", action="store_true", help="実際にファイルを移動する")
-    pa.add_argument("--out", default=os.path.join(HERE, "out"))
+    pa.add_argument("--out", default=out_default)
     pa.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
     pu = sub.add_parser("undo", help="apply のログCSVを元に戻す")
     pu.add_argument("log")
