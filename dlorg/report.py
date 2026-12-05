@@ -214,11 +214,13 @@ def write_compare_html(summary, details, models, path, plan_links):
         s = summary[m]
         link = plan_links.get(m)
         link_html = f'<a href="{html.escape(link)}">{html.escape(tr("rp.l_html"))}</a>' if link else "-"
+        err_html = "<br><span class=bad>" + html.escape(tr("rp.cmp_errors", n=s["errors"])) + "</span>" if s.get("errors") else ""
         srows += (f"<tr><td><b>{html.escape(m)}</b></td><td class=num>{pct(s['theme'])}</td><td class=num>{pct(s['date'])}</td>"
                   f"<td class=num>{pct(s['title'])}</td><td class=num>{pct(s['sensitive_recall'])}</td>"
-                  f"<td class=num>{pct(s['json_ok'])}{'<br><span class=bad>'+html.escape(tr("rp.cmp_errors", n=s.get('errors',0)))+'</span>' if s.get('errors') else ''}</td><td class=num>{s['sec']:.1f}</td><td class=num>{s['n']}</td>"
+                  f"<td class=num>{pct(s['json_ok'])}{err_html}</td><td class=num>{s['sec']:.1f}</td><td class=num>{s['n']}</td>"
                   f"<td>{link_html}</td></tr>")
     drows = ""
+    nodate = tr("rp.cmp_nodate")
     for d in details:
         cells = ""
         for m in models:
@@ -226,11 +228,11 @@ def write_compare_html(summary, details, models, path, plan_links):
             ok_t = "good" if r.get("theme_ok") else "bad"
             ok_d = "good" if r.get("date_ok") else "bad"
             cells += (f"<td><span class='{ok_t}'>{html.escape(r.get('theme', ''))}</span><br>"
-                      f"<span class='{ok_d}'>{html.escape(r.get('doc_date', '') or tr("rp.cmp_nodate"))}</span><br>"
+                      f"<span class='{ok_d}'>{html.escape(r.get('doc_date', '') or nodate)}</span><br>"
                       f"{html.escape(r.get('title', ''))} <span class=tag>{r.get('title_sim', 0):.2f}</span></td>")
         g = d["gold"]
         drows += (f"<tr><td class=path>{html.escape(g['path'])}</td><td><b>{html.escape(g['theme'])}</b><br>"
-                  f"{html.escape(g.get('date') or tr("rp.cmp_nodate"))}<br>{html.escape(g.get('title', ''))}</td>{cells}</tr>")
+                  f"{html.escape(g.get('date') or nodate)}<br>{html.escape(g.get('title', ''))}</td>{cells}</tr>")
     mh = "".join(f"<th>{html.escape(m)}</th>" for m in models)
     e = lambda k: html.escape(tr(k))
     page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{e("rp.cmp_title")}</title><style>{CSS}</style></head>
