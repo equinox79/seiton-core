@@ -322,6 +322,8 @@ class Handler(BaseHTTPRequestHandler):
             _, name, mt = hit
             status, obj = getattr(self, "r_" + name)(mt, parse_qs(url.query))
             self._send(status, obj)
+            if name == "shutdown":                    # 応答を返し切ってから止める（先に止めると、応答が届かないことがある）
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
         except HttpError as ex:
             self._send(ex.status, {"error": {"code": ex.code, "message": ex.message}})
         except llm.ProviderError as ex:
@@ -358,7 +360,6 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.app.undo(self._body())
 
     def r_shutdown(self, mt, q):
-        threading.Thread(target=self.server.shutdown, daemon=True).start()
         return 200, {"status": "shutting down"}
 
 
@@ -385,7 +386,7 @@ def make_server(cfg, out_dir, *, host="127.0.0.1", port=0, token=None, max_body=
     app = App(cfg, out_dir, token, verbose)
     handler = type("BoundHandler", (Handler,), {"app": app})
     httpd = ThreadingHTTPServer((host, port), handler)
-    httpd.daemon_threads = True
+    httpd.daemon_threads = False             # server_close() が、処理中のリクエスト（移動中の apply など）の完了を待つ
     httpd.max_body = max_body
     app.httpd = httpd
     httpd.app, httpd.token = app, token
