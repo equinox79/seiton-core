@@ -1,0 +1,142 @@
+# Seiton-core — tidy up your Downloads folder with a small local LLM
+
+[日本語](README.md) | English
+
+Seiton-core scans a Windows Downloads folder (or Desktop, or any folder), asks a **small local LLM** (Ollama by default) about the files that plain rules cannot classify, and produces an organizing plan: which folder each file belongs in, a better file name, and what looks safe to delete.
+
+- `plan` **never changes any file.** It only writes a report (HTML / CSV) and a plan JSON.
+- `apply` lists what it would do by default (dry run). Files move only with `--execute`, and `undo` puts them back.
+- The engine is `dlorg/api.py`; other software should call only that. `organize.py` is a small bundled CLI.
+- **The LLM is never involved in deciding what to delete.** Delete candidates come from rules only (exact duplicates by SHA-256, partial downloads, stale installers, empty folders, and so on). Important documents are protected from deletion.
+
+> **Language note.** The file-classification side is fully switchable to English (themes, prompts, few-shot examples, keywords, folder names; see [Language](#language)). The tool's own messages, the HTML reports, and the reasons written into plans are currently **in Japanese**.
+
+## How it works
+| Part | What it does |
+|---|---|
+| Rules (`dlorg/rules.py`) | Duplicates, empty folders, driver folders, stale installers, partial downloads, browser "(1)" copies, date-prefix normalization, protection of important documents |
+| LLM (`dlorg/llm.py`) | Only for files the rules cannot decide (meaningless name or unknown theme). One file at a time, it returns `theme / document date / title / is it sensitive` as JSON |
+| Knowledge (`dlorg/data/config.json`, `dlorg/data/prompts/`) | Theme list, keyword dictionary, naming rules, few-shot examples |
+| Evaluation (`dlorg/data/eval/gold.jsonl`) | Ground truth used to score models. The bundled file is a dummy; build your own from your files |
+
+## Install
+```powershell
+pip install .              # installs the `seiton` command (default config and prompts are bundled)
+pip install -e ".[dev]"    # for development (adds pytest, jsonschema)
+pytest                     # runs without Ollama (uses a mock model)
+seiton --version
+```
+For the local LLM:
+```powershell
+pip install pymupdf        # PDF text/image extraction
+ollama pull qwen3.5:4b     # or any model listed in "models" of config.json
+```
+
+A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built with `.\build_exe.ps1`. It behaves exactly like `python organize.py`, so it can be used as, for example, a sidecar of a desktop app. Ollama is not bundled.
+
+**Where things live.** When you run from a git clone, output goes to `out\` in the repository and personal files (`*.local.*`) sit in the repository root. With `pip install` or the exe, both live under `%LOCALAPPDATA%\Seiton-core`. Setting the environment variable `SEITON_HOME` overrides both; `--out` overrides the output folder only.
+
+## Usage
+```powershell
+seiton plan --model qwen3.5:4b                    # plan for Downloads; writes HTML/CSV into out\
+seiton plan --model mock                          # no LLM; keyword rules only (for a quick check)
+seiton plan --target "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop"   # several folders
+seiton plan --images                              # also show images / scanned PDFs to the model (slow)
+seiton plan --json plan.json                      # also save the plan JSON
+seiton apply plan.json                            # dry run: list what would move
+seiton apply plan.json --execute                  # actually move (writes a log CSV)
+seiton undo out\apply_log_<time>.csv              # put everything back
+seiton compare --gold-only                        # score models against your ground truth
+```
+**Always read the dry-run list of `apply` before the first `--execute`.** Files modified in the last 7 days, sensitive files, and "needs review" items are left alone, and anything that changed after the plan was made is skipped automatically.
+
+## Models and providers
+`--model` accepts:
+
+| Value | Meaning |
+|---|---|
+| `qwen3.5:4b` | A plain name is an Ollama model |
+| `lmstudio/<model>` | An OpenAI-compatible server (LM Studio, llama.cpp, vLLM) defined under `providers` |
+| `claude` | The Anthropic provider with its default model (`claude-haiku-5-5`) |
+| `mock` | No LLM; keyword rules only |
+
+Add your own server in `config.local.json`:
+```json
+{"providers": {"llamacpp": {"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["my-model"]}}}
+```
+
+### Safeguards when files leave your machine
+A Downloads folder holds personal data and credentials, so **any provider whose host is not loopback is treated as cloud**, with these limits:
+
+- It must be enabled explicitly (`providers.<name>.enabled: true`). The default is local only.
+- Files that may be sensitive (theme "Secrets & credentials", card numbers, password words) are **never sent**.
+- Images are sent only if `allow_images` is true for that provider.
+- The first use prints exactly what will be sent and asks for consent (`--allow-cloud` skips the question for unattended runs; it still never sends sensitive files).
+- Cloud requests use the **public** prompts only, never your personal `*.local.*` prompts.
+- The API key is read only from an environment variable (`api_key_env`). An `api_key` written in a config file is an error, and error messages redact the key.
+
+## Targets and profiles
+- `--target` takes several folders (`plan` and `run`). Without it, `targets` in `config.json` is used (default: Downloads). `%USERPROFILE%` and `~` are expanded.
+- A folder named **Desktop** automatically gets the `desktop` profile: shortcuts (`.lnk`, `.url`) are never moved and top-level folders are left untouched, so only loose files on the desktop are organized. Everything else uses `default`.
+- Override targets and profiles in `config.local.json`:
+  ```json
+  {"targets": ["%USERPROFILE%\\Downloads", {"path": "D:\\Inbox", "profile": "desktop"}],
+   "profiles": {"desktop": {"keep_ext": [".lnk", ".url", ".psd"], "keep_folders": true}}}
+  ```
+- With several targets, `plan --json -` prints an array (one plan per target); with one it prints an object.
+
+## Scheduled runs
+```powershell
+seiton run                                  # plan -> dry run -> HTML report. Never moves files
+.\register_task.ps1 -DryRun                 # show what would be registered in Task Scheduler
+.\register_task.ps1                         # register a daily 09:00 task (-At, -Target, -Unregister)
+```
+- **It never moves files on its own.** `run` writes the plan and a dry-run list; you review the report and run `seiton apply "<plan>" --execute` yourself.
+- If the LLM is not running or another run is still in progress, it does nothing and records why (exit code 0).
+- Results are in `out\`: `latest.html`, `last_run.json` (`schema/run.schema.json`), `run_history.jsonl`, and `runs\<time>\` (the newest 30 are kept).
+
+## Language
+Set the language of the classification side in `config.local.json` or with an environment variable:
+```json
+{"language": "en"}
+```
+```powershell
+$env:SEITON_LANGUAGE = "en"
+```
+`ja` (default) and `en` are bundled. Choosing `en` switches the **theme list, keyword dictionary, special theme names (`roles`), LLM output kinds (`kinds`), system prompt, few-shot examples, evaluation set, and folder names** (`_organized` instead of `_整理済み`) to English from `dlorg/data/locales/en/`. Your personal files (`prompts/system.local.md`, `config.local.json`, ...) always win over the bundled ones.
+
+To add a language, copy `dlorg/data/locales/en/` to `dlorg/data/locales/<code>/` and translate it. Keep these consistent (the test suite checks them): every theme in `roles`, `theme_keywords`, `rules.never_delete_themes`, the few-shot answers and the evaluation set must be in `themes`, and every `kind` must be in `kinds`.
+
+**Not translated yet:** CLI messages, HTML report text, and the reasons inside plans are Japanese.
+
+## Calling it from other software
+From Python:
+```python
+from dlorg import api
+plan = api.plan(r"C:\Users\me\Downloads", model="qwen3.5:4b")   # a dict
+api.save_plan(plan, "plan.json")
+res = api.apply_plan(plan)                    # dry run; api.apply_plan(plan, execute=True) to move
+api.undo(res["log"])                          # pass the log of an execute=True run
+```
+From any language, run a child process and read the JSON on stdout (`--json`; human-readable progress goes to stderr):
+```powershell
+seiton plan --json -
+seiton apply plan.json --execute --json
+seiton undo out\apply_log_<time>.csv --json
+```
+The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schema/run.schema.json`. Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Success (items left alone are not failures) |
+| 1 | Partial failure (some moves failed / some files could not be restored), or an unexpected error in `run` |
+| 2 | Usage error |
+| 3 | Input or settings error (unreadable plan/log/folder, provider misconfigured). With `--json`, stdout gets `{"error": {"code": 3, "message": "..."}}` |
+| 4 | Could not reach the LLM (every query failed; the plan is still written) |
+| 5 | Sending to a cloud LLM was not confirmed (nothing was sent) |
+
+## Your own settings (kept out of git)
+Personal files use a `.local` name and are never committed or bundled: `config.local.json` (themes, keywords, providers), `prompts/system.local.md`, `prompts/fewshot.local.jsonl`, `eval/gold.local.jsonl`. To grow your evaluation set, `seiton gold-suggest` proposes candidates for images, scanned PDFs and zips, and `seiton gold-suggest --adopt` adds the ones you marked `"confirmed": true`. A model's suggestion never enters the ground truth without your confirmation.
+
+## License
+MIT. See [LICENSE](LICENSE).

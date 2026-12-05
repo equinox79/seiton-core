@@ -42,7 +42,7 @@ jobs:
           python -m build --wheel --outdir "$env:RUNNER_TEMP\wheel"
       - name: Wheel has public data and no personal files
         run: |
-          python -c "import glob, sys, zipfile; z = zipfile.ZipFile(glob.glob(sys.argv[1] + '/*.whl')[0]); n = z.namelist(); need = ['dlorg/data/config.json', 'dlorg/data/prompts/system.md', 'dlorg/data/prompts/fewshot.jsonl', 'dlorg/data/eval/gold.jsonl']; miss = [x for x in need if x not in n]; leak = [x for x in n if '.local.' in x]; print(miss, leak); sys.exit(1 if miss or leak else 0)" "$env:RUNNER_TEMP\wheel"
+          python -c "import glob, sys, zipfile; z = zipfile.ZipFile(glob.glob(sys.argv[1] + '/*.whl')[0]); n = z.namelist(); need = ['dlorg/data/config.json', 'dlorg/data/prompts/system.md', 'dlorg/data/prompts/fewshot.jsonl', 'dlorg/data/eval/gold.jsonl', 'dlorg/data/locales/en/config.json', 'dlorg/data/locales/en/prompts/system.md', 'dlorg/data/locales/en/prompts/fewshot.jsonl', 'dlorg/data/locales/en/eval/gold.jsonl']; miss = [x for x in need if x not in n]; leak = [x for x in n if '.local.' in x]; print(miss, leak); sys.exit(1 if miss or leak else 0)" "$env:RUNNER_TEMP\wheel"
       - name: Install into a fresh venv and run from another directory
         run: |
           python -m venv "$env:RUNNER_TEMP\v"
@@ -57,6 +57,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "plan failed: $LASTEXITCODE" }
           if (($json | ConvertFrom-Json).summary.total -ne 1) { throw "unexpected plan" }
           if (-not (Test-Path "$work\home\out")) { throw "output not under SEITON_HOME" }
+          # 英語（同梱の locales/en）でも動く
+          Set-Content "$work\dl\invoice_2024.txt" "Invoice 2024-01-05 total due" -Encoding utf8
+          $env:SEITON_LANGUAGE = "en"
+          $en = & "$env:RUNNER_TEMP\v\Scripts\seiton.exe" plan --model mock --target "$work\dl" --json - 2>$null
+          if ($LASTEXITCODE -ne 0) { throw "plan (en) failed: $LASTEXITCODE" }
+          $p = $en | ConvertFrom-Json
+          if ($p.language -ne "en" -or ($p.entries | Where-Object path -eq "invoice_2024.txt").theme -ne "Money, insurance & official documents") { throw "unexpected English plan" }
 
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う

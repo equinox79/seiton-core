@@ -1,5 +1,7 @@
 # Seiton-core — ダウンロードフォルダ整理（軽量LLM版）
 
+日本語 | [English](README.en.md)
+
 ローカルのLLM（Ollama）で、ダウンロードフォルダの整理計画を作り、必要なら実行します。
 
 - `plan` は**ファイルを一切変更しません**。提案をレポートと計画JSONにするだけです。
@@ -156,6 +158,16 @@ python organize.py undo out\apply_log_<日時>.csv  # 取り消し
   ```
 - 複数の対象では、`plan --json -` は対象の順の**配列**を出します（1つのときは従来どおりオブジェクト）。`--json 出力先` は `plan.Desktop.json` のように対象名を挟みます。出力のファイル名にはフォルダ名を使い、同名なら `_2` を付けます。
 - 計画JSONには使ったプロファイルが `profile` として入ります。
+
+## 言語（日本語／英語）
+分類側（テーマ・プロンプト・few-shot・キーワード・フォルダ名）は、日本語（既定）と英語を切り替えられます。
+```json
+{"language": "en"}
+```
+`config.local.json` に書くか、環境変数 `SEITON_LANGUAGE=en` で指定します。`en` にすると、**テーマ一覧、キーワード辞書、特別扱いするテーマ名（`roles`）、LLM が返す種類（`kinds`）、システムプロンプト、few-shot、評価セット、フォルダ名（`_organized`）** が `dlorg/data/locales/en/` の英語版になります。個人用の `*.local.*`（`prompts/system.local.md` など）は、言語に関係なく同梱のものより優先されます。
+- コードが特別扱いするテーマ名（写真・IT・機密・その他、`kind` の「写真」）は `config.json` の `roles` に出してあり、言語ごとに変えられます。
+- 言語を足すには、`dlorg/data/locales/en/` を `locales/<コード>/` にコピーして翻訳します。`roles`・`theme_keywords`・`rules.never_delete_themes`・few-shot・評価セットのテーマが `themes` に含まれること、`kind` が `kinds` に含まれることが必要です（テストが確認します）。
+- **まだ日本語のまま:** CLI のメッセージ、HTML レポートの文言、計画に書かれる「理由」。
 
 ## 定期実行（タスクスケジューラー）
 ```powershell

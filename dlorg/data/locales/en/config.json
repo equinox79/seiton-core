@@ -1,0 +1,21 @@
+{
+  "language": "en",
+  "themes": ["School & exams", "Family, travel & events", "Health & medical", "Money, insurance & official documents",
+             "Home & housing", "Work & study", "PC, IT & software", "Secrets & credentials", "Photos & images", "Other"],
+  "roles": {"photo": "Photos & images", "it": "PC, IT & software", "sensitive": "Secrets & credentials", "other": "Other", "photo_kind": "photo"},
+  "kinds": ["document", "photo of a document", "screenshot", "photo", "other"],
+  "unsure_title_pattern": "(?i)unknown|unclear|unreadable|cannot (?:read|determine)|unidentified|untitled",
+  "rules": {"never_delete_themes": ["Money, insurance & official documents", "Secrets & credentials", "Health & medical", "Work & study"]},
+  "apply": {"organized_dir": "_organized", "quarantine_dir": "_to_delete", "min_age_days": 7},
+  "sensitive_content_patterns": ["(?<!\\d)(?:\\d[ -]?){15,16}(?!\\d)", "(?i)password|passcode|\\bPIN\\b|recovery code|backup codes?|social security number|\\bSSN\\b|パスワード"],
+  "theme_keywords": {
+    "Secrets & credentials": "(?i)\\.1pux$|\\.1pif$|1PasswordExport|lastpass_export|bitwarden_export|password|passcode|recovery[-_ ]?code|backup[-_ ]?codes?|\\.mobileconfig$|\\.kdbx$|\\.pem$|\\.ppk$|private[-_ ]?key|id_rsa|W-?2\\b|social security|\\bSSN\\b",
+    "Health & medical": "(?i)hospital|clinic|prescription|medical|diagnos|vaccin|insurance claim|lab results|health check",
+    "Money, insurance & official documents": "(?i)invoice|receipt|statement|tax|1099|insurance|policy|contract|payslip|pay stub|mortgage|passport|visa|certificate|quotation|estimate",
+    "Work & study": "(?i)resume|curriculum vitae|\\bcv\\b|offer letter|cover letter|job description|certification|syllabus|lecture|thesis",
+    "Home & housing": "(?i)lease|rent|landlord|hoa\\b|homeowner|utility|electricity bill|repair|warranty|floor ?plan",
+    "PC, IT & software": "(?i)driver|firmware|bios|setup|install|\\.appimage$|\\.crx$|user[-_ ]?manual|\\.iso$|\\.reg$|requirements\\.txt|\\.py$|\\.ps1$",
+    "School & exams": "(?i)report card|transcript|admission|enrol?lment|graduation|exam|syllabus|parent[- ]teacher|school",
+    "Family, travel & events": "(?i)trip|travel|itinerary|flight|boarding pass|hotel|booking|wedding|funeral|reunion"
+  }
+}

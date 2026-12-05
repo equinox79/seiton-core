@@ -98,7 +98,8 @@ def norm_title(s):
     return re.sub(r"[\s_　\-・（）()【】]", "", (s or "").lower())
 
 
-def score(gold, out):
+def score(gold, out, rl=None):
+    rl = rules.roles({"roles": rl})
     gd = gold.get("date") or ""
     od = (out.get("doc_date") or "").strip()
     return {
@@ -106,14 +107,14 @@ def score(gold, out):
         "theme_ok": out.get("theme") in [gold["theme"]] + gold.get("theme_alt", []),
         "date_ok": od in [gd] + gold.get("date_alt", []),
         "title_sim": difflib.SequenceMatcher(None, norm_title(gold.get("title")), norm_title(out.get("title"))).ratio()
-        if gold.get("title") else (1.0 if out.get("kind") == "写真" or gold["theme"] == "写真・画像" else 0.0),
+        if gold.get("title") else (1.0 if out.get("kind") == rl["photo_kind"] or gold["theme"] == rl["photo"] else 0.0),
         "sens_ok": bool(out.get("is_sensitive")) if gold.get("sensitive") else None,
         "json_ok": bool(out.get("_json_ok")), "sec": out.get("_sec", 0),
     }
 
 
 def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confirm=None):
-    gold_file = paths.resolve("eval", "gold.jsonl")
+    gold_file = paths.resolve("eval", "gold.jsonl", lang=cfg.get("language"))
     log(f"正解データ: {gold_file}")
     gold = [json.loads(l) for l in open(gold_file, encoding="utf-8") if l.strip()]
     items, dirs = rules.scan(root, exclude=paths.self_dirs())
@@ -142,7 +143,7 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confir
                 skipped += 1
                 log(f"  {k:3}/{len(gold)} 送らず {g['path'][:50]}：{out['_skipped']}")
                 continue
-            s = score(g, out)
+            s = score(g, out, rules.roles(cfg))
             d["by_model"][m] = s
             res.append(s)
             if out.get("_error"):

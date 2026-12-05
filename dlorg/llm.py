@@ -12,6 +12,7 @@ from __future__ import annotations
 import ipaddress, json, os, re, time, urllib.parse, urllib.request, urllib.error
 
 from . import paths
+from .rules import roles as rules_roles
 
 KINDS = ["文書", "書類の写真", "スクリーンショット", "写真", "その他"]
 
@@ -30,14 +31,14 @@ class LLMHTTPError(Exception):
         self.code, self.body = code, body
 
 
-def schema(themes, strict=False):
+def schema(themes, strict=False, kinds=None):
     s = {
         "type": "object",
         "properties": {
             "theme": {"type": "string", "enum": themes},
             "doc_date": {"type": "string", "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"},
             "title": {"type": "string", "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"},
-            "kind": {"type": "string", "enum": KINDS},
+            "kind": {"type": "string", "enum": list(kinds or KINDS)},
             "is_sensitive": {"type": "boolean"},
             "confidence": {"type": "number"},
         },
@@ -48,11 +49,12 @@ def schema(themes, strict=False):
     return s
 
 
-def load_prompt(themes, public=False):
-    """public=True は個人用（*.local.*）を読まない。クラウドLLMにはこちらだけを送る。"""
-    pick = paths.public if public else paths.resolve
+def load_prompt(themes, public=False, lang=None):
+    """public=True は個人用（*.local.*）を読まない。クラウドLLMにはこちらだけを送る。
+    lang があれば、個人用が無いとき、その言語用の同梱プロンプト（locales/<言語>/prompts/）を使う。"""
+    pick = (lambda *r: paths.public(*r, lang=lang)) if public else (lambda *r: paths.resolve(*r, lang=lang))
     with open(pick("prompts", "system.md"), encoding="utf-8") as f:
-        sysmsg = f.read().replace("{{THEMES}}", "、".join(themes))
+        sysmsg = f.read().replace("{{THEMES}}", ("、" if not lang or lang == "ja" else ", ").join(themes))
     shots = []
     with open(pick("prompts", "fewshot.jsonl"), encoding="utf-8") as f:
         for line in f:
@@ -113,13 +115,14 @@ class Client:
 
     def __init__(self, name, pcfg, model, cfg, cloud):
         self.name, self.model, self.pcfg = name, model, pcfg
+        self.cfg = cfg
         self.themes, self.opts = cfg["themes"], cfg["llm"]
         self.is_cloud = cloud
         self.consented = not cloud                 # クラウドは api.authorize() が確認するまで通信しない
         self.allow_images = bool(pcfg.get("allow_images", not cloud))   # 画像はクラウドでは別スイッチ（既定は送らない）
         self.public_prompts = cloud                # クラウドには個人用プロンプト・few-shot を送らない
-        self.sysmsg, self.shots = load_prompt(self.themes, public=cloud)
-        self.schema = schema(self.themes)
+        self.sysmsg, self.shots = load_prompt(self.themes, public=cloud, lang=cfg.get("language"))
+        self.schema = schema(self.themes, kinds=cfg.get("kinds"))
         self.key_env = pcfg.get("api_key_env", "")
         self.api_key = os.environ.get(self.key_env, "") if self.key_env else ""
         self.timeout = self.opts.get("timeout_sec", 180)
@@ -170,7 +173,7 @@ class Client:
         if not isinstance(out, dict):
             out, ok = {}, False
         if out.get("theme") not in self.themes:
-            out["theme"] = "その他"
+            out["theme"] = rules_roles(self.cfg)["other"]
         out["_sec"], out["_json_ok"] = round(sec, 2), ok
         return out
 
@@ -224,7 +227,7 @@ class OpenAICompat(Client):
     def __init__(self, name, pcfg, model, cfg, cloud, url):
         self.url = url.rstrip("/")
         super().__init__(name, pcfg, model, cfg, cloud)
-        self.schema = schema(self.themes, strict=True)
+        self.schema = schema(self.themes, strict=True, kinds=self.cfg.get("kinds"))
         self._rf = ["json_schema", "json_object", None]    # まだ試していない／使える形式（先頭から）
 
     def health(self, timeout=3):
@@ -318,7 +321,7 @@ class Mock:
     def classify(self, name, mtime_date, cat, text, image_b64=None):
         from .rules import Item, keyword_theme
         it = Item(name, name, os.path.splitext(name)[1].lower(), cat, 0, 0, 0, name)
-        theme = keyword_theme(self.cfg, it, text or "") or "その他"
+        theme = keyword_theme(self.cfg, it, text or "") or rules_roles(self.cfg)["other"]
         m = re.search(r"(20\d{2})[年/-](\d{1,2})[月/-](\d{1,2})", text or "")
         date = f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else ""
         title = re.sub(r"\s+", "_", (text or name).strip())[:20] or "不明"

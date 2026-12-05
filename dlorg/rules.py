@@ -19,8 +19,15 @@ CATS = {
     "partial": {".crdownload", ".part", ".tmp", ".download", ".partial", ".ダウンロード"},
 }
 EXT2CAT = {e: c for c, s in CATS.items() for e in s}
-MEDIA_THEME = {"image": "写真・画像", "raw": "写真・画像", "video": "写真・画像", "audio": "写真・画像",
-               "installer": "PC・IT・ソフト", "disk_image": "PC・IT・ソフト", "font": "PC・IT・ソフト", "code": "PC・IT・ソフト"}
+# 種類 → 役割（役割名の実体は config の roles。言語ごとに変わる）
+MEDIA_ROLE = {"image": "photo", "raw": "photo", "video": "photo", "audio": "photo",
+              "installer": "it", "disk_image": "it", "font": "it", "code": "it"}
+DEFAULT_ROLES = {"photo": "写真・画像", "it": "PC・IT・ソフト", "sensitive": "機密・認証情報", "other": "その他", "photo_kind": "写真"}
+
+
+def roles(cfg) -> dict:
+    """コード側が特別扱いするテーマ名・種類名（config の "roles"。無い項目は日本語の既定）。"""
+    return {**DEFAULT_ROLES, **((cfg or {}).get("roles") or {})}
 DRIVER_EXT = {".inf", ".cat", ".sys", ".dll", ".dl_", ".ch_", ".in_", ".da_", ".ex_", ".dsi", ".cab"}
 COPYSUF = re.compile(r" \((\d{1,3})\)(?=\.[^.]+$)")
 NOTION = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_(.+)$")
@@ -141,7 +148,7 @@ def year_of(it: Item) -> str:
 def keyword_theme(cfg, it: Item, text: str = "") -> str:
     """ファイル名（パス）で決まればそれを優先。本文は「一番多く当たったテーマ」を採用（1語の偶然一致を避ける）。"""
     if re.search(cfg["photo_zip_pattern"], it.name):
-        return "写真・画像"
+        return roles(cfg)["photo"]
     path = it.rel.replace(os.sep, "/")
     for theme, pat in cfg["theme_keywords"].items():
         if re.search(pat, path):
@@ -149,9 +156,10 @@ def keyword_theme(cfg, it: Item, text: str = "") -> str:
     if text:
         hits = {t: len(re.findall(pat, text)) for t, pat in cfg["theme_keywords"].items()}
         best = max(hits, key=hits.get)
-        if hits[best] >= 2 or (best == "機密・認証情報" and hits[best] >= 1):
+        if hits[best] >= 2 or (best == roles(cfg)["sensitive"] and hits[best] >= 1):
             return best
-    return MEDIA_THEME.get(it.cat, "")          # "" = ルールでは決まらない
+    role = MEDIA_ROLE.get(it.cat)
+    return roles(cfg)[role] if role else ""     # "" = ルールでは決まらない
 
 
 def sanitize(name: str, ext: str = "") -> str:
@@ -211,6 +219,7 @@ def is_driver_dir(path_items: list[Item]) -> bool:
 def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | None = None):
     snippets = snippets or {}
     R = cfg["rules"]
+    RL = roles(cfg)
     existing_lower = {i.name.lower() for i in items if i.depth == 0}
     top_dirs = {d for d in dirs if os.sep not in d}
     by_top = collections.defaultdict(list)
@@ -269,10 +278,10 @@ def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | 
                 and dirs.get(os.path.splitext(it.name)[0], 0) > 0:
             it.verdict = "要確認"; it.reasons.append("同名の展開済みフォルダあり（どちらか一方で十分）")
         if text and (sens_words.search(text) or has_card_number(text)):
-            it.theme = "機密・認証情報"
+            it.theme = RL["sensitive"]
         if it.theme in R["never_delete_themes"] and it.verdict == "削除候補" and it.rel not in dup_keep:
             it.verdict = "残す"; it.reasons.append("重要書類のため削除対象外")
-        if it.theme == "機密・認証情報":
+        if it.theme == RL["sensitive"]:
             it.reasons.append("パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ")
         # 改名（ルール分）
         if it.depth == 0 and it.verdict != "削除候補" and not re.search(cfg["photo_zip_pattern"], it.name) \
@@ -302,22 +311,25 @@ def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | 
 UNSURE = re.compile(r"内容未確認|内容不明|確認不可|判読不可|^不明|_不明|不明ファイル")
 
 
-def finalize(items: list[Item]):
-    """LLM結果を取り込み、最終の提案フォルダ・提案名を確定。同じ提案名は _2, _3 … を付けて区別する。"""
+def finalize(items: list[Item], cfg=None):
+    """LLM結果を取り込み、最終の提案フォルダ・提案名を確定。同じ提案名は _2, _3 … を付けて区別する。
+    cfg を渡すと、役割名（roles）と unsure_title_pattern を設定から読む（省略時は日本語の既定）。"""
+    RL = roles(cfg)
+    unsure = re.compile((cfg or {}).get("unsure_title_pattern") or UNSURE.pattern)
     for it in items:
         L = it.llm or {}
         lt = L.get("theme")
         if lt and not it.theme:
             it.theme = lt
-        elif lt and it.theme == "写真・画像" and L.get("kind") != "写真" and lt not in ("写真・画像", "その他"):
+        elif lt and it.theme == RL["photo"] and L.get("kind") != RL["photo_kind"] and lt not in (RL["photo"], RL["other"]):
             it.theme = lt            # 書類の写真・スクリーンショットは中身のテーマへ
-        if lt == "機密・認証情報":
-            it.theme = "機密・認証情報"
-        elif L.get("is_sensitive") and it.theme != "機密・認証情報":
+        if lt == RL["sensitive"]:
+            it.theme = RL["sensitive"]
+        elif L.get("is_sensitive") and it.theme != RL["sensitive"]:
             it.reasons.append("個人情報を含む可能性（LLM判定）")
         title = (L.get("title") or "").strip()
         if title and not it.new_name and it.meaningless:
-            if UNSURE.search(title) or float(L.get("confidence") or 0) < 0.3:
+            if unsure.search(title) or float(L.get("confidence") or 0) < 0.3:
                 it.reasons.append("LLMも中身を判断できず（名前は変えない）")
             else:
                 title = sanitize(title, it.ext)
@@ -329,7 +341,7 @@ def finalize(items: list[Item]):
                     it.new_name = f"{title}{it.ext}"
                 it.name_source = "LLM"
         if not it.theme:
-            it.theme = "その他"
+            it.theme = RL["other"]
     # 提案名の重複：提案先フォルダ（年\テーマ）ごとに見て、2件目以降に _2, _3 … を付ける
     taken = collections.defaultdict(set)
     for it in items:

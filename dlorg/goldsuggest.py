@@ -91,7 +91,7 @@ def suggest(cfg, root, model, *, kinds=KINDS, per_kind=10, out_dir=None, progres
     known = {_nfc(r["path"]) for r in _read(gold_path()) + _read(candidates_path())}
     pool = {k: [] for k in KINDS}
     for it in sorted(judged, key=lambda i: i.rel):
-        if it.depth != 0 or _nfc(it.rel) in known or it.theme == "機密・認証情報":
+        if it.depth != 0 or _nfc(it.rel) in known or it.theme == rules.roles(cfg)["sensitive"]:
             continue                                   # 本文の機密判定はモデルの結果で見る（下）
         k = kind_of(it, sn.get(it.rel, ""))
         if k in kinds:

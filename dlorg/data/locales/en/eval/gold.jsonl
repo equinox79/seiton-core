@@ -1,0 +1,3 @@
+{"path": "invoice.pdf", "theme": "Money, insurance & official documents", "date": "2025-01-15", "title": "Example_Invoice", "sensitive": false}
+{"path": "notes.txt", "theme": "PC, IT & software", "date": "", "title": "Setup_Instructions_Memo", "sensitive": false}
+{"path": "wifi.txt", "theme": "Secrets & credentials", "date": "", "title": "Home_WiFi_Settings_Memo", "sensitive": true}
