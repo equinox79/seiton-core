@@ -19,6 +19,11 @@ Seiton-core tidies **any folder where files pile up without order**: Downloads, 
 | Knowledge (`dlorg/data/config.json`, `dlorg/data/prompts/`) | Theme list, keyword dictionary, naming rules, few-shot examples |
 | Evaluation (`dlorg/data/eval/gold.jsonl`) | Ground truth used to score models. The bundled file is a dummy; build your own from your files |
 
+## Supported platforms
+- **Windows**: the main target; used for real, and CI (tests, package, exe) passes here.
+- **Ubuntu / macOS**: the test suite passes in CI (Python 3.10 and 3.12); not yet used extensively in practice. Personal files and output live under `~/.local/share/seiton-core`, and the default target is `~/Downloads`.
+- Windows-only: `register_task.ps1` (Task Scheduler; elsewhere call `seiton run` from cron or launchd), `build_exe.ps1` / `dist\seiton.exe`, auto-opening the review page, and the `.lnk` protection of the `desktop` profile.
+
 ## Install
 ```powershell
 pip install .              # installs the `seiton` command (default config and prompts are bundled)
