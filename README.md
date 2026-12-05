@@ -105,8 +105,27 @@ api.save_plan(plan, "plan.json")
 res = api.apply_plan(plan)                    # 既定は一覧だけ。api.apply_plan(plan, execute=True) で実行
 api.undo(res["log"])                          # execute=True のときのログを渡す
 ```
-Python以外から：`python organize.py plan --json plan.json` を子プロセスで呼び、JSONを読みます。
-計画の形は `schema/plan.schema.json` です（各項目に `action` = keep / delete_candidate / review、`dest_dir`、`new_name`、`sensitive`、`reasons` など）。
+Python以外から：子プロセスで呼び、標準出力のJSONを読みます。
+```powershell
+python organize.py plan --json -                    # 計画JSONだけを標準出力へ（進捗は標準エラー）
+python organize.py apply plan.json --json           # 結果JSON（dry-run）
+python organize.py apply plan.json --execute --json # 結果JSON（実行。log を undo に渡す）
+python organize.py undo out\apply_log_<日時>.csv --json
+```
+- `--json` のとき、標準出力にはJSONだけが出ます。進捗や一覧などの人向けの表示は標準エラーです。
+- 計画の形は `schema/plan.schema.json`（各項目に `action` = keep / delete_candidate / review、`dest_dir`、`new_name`、`sensitive`、`reasons` など）、`apply` / `undo` の結果は `schema/result.schema.json` です。
+- 終了コード：
+
+| コード | 意味 |
+|---|---|
+| 0 | 成功 |
+| 1 | 一部失敗（`apply` で移動に失敗／`undo` で戻せないものがあった。結果JSONの `failed` / `skipped` を見る） |
+| 2 | 引数エラー |
+| 3 | 入力エラー（計画JSON・ログ・対象フォルダが読めない／形が不正）。`--json` のときは `{"error": {"code": 3, "message": "..."}}` を標準出力に出す |
+| 4 | LLM に接続できない（`plan`。問い合わせが全部失敗。計画JSONは出力され、`llm_errors` が `llm_targets` と同数になる） |
+
+「見送り」（更新7日未満・機密・要確認など）は失敗ではなく、終了コードは 0 です。
+
 公開APIは `dlorg/api.py` だけです。入出力は計画JSONに統一しています。
 
 ## 今後（未実装）

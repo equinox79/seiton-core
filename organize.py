@@ -9,9 +9,20 @@
   python organize.py apply plan.json [--execute]         … 計画を実行（既定は一覧だけ）
   python organize.py undo out\apply_log_*.csv            … 取り消し
   python organize.py plan --model mock                   … Ollamaなしで動作確認
+
+他のソフトから呼ぶとき（機械可読）:
+  plan --json -        … 標準出力に計画JSONだけを出す（進捗・メッセージは標準エラー）
+  apply PLAN --json    … 標準出力に結果JSONだけを出す（schema/result.schema.json）
+  undo LOG --json      … 同上
+
+終了コード:
+  0 成功   1 一部失敗（apply で移動に失敗／undo で戻せないものがあった）
+  2 引数エラー   3 入力エラー（計画・ログ・対象フォルダが読めない／不正）
+  4 LLM に接続できない（plan。LLMへの問い合わせが全部失敗。計画JSON自体は出力される）
+--json のとき入力エラーは {"error": {"code": 3, "message": "..."}} を標準出力に出す。
 """
 from __future__ import annotations
-import argparse, datetime, difflib, json, os, re, sys, unicodedata
+import argparse, csv, datetime, difflib, json, os, re, sys, unicodedata
 
 from dlorg import api, rules, llm, report, paths
 
@@ -19,13 +30,28 @@ HERE = api.HERE
 load_cfg, default_target, safe = api.load_config, api.default_target, api._safe
 Cache, ask, snippets_for, cache_path = api.Cache, api.ask, api.snippets_for, api.cache_path
 
+EXIT_OK, EXIT_PARTIAL, EXIT_USAGE, EXIT_INPUT, EXIT_LLM = 0, 1, 2, 3, 4
+_to_stderr = False          # JSONを標準出力に出すときは、人向けの表示を標準エラーへ回す
+
+
+class CliError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code, self.message = code, message
+
 
 def log(*a):
-    print(*a, flush=True)
+    print(*a, file=sys.stderr if _to_stderr else sys.stdout, flush=True)
+
+
+def emit_json(obj):
+    sys.stdout.write(json.dumps(obj, ensure_ascii=False, indent=1) + "\n")
+    sys.stdout.flush()
 
 
 # ---------- plan ----------
 def run_plan(cfg, root, model, out_dir, use_images, limit, prepared=None, json_path=None):
+    """HTML/CSV を書き、(HTMLのパス, meta) を返す。json_path が "-" なら計画JSONを標準出力へ。"""
     items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images,
                                         limit=limit, prepared=prepared, progress=log)
     rows = report.item_rows(items, extra, root)
@@ -34,11 +60,13 @@ def run_plan(cfg, root, model, out_dir, use_images, limit, prepared=None, json_p
     report.write_csv(rows, base + ".csv")
     report.write_plan_html(rows, base + ".html", f"整理レポート（{os.path.basename(root)}）",
                            f"モデル: {model} ／ {stamp} ／ {len(rows)} 件 ／ {meta['seconds']:.0f} 秒")
-    if json_path:
+    if json_path == "-":
+        emit_json(api.to_plan(items, extra, meta))
+    elif json_path:
         api.save_plan(api.to_plan(items, extra, meta), json_path)
         log(f"      計画JSON: {json_path}")
     log(f"[4/4] 出力: {base}.html")
-    return base + ".html"
+    return base + ".html", meta
 
 
 # ---------- compare ----------
@@ -99,7 +127,7 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit):
                       "json_ok": sum(r["json_ok"] for r in res) / n,
                       "sec": sum(r["sec"] for r in res) / n, "n": len(res), "errors": errors}
         if not gold_only:
-            plan_links[m] = os.path.basename(run_plan(cfg, root, m, out_dir, use_images, limit, (items, dirs, sn)))
+            plan_links[m] = os.path.basename(run_plan(cfg, root, m, out_dir, use_images, limit, (items, dirs, sn))[0])
     path = os.path.join(out_dir, "compare.html")
     report.write_compare_html(summary, details, models, path, plan_links)
     with open(os.path.join(out_dir, "compare.json"), "w", encoding="utf-8") as f:
@@ -110,9 +138,41 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit):
         log(f"  {m:20} テーマ {s['theme']*100:5.1f}%  日付 {s['date']*100:5.1f}%  名前 {s['title']:.2f}  {s['sec']:.1f}秒/件  エラー {s['errors']}件")
 
 
-def main():
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+def _load_plan(path):
+    try:
+        return api.load_plan(path)
+    except (OSError, ValueError) as ex:          # JSONの構文エラー・未対応バージョン・必須項目の欠け
+        raise CliError(EXIT_INPUT, f"計画JSONを読めません: {path}（{ex}）")
+
+
+def _wants_json_on_stdout(args):
+    """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
+    if args[:1] in (["apply"], ["undo"]):
+        return "--json" in args
+    if args[:1] == ["plan"]:
+        return any(a == "--json" and b == "-" for a, b in zip(args, args[1:])) or "--json=-" in args
+    return False
+
+
+def main(argv=None):
+    """終了コードを返す（0 成功 / 1 一部失敗 / 2 引数 / 3 入力 / 4 LLM）。"""
+    global _to_stderr
+    for s in (sys.stdout, sys.stderr):
+        if hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8", errors="replace")
+    args = sys.argv[1:] if argv is None else list(argv)
+    want_json = _wants_json_on_stdout(args)
+    _to_stderr = want_json
+    try:
+        return _run(args) or EXIT_OK
+    except CliError as ex:
+        print(f"エラー: {ex.message}", file=sys.stderr, flush=True)
+        if want_json:
+            emit_json({"error": {"code": ex.code, "message": ex.message}})
+        return ex.code
+
+
+def _run(args):
     cfg = load_cfg()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -124,7 +184,8 @@ def main():
         p.add_argument("--limit", type=int, default=0, help="LLMに送る件数の上限（お試し用）")
         if name == "plan":
             p.add_argument("--model", default=cfg["models"][0])
-            p.add_argument("--json", metavar="PATH", help="計画JSONの書き出し先（他のソフト連携用。schema/plan.schema.json）")
+            p.add_argument("--json", metavar="PATH",
+                           help="計画JSONの書き出し先（schema/plan.schema.json）。- なら標準出力にJSONだけを出す（進捗は標準エラー）")
         else:
             p.add_argument("--models", nargs="+", default=cfg["models"] + ["mock"],
                            help="比較するモデル（mock = LLMなしのキーワード判定。基準線として毎回入れる）")
@@ -133,12 +194,17 @@ def main():
     pa.add_argument("plan", help="plan --json で作った計画JSON")
     pa.add_argument("--execute", action="store_true", help="実際にファイルを移動する")
     pa.add_argument("--out", default=os.path.join(HERE, "out"))
+    pa.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
     pu = sub.add_parser("undo", help="apply のログCSVを元に戻す")
     pu.add_argument("log")
-    a = ap.parse_args()
+    pu.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
+    a = ap.parse_args(args)
     if a.cmd == "apply":
-        p = api.load_plan(a.plan)
-        r = api.apply_plan(p, execute=a.execute, cfg=cfg, log_dir=a.out, progress=log)
+        p = _load_plan(a.plan)
+        try:
+            r = api.apply_plan(p, execute=a.execute, cfg=cfg, log_dir=a.out, progress=log)
+        except (KeyError, TypeError) as ex:       # 必須項目の欠けた entries など
+            raise CliError(EXIT_INPUT, f"計画JSONの形が不正です: {a.plan}（{type(ex).__name__}: {ex}）")
         for m in r["moves"][:50]:
             log(f"  {'隔離' if m['kind'] == 'quarantine' else '移動'}  {os.path.relpath(m['src'], p['root'])}  →  {os.path.relpath(m['dst'], p['root'])}")
         if len(r["moves"]) > 50:
@@ -150,20 +216,32 @@ def main():
             log(f"移動 {r['moved']} 件 ／ 失敗 {r['failed']} 件 ／ ログ: {r['log']}")
         else:
             log("（dry-run：何も動かしていません。実行するには --execute）")
-        return
+        if a.json:
+            emit_json({"schema_version": api.SCHEMA_VERSION, "command": "apply", **r})
+        return EXIT_PARTIAL if r["failed"] else EXIT_OK
     if a.cmd == "undo":
-        r = api.undo(a.log, progress=log)
+        try:
+            r = api.undo(a.log, progress=log)
+        except (OSError, KeyError, csv.Error) as ex:
+            raise CliError(EXIT_INPUT, f"ログを読めません: {a.log}（{ex}）")
         for s in r["skipped"]:
             log(f"  戻せず {s['path']}：{s['reason']}")
         log(f"戻した {r['restored']} 件")
-        return
-    os.makedirs(a.out, exist_ok=True)
+        if a.json:
+            emit_json({"schema_version": api.SCHEMA_VERSION, "command": "undo", **r})
+        return EXIT_PARTIAL if r["skipped"] else EXIT_OK
     root = os.path.abspath(a.target)
+    if not os.path.isdir(root):
+        raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")
+    os.makedirs(a.out, exist_ok=True)
     if a.cmd == "plan":
-        run_plan(cfg, root, a.model, a.out, a.images, a.limit, json_path=a.json)
+        _, meta = run_plan(cfg, root, a.model, a.out, a.images, a.limit, json_path=a.json)
+        if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
+            log(f"エラー: LLM({a.model}) に接続できません（問い合わせ {meta['llm_targets']} 件が全て失敗。Ollama の起動とモデル名を確認）")
+            return EXIT_LLM
     else:
         run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

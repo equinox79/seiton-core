@@ -151,17 +151,20 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     progress(f"[3/4] LLM({model}) に問い合わせ: {len(targets)} 件")
     client = llm.make_client(cfg, model)
     cache = Cache(cache_path(cfg, out_dir, model))
+    llm_errors = 0
     for k, it in enumerate(targets, 1):
         out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), images)
         if out and not out.get("_error"):
             it.llm = out
         elif out:
+            llm_errors += 1
             it.reasons.append("LLMエラー: " + out["_error"][:80])
         if k % 10 == 0 or k == len(targets):
             progress(f"      {k}/{len(targets)}")
     rules.finalize(items)
     meta = {"root": root, "model": model, "prompt_version": prompt_version(cfg),
-            "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1)}
+            "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
+            "llm_targets": len(targets), "llm_errors": llm_errors}
     return items, extra, meta
 
 
@@ -375,4 +378,6 @@ def load_plan(path: str) -> dict:
         p = json.load(f)
     if p.get("schema_version") != SCHEMA_VERSION:
         raise ValueError(f"未対応の計画バージョン: {p.get('schema_version')}")
+    if not isinstance(p.get("root"), str) or not isinstance(p.get("entries"), list):
+        raise ValueError("root（文字列）と entries（配列）が必要")
     return p
