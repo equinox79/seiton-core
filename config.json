@@ -1,0 +1,66 @@
+{
+  "ollama_url": "http://127.0.0.1:11434",
+  "models": [
+    "qwen3.5:4b",
+    "qwen3.5:9b",
+    "gemma4:e4b"
+  ],
+  "llm": {
+    "temperature": 0,
+    "num_ctx": 4096,
+    "timeout_sec": 180,
+    "text_chars": 900,
+    "image_px": 896
+  },
+  "themes": [
+    "学校・受験",
+    "家族・旅行・行事",
+    "健康・医療",
+    "お金・保険・公的書類",
+    "住まい・管理組合",
+    "仕事・学習",
+    "PC・IT・ソフト",
+    "機密・認証情報",
+    "写真・画像",
+    "その他"
+  ],
+  "theme_keywords": {
+    "機密・認証情報": "(?i)\\.1pux$|\\.1pif$|1PasswordExport|lastpass_export|bitwarden_export|password|パスワード|recovery[-_ ]?code|リカバリーコード|\\.mobileconfig$|\\.kdbx$|\\.pem$|\\.ppk$|源泉徴収票|mynumber|マイナンバー",
+    "健康・医療": "病院|診療|退院|体調|医薬品|添付文書|健康チェック|お薬|診断書|検診",
+    "お金・保険・公的書類": "(?i)証券|所得|請求|領収|invoice|receipt|見積|控除|源泉|確定申告|契約|保険|証明書|給与|明細|住民票|マイナ|年金|税",
+    "仕事・学習": "(?i)職務経歴|resume|オファーレター|採用|内定|提案書|資格",
+    "住まい・管理組合": "管理組合|理事会|マンション|駐車場|エアコン|修繕|漏水",
+    "PC・IT・ソフト": "(?i)driver|firmware|bios|ドライバ|setup|install|\\.appimage$|\\.crx$|user_manual|\\.iso$|\\.reg$|requirements\\.txt|\\.py$|\\.ps1$",
+    "学校・受験": "模試|共通テスト|志望理由|成績|卒業|入学|謝恩会|保護者|入試|推薦",
+    "家族・旅行・行事": "留学|旅行|(?i:trip)|フライト|(?i:flight)|お別れ会"
+  },
+  "sensitive_content_patterns": [
+    "(?<!\\d)(?:\\d[ -]?){15,16}(?!\\d)",
+    "パスワード|password|暗証番号|recovery code|リカバリーコード|マイナンバー|個人番号"
+  ],
+  "photo_zip_pattern": "^(Photos(-\\d+)?-\\d{3}|AmazonPhotos|Photos)( \\(\\d+\\))?\\.zip$|-\\d{8}T\\d{6}Z-\\d+-\\d{3}\\.zip$|-\\d{3}( \\(\\d+\\))?\\.zip$",
+  "meaningless_name_pattern": "(?i)^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{20,}|download|file|document|image|untitled|無題|名称未設定|scan|\\d{8,}_\\d{3}|C\\d{15,}|[A-Z0-9]{12,}_|f\\d{4}_\\d+|te\\d{6}|item-list|attachments_|code_artifact|現地写真|要項)",
+  "apply": {
+    "organized_dir": "_整理済み",
+    "quarantine_dir": "_to_delete",
+    "min_age_days": 7
+  },
+  "rules": {
+    "installer_stale_days": 90,
+    "never_delete_themes": [
+      "お金・保険・公的書類",
+      "機密・認証情報",
+      "健康・医療",
+      "仕事・学習"
+    ],
+    "llm_file_types": [
+      "pdf",
+      "office",
+      "text",
+      "archive"
+    ],
+    "llm_image_types": [
+      "image"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+out/
+__pycache__/
+*.pyc
+
+# 個人の中身（実書類の名前・固有名詞を含む）。公開しない。
+*.local.*
+.claude/
+*.egg-info/
+build/
+dist/
+.pytest_cache/

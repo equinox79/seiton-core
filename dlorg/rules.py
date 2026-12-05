@@ -1,0 +1,343 @@
+"""LLMを使わない部分：走査・重複検出・ルール判定・命名の正規化。ファイルには一切触れない。"""
+from __future__ import annotations
+import collections, datetime, hashlib, os, re, time
+from dataclasses import dataclass, field
+
+CATS = {
+    "installer": {".exe", ".msi", ".msix", ".appx", ".appxbundle", ".dmg", ".pkg", ".apk"},
+    "archive": {".zip", ".7z", ".rar", ".lzh", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".cab"},
+    "disk_image": {".iso", ".img", ".vhd", ".vhdx", ".vmdk", ".ova"},
+    "pdf": {".pdf"},
+    "office": {".doc", ".docx", ".xls", ".xlsx", ".xlsm", ".ppt", ".pptx", ".csv", ".odt", ".ods", ".rtf"},
+    "text": {".txt", ".md", ".json", ".xml", ".yaml", ".yml", ".log", ".html", ".htm", ".mhtml", ".eml", ".ics", ".vcf"},
+    "image": {".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".bmp", ".tif", ".tiff", ".avif", ".jfif"},
+    "raw": {".arw", ".cr3", ".nef", ".dng", ".raf"},
+    "video": {".mp4", ".mov", ".mkv", ".avi", ".wmv", ".webm", ".m4v", ".mts"},
+    "audio": {".mp3", ".m4a", ".wav", ".flac", ".aac", ".ogg"},
+    "font": {".ttf", ".otf", ".woff", ".woff2"},
+    "code": {".py", ".js", ".ts", ".ps1", ".bat", ".sh", ".reg", ".css"},
+    "partial": {".crdownload", ".part", ".tmp", ".download", ".partial", ".ダウンロード"},
+}
+EXT2CAT = {e: c for c, s in CATS.items() for e in s}
+MEDIA_THEME = {"image": "写真・画像", "raw": "写真・画像", "video": "写真・画像", "audio": "写真・画像",
+               "installer": "PC・IT・ソフト", "disk_image": "PC・IT・ソフト", "font": "PC・IT・ソフト", "code": "PC・IT・ソフト"}
+DRIVER_EXT = {".inf", ".cat", ".sys", ".dll", ".dl_", ".ch_", ".in_", ".da_", ".ex_", ".dsi", ".cab"}
+COPYSUF = re.compile(r" \((\d{1,3})\)(?=\.[^.]+$)")
+NOTION = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_(.+)$")
+
+
+@dataclass
+class Item:
+    rel: str
+    name: str
+    ext: str
+    cat: str
+    size: int
+    mtime: float
+    depth: int
+    top: str
+    sha256: str = ""
+    theme: str = ""
+    year: str = ""
+    verdict: str = "残す"
+    reasons: list = field(default_factory=list)
+    new_name: str = ""
+    name_source: str = ""
+    needs_llm: bool = False
+    meaningless: bool = False
+    llm: dict = field(default_factory=dict)
+
+    @property
+    def date_str(self):
+        return datetime.datetime.fromtimestamp(self.mtime).strftime("%Y-%m-%d")
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def scan(root: str, exclude=()) -> tuple[list[Item], dict]:
+    """exclude: 走査しないフォルダ（このツール自身など）。"""
+    items, dirs = [], {}
+    ex = {os.path.normcase(os.path.abspath(e)) for e in exclude}
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if os.path.normcase(os.path.abspath(os.path.join(dp, d))) not in ex]
+        reld = os.path.relpath(dp, root)
+        if reld != ".":
+            dirs[reld] = 0
+        for fn in fns:
+            if fn.lower() in ("desktop.ini", "thumbs.db"):
+                continue
+            p = os.path.join(dp, fn)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            rel = os.path.relpath(p, root)
+            ext = os.path.splitext(fn)[1].lower()
+            items.append(Item(rel, fn, ext, EXT2CAT.get(ext, "other"), st.st_size, st.st_mtime,
+                              rel.count(os.sep), rel.split(os.sep)[0]))
+            d = reld
+            while d and d != ".":
+                dirs[d] = dirs.get(d, 0) + 1
+                d = os.path.dirname(d)
+    # 重複：サイズが同じものだけハッシュ
+    by_size = collections.defaultdict(list)
+    for it in items:
+        if it.size > 0:
+            by_size[it.size].append(it)
+    for group in by_size.values():
+        if len(group) > 1:
+            for it in group:
+                try:
+                    it.sha256 = sha256(os.path.join(root, it.rel))
+                except OSError:
+                    pass
+    return items, dirs
+
+
+def date_from_name(n: str):
+    m = re.match(r"^((?:19|20)\d{2})[-_.年]?(\d{1,2})[-_.,月]?(\d{1,2})(?!\d)", n)
+    if m:
+        y, mo, d = map(int, m.groups())
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            return f"{y:04d}-{mo:02d}-{d:02d}", m.end()
+    m = re.match(r"^(\d{2})\.(\d{1,2})\.(\d{1,2})(?!\d)", n)
+    if m:
+        y, mo, d = map(int, m.groups())
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            return f"20{y:02d}-{mo:02d}-{d:02d}", m.end()
+    m = re.match(r"^([12]\d)(\d{2})(\d{2})(?=[_\s-])", n)
+    if m:
+        y, mo, d = map(int, m.groups())
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            return f"20{y:02d}-{mo:02d}-{d:02d}", m.end()
+    return None, 0
+
+
+def year_of(it: Item) -> str:
+    d, _ = date_from_name(it.name)
+    if d:
+        return d[:4]
+    m = re.search(r"(?<!\d)(20[12]\d)(?!\d)", it.name)
+    if m:
+        return m.group(1)
+    m = re.search(r"令和\s*(\d+)", it.name)
+    if m:
+        return str(2018 + int(m.group(1)))
+    return datetime.datetime.fromtimestamp(it.mtime).strftime("%Y")
+
+
+def keyword_theme(cfg, it: Item, text: str = "") -> str:
+    """ファイル名（パス）で決まればそれを優先。本文は「一番多く当たったテーマ」を採用（1語の偶然一致を避ける）。"""
+    if re.search(cfg["photo_zip_pattern"], it.name):
+        return "写真・画像"
+    path = it.rel.replace(os.sep, "/")
+    for theme, pat in cfg["theme_keywords"].items():
+        if re.search(pat, path):
+            return theme
+    if text:
+        hits = {t: len(re.findall(pat, text)) for t, pat in cfg["theme_keywords"].items()}
+        best = max(hits, key=hits.get)
+        if hits[best] >= 2 or (best == "機密・認証情報" and hits[best] >= 1):
+            return best
+    return MEDIA_THEME.get(it.cat, "")          # "" = ルールでは決まらない
+
+
+def sanitize(name: str, ext: str = "") -> str:
+    if ext and name.lower().endswith(ext.lower()):
+        name = name[: -len(ext)]
+    name = re.sub(r'[\\/:*?"<>|\r\n\t]', "_", name).strip(" .")
+    name = re.sub(r"_+", "_", name)
+    return name[:120]
+
+
+def normalize_name(it: Item, existing_lower: set) -> tuple[str, str]:
+    """ルールだけで決まる改名（ブラウザ連番の除去、先頭日付の統一、Notion接頭辞の除去）。"""
+    n, why = it.name, []
+    m = NOTION.match(n)
+    if m:
+        n = m.group(1); why.append("Notion書き出しのUUID接頭辞を除去")
+    if COPYSUF.search(n):
+        cand = COPYSUF.sub("", n)
+        if cand.lower() not in existing_lower:
+            n = cand; why.append("ブラウザ連番(n)を除去")
+    d, end = date_from_name(n)
+    if d and end:
+        rest = n[end:].lstrip("_ 　-")
+        norm = f"{d}{rest}" if rest[:1] in (".", "～", "~") else f"{d}_{rest}"
+        if norm != n:
+            n = norm; why.append("先頭日付をYYYY-MM-DDに統一")
+    return (n, "・".join(why)) if n != it.name else ("", "")
+
+
+def luhn_ok(digits: str) -> bool:
+    s, alt = 0, False
+    for ch in reversed(digits):
+        d = int(ch)
+        if alt:
+            d = d * 2 - 9 if d > 4 else d * 2
+        s += d
+        alt = not alt
+    return s % 10 == 0
+
+
+def has_card_number(text: str) -> bool:
+    """16桁前後の数字列のうち、カード番号の検査式（Luhn）に合うものだけを数える。ただの通し番号は拾わない。"""
+    for m in re.finditer(r"(?<!\d)(?:\d[ -]?){13,18}\d(?!\d)", text):
+        digits = re.sub(r"\D", "", m.group(0))
+        if 14 <= len(digits) <= 16 and digits[0] in "3456" and len(set(digits)) > 3 and luhn_ok(digits):
+            return True
+    return False
+
+
+def is_driver_dir(path_items: list[Item]) -> bool:
+    if len(path_items) < 3:
+        return False
+    hit = sum(1 for i in path_items if i.ext in DRIVER_EXT)
+    return hit / len(path_items) >= 0.4
+
+
+def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | None = None):
+    snippets = snippets or {}
+    R = cfg["rules"]
+    existing_lower = {i.name.lower() for i in items if i.depth == 0}
+    top_dirs = {d for d in dirs if os.sep not in d}
+    by_top = collections.defaultdict(list)
+    for i in items:
+        if i.depth > 0:
+            by_top[i.top].append(i)
+    driver_dirs = {d for d in top_dirs if is_driver_dir(by_top[d])}
+    saved_page_dirs = {d for d in top_dirs if d.endswith("_files")}
+
+    # 重複：残す側を決める（(n)なし → 浅い → 古い → 短いパス）
+    groups = collections.defaultdict(list)
+    for i in items:
+        if i.sha256:
+            groups[i.sha256].append(i)
+    dup_keep = {}
+    for g in groups.values():
+        if len(g) > 1:
+            keep = min(g, key=lambda x: (bool(COPYSUF.search(x.name)), x.depth, x.mtime, len(x.rel)))
+            for x in g:
+                if x is not keep:
+                    dup_keep[x.rel] = keep.rel
+
+    # インストーラの旧版
+    def app_key(n):
+        return re.split(r"[-_ .]?v?\d", COPYSUF.sub("", n), 1)[0].lower()
+    inst = collections.defaultdict(list)
+    for i in items:
+        if i.cat == "installer":
+            inst[app_key(i.name)].append(i)
+    superseded = set()
+    for v in inst.values():
+        if len(v) > 1:
+            newest = max(v, key=lambda x: x.mtime)
+            superseded |= {x.rel for x in v if x is not newest}
+
+    sens_words = re.compile(cfg["sensitive_content_patterns"][1], re.I)
+    now = time.time()
+    for it in items:
+        text = snippets.get(it.rel, "")
+        it.theme = keyword_theme(cfg, it, text)
+        it.year = year_of(it)
+        age = (now - it.mtime) / 86400
+        if it.rel in dup_keep:
+            it.verdict = "削除候補"; it.reasons.append(f"完全重複（残す側: {dup_keep[it.rel]}）")
+        elif it.cat == "partial":
+            it.verdict = "削除候補"; it.reasons.append("ダウンロード途中のファイル")
+        elif it.rel in superseded:
+            it.verdict = "削除候補"; it.reasons.append("同じソフトの新しい版が別にある")
+        elif it.cat == "installer" and age > R["installer_stale_days"]:
+            it.verdict = "削除候補"; it.reasons.append(f"{R['installer_stale_days']}日以上前のインストーラ（再入手可）")
+        elif it.depth > 0 and it.top in driver_dirs:
+            it.verdict = "削除候補"; it.reasons.append(f"ドライバ展開フォルダ {it.top}（再入手可）")
+        elif it.depth > 0 and it.top in saved_page_dirs:
+            it.verdict = "削除候補"; it.reasons.append("保存したWebページの付属ファイル")
+        elif it.depth == 0 and it.cat == "archive" and os.path.splitext(it.name)[0] in top_dirs \
+                and dirs.get(os.path.splitext(it.name)[0], 0) > 0:
+            it.verdict = "要確認"; it.reasons.append("同名の展開済みフォルダあり（どちらか一方で十分）")
+        if text and (sens_words.search(text) or has_card_number(text)):
+            it.theme = "機密・認証情報"
+        if it.theme in R["never_delete_themes"] and it.verdict == "削除候補" and it.rel not in dup_keep:
+            it.verdict = "残す"; it.reasons.append("重要書類のため削除対象外")
+        if it.theme == "機密・認証情報":
+            it.reasons.append("パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ")
+        # 改名（ルール分）
+        if it.depth == 0 and it.verdict != "削除候補" and not re.search(cfg["photo_zip_pattern"], it.name) \
+                and it.cat not in ("image", "raw", "video", "audio"):
+            nn, why = normalize_name(it, existing_lower)
+            if nn:
+                it.new_name, it.name_source = sanitize(nn), "ルール"
+                it.reasons.append(why)
+        # LLMに回すか
+        meaningless = bool(re.search(cfg["meaningless_name_pattern"], it.name))
+        it.meaningless = meaningless
+        if it.depth == 0 and it.verdict != "削除候補":
+            if it.cat in R["llm_file_types"] and (not it.theme or meaningless):
+                it.needs_llm = True
+            if it.cat in R["llm_image_types"] and meaningless:
+                it.needs_llm = True      # --images 指定時のみ実際に送る
+    # 空フォルダ・仮名フォルダは行として追加
+    extra = []
+    for d in sorted(top_dirs):
+        if dirs.get(d, 0) == 0:
+            extra.append(("削除候補", d, "空フォルダ"))
+        elif d.startswith("新しいフォルダー") or d.lower().startswith("new folder"):
+            extra.append(("要確認", d, "仮名フォルダ：中身に合わせて改名"))
+    return extra
+
+
+UNSURE = re.compile(r"内容未確認|内容不明|確認不可|判読不可|^不明|_不明|不明ファイル")
+
+
+def finalize(items: list[Item]):
+    """LLM結果を取り込み、最終の提案フォルダ・提案名を確定。同じ提案名は _2, _3 … を付けて区別する。"""
+    for it in items:
+        L = it.llm or {}
+        lt = L.get("theme")
+        if lt and not it.theme:
+            it.theme = lt
+        elif lt and it.theme == "写真・画像" and L.get("kind") != "写真" and lt not in ("写真・画像", "その他"):
+            it.theme = lt            # 書類の写真・スクリーンショットは中身のテーマへ
+        if lt == "機密・認証情報":
+            it.theme = "機密・認証情報"
+        elif L.get("is_sensitive") and it.theme != "機密・認証情報":
+            it.reasons.append("個人情報を含む可能性（LLM判定）")
+        title = (L.get("title") or "").strip()
+        if title and not it.new_name and it.meaningless:
+            if UNSURE.search(title) or float(L.get("confidence") or 0) < 0.3:
+                it.reasons.append("LLMも中身を判断できず（名前は変えない）")
+            else:
+                title = sanitize(title, it.ext)
+                date = (L.get("doc_date") or "").strip()
+                if re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", date):
+                    it.new_name = f"{date}_{title}{it.ext}"
+                    it.year = date[:4]
+                else:
+                    it.new_name = f"{title}{it.ext}"
+                it.name_source = "LLM"
+        if not it.theme:
+            it.theme = "その他"
+    # 提案名の重複：提案先フォルダ（年\テーマ）ごとに見て、2件目以降に _2, _3 … を付ける
+    taken = collections.defaultdict(set)
+    for it in items:
+        if it.depth == 0 and not it.new_name:
+            taken[(it.year, it.theme)].add(it.name.lower())
+    for it in sorted(items, key=lambda x: x.rel):
+        if not it.new_name:
+            continue
+        box = taken[(it.year, it.theme)]
+        stem, ext = os.path.splitext(it.new_name)
+        cand, n = it.new_name, 2
+        while cand.lower() in box:
+            cand = f"{stem}_{n}{ext}"; n += 1
+        if cand != it.new_name:
+            it.reasons.append("同じ名前の提案があるため連番を付加")
+        it.new_name = cand
+        box.add(cand.lower())
