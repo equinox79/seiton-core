@@ -12,6 +12,7 @@ from __future__ import annotations
 import json, os, unicodedata
 
 from . import api, llm, paths, rules
+from .messages import tr
 
 KINDS = ("image", "scan", "archive")
 KEEP = ("path", "theme", "theme_alt", "date", "date_alt", "title", "sensitive")      # 正解データに残す項目
@@ -82,7 +83,7 @@ def suggest(cfg, root, model, *, kinds=KINDS, per_kind=10, out_dir=None, progres
     すでに正解データか candidates にあるファイル、機密の疑いのあるファイルは除く。"""
     client = llm.make_client(cfg, model)
     if getattr(client, "is_cloud", False):
-        raise llm.ProviderError("gold-suggest はローカルのモデルだけで使えます（個人のファイルをクラウドへ送らないため）")
+        raise llm.ProviderError(tr("gs.cloud_refused"))
     out_dir = out_dir or paths.out_dir()
     items, dirs = rules.scan(root, exclude=paths.self_dirs() + api._own_dirs(cfg, root))
     sn = api.snippets_for(cfg, root, items)
@@ -104,11 +105,11 @@ def suggest(cfg, root, model, *, kinds=KINDS, per_kind=10, out_dir=None, progres
             out = api.ask(client, cache, cfg, root, it, sn.get(it.rel, ""), True) or {}
             if out.get("_error") or out.get("_skipped") or not out:
                 skipped += 1
-                progress(f"      提案できず: {out.get('_error') or out.get('_skipped') or '画像を見ない設定'}")
+                progress(tr("gs.cannot_suggest", why=out.get("_error") or out.get("_skipped") or tr("gs.no_images")))
                 continue
             if out.get("is_sensitive"):                # 機密は正解データに入れない（評価セットを公開側へ流用する人もいる）
                 skipped += 1
-                progress("      機密の疑いがあるため候補から外した")
+                progress(tr("gs.sensitive_excluded"))
                 continue
             rows.append({"path": it.rel,
                          "theme": out.get("theme", ""), "date": (out.get("doc_date") or "").strip(),
@@ -193,7 +194,7 @@ def adopt(*, themes=None, from_path=None) -> dict:
     from_path（確認用ページからダウンロードした JSONL）を渡すと、それを候補として読む。取り込まなかった分は candidates に残る。"""
     cands = _read(from_path) if from_path else _read(candidates_path())
     if any(not isinstance(c, dict) or not isinstance(c.get("path"), str) for c in cands):
-        raise ValueError("候補の形が不正です（各行に path が必要）")
+        raise ValueError(tr("gs.bad_candidate"))
     gold = _read(gold_path())
     have = {_nfc(g["path"]) for g in gold}
     taken, rest, rejected = [], [], []
@@ -201,7 +202,7 @@ def adopt(*, themes=None, from_path=None) -> dict:
         if c.get("confirmed") is not True:
             rest.append(c)
         elif themes is not None and c.get("theme") not in themes:
-            rejected.append({"path": c["path"], "reason": f"テーマ「{c.get('theme')}」は config の themes にありません"})
+            rejected.append({"path": c["path"], "reason": tr("gs.theme_unknown", theme=c.get("theme"))})
             rest.append(c)
         elif _nfc(c["path"]) in have:
             continue                                   # 既に正解データにある。候補からは外す

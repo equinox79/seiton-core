@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime, json, os, re, shutil, time, traceback
 
 from . import api, llm, paths, report
+from .messages import tr
 
 SCHEMA_VERSION = 2
 RUN_DIR = re.compile(r"^\d{8}-\d{6}$")
@@ -93,7 +94,7 @@ def _overall(rec):
     if bad:
         rec["status"] = ERROR
         rec["exit_code"] = max(t["exit_code"] for t in bad)               # 最も大きい終了コード
-        rec["reason"] = " ／ ".join(f"{t['label']}: {t['reason']}" for t in bad)
+        rec["reason"] = tr("runner.sep").join(f"{t['label']}: {t['reason']}" for t in bad)
 
 
 def run(cfg, targets, model, *, out_dir=None, images=False, confirm=None, progress=_noop, now=None) -> dict:
@@ -112,7 +113,7 @@ def run(cfg, targets, model, *, out_dir=None, images=False, confirm=None, progre
     os.makedirs(out_dir, exist_ok=True)
     lock = os.path.join(out_dir, "run.lock")
     if not _acquire_lock(lock, sc.get("lock_stale_hours", 6) * 3600):
-        rec.update(status=SKIPPED, reason="前回の実行がまだ続いている（out/run.lock）",
+        rec.update(status=SKIPPED, reason=tr("runner.busy"),
                    finished_at=_iso(datetime.datetime.now()))
         _history(out_dir, rec)                 # 実行中の方が last_run.json を書くので、ここでは触らない
         return rec
@@ -147,7 +148,7 @@ def _run_locked(cfg, targets, model, out_dir, images, confirm, progress, rec, st
     rec["provider"], rec["cloud"] = getattr(client, "name", "ollama"), bool(getattr(client, "is_cloud", False))
     ok, why = client.health(sc.get("health_timeout_sec", 3)) if hasattr(client, "health") else (True, "")
     if not ok:
-        progress(f"LLM が使えないため、何もせず終了します: {why}")
+        progress(tr("runner.llm_down", why=why))
         rec.update(status=SKIPPED, reason=why)
         return
 
@@ -158,7 +159,7 @@ def _run_locked(cfg, targets, model, out_dir, images, confirm, progress, rec, st
         trec = {"target": t["path"], "label": t["label"], "profile": t["options"]["profile"], "status": OK,
                 "reason": "", "exit_code": EXIT_OK, "summary": None, "preview": None, "plan": None, "files": None}
         rec["targets"].append(trec)
-        progress(f"=== {t['label']}（{t['path']}／{t['options']['profile']}）===")
+        progress(tr("cli.target_header", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
         try:
             previews[t["label"]] = _run_target(cfg, t, model, out_dir, run_dir, images, confirm, progress, trec, sc)
         except llm.ProviderError as ex:
@@ -177,7 +178,7 @@ def _run_locked(cfg, targets, model, out_dir, images, confirm, progress, rec, st
 def _run_target(cfg, t, model, out_dir, run_dir, images, confirm, progress, trec, sc):
     root, label = t["path"], t["label"]
     if not os.path.isdir(root):
-        _fail(trec, EXIT_INPUT, f"対象フォルダが見つからない: {root}")
+        _fail(trec, EXIT_INPUT, tr("runner.no_folder", root=root))
         return None
     tdir = os.path.join(run_dir, label)
     os.makedirs(tdir, exist_ok=True)
@@ -197,5 +198,5 @@ def _run_target(cfg, t, model, out_dir, run_dir, images, confirm, progress, trec
     trec["files"] = {"plan_json": f"{label}/plan.json", "plan_html": f"{label}/{os.path.basename(plan_html)}",
                      "plan_csv": f"{label}/{os.path.basename(base + '.csv')}"}
     if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
-        _fail(trec, EXIT_LLM, f"LLM への問い合わせが全て失敗した（{meta['llm_targets']} 件）。名前・テーマの提案が不完全")
+        _fail(trec, EXIT_LLM, tr("runner.llm_failed", n=meta["llm_targets"]))
     return {"moves": moves, "skipped": skipped, "root": root}

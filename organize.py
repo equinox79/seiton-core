@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
 
 from dlorg import api, rules, llm, report, paths, runner, goldsuggest, server
+from dlorg.messages import tr, language
 
 import dlorg
 
@@ -64,11 +65,11 @@ def make_confirm(allow_cloud):
     def confirm(d):
         log(api.format_disclosure(d))
         if allow_cloud:
-            log("  --allow-cloud が指定されたため、確認なしで送信を許可します")
+            log(tr("cli.allow_cloud_note"))
             return True
         if not sys.stdin.isatty():
             return False
-        print("  送信してよいですか？ [y/N] ", end="", file=sys.stderr, flush=True)
+        print(tr("cli.confirm_send"), end="", file=sys.stderr, flush=True)
         return sys.stdin.readline().strip().lower() in ("y", "yes")
     return confirm
 
@@ -81,7 +82,7 @@ def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, conf
                                         prepared=prepared, progress=log, confirm=confirm, options=target["options"])
     base = os.path.join(out_dir, f"plan_{target['label']}_{safe(model)}")
     report.write_plan_outputs(items, extra, root, model, meta, base)
-    log(f"[4/4] 出力: {base}.html")
+    log(tr("cli.plan_out", path=base + ".html"))
     return base + ".html", meta, api.to_plan(items, extra, meta)
 
 
@@ -115,7 +116,7 @@ def score(gold, out, rl=None):
 
 def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confirm=None):
     gold_file = paths.resolve("eval", "gold.jsonl", lang=cfg.get("language"))
-    log(f"正解データ: {gold_file}")
+    log(tr("cli.gold_file", path=gold_file))
     gold = [json.loads(l) for l in open(gold_file, encoding="utf-8") if l.strip()]
     items, dirs = rules.scan(root, exclude=paths.self_dirs())
     sn = snippets_for(cfg, root, items)
@@ -125,7 +126,7 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confir
     nfc = lambda s: unicodedata.normalize("NFC", s)
     by_rel = {nfc(i.rel): i for i in judged}
     gold = [g for g in gold if nfc(g["path"]) in by_rel]
-    log(f"正解データ {len(gold)} 件（このフォルダに実在するもの）")
+    log(tr("cli.gold_count", n=len(gold)))
     summary, details = {}, [{"gold": g, "by_model": {}} for g in gold]
     plan_links = {}
     for m in models:
@@ -141,16 +142,16 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confir
             out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), True) or {}
             if out.get("_skipped"):                  # クラウドへ送らなかったもの（採点しない）
                 skipped += 1
-                log(f"  {k:3}/{len(gold)} 送らず {g['path'][:50]}：{out['_skipped']}")
+                log(tr("cli.not_sent", k=k, n=len(gold), path=g["path"][:50], why=out["_skipped"]))
                 continue
             s = score(g, out, rules.roles(cfg))
             d["by_model"][m] = s
             res.append(s)
             if out.get("_error"):
                 errors += 1
-                log(f"  {k:3}/{len(gold)} エラー {out['_error'][:120]}")
+                log(tr("cli.error_item", k=k, n=len(gold), err=out["_error"][:120]))
                 if errors == 3 and k == 3:
-                    log("  → 最初の3件が続けて失敗したので、このモデルは飛ばします（ollama list でモデル名を確認）")
+                    log(tr("cli.skip_model"))
                     break
             else:
                 log(f"  {k:3}/{len(gold)} {'○' if s['theme_ok'] else '×'} {g['path'][:50]}")
@@ -168,17 +169,17 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confir
     report.write_compare_html(summary, details, models, path, plan_links)
     with open(os.path.join(out_dir, "compare.json"), "w", encoding="utf-8") as f:
         json.dump({"summary": summary, "details": details}, f, ensure_ascii=False, indent=1)
-    log(f"\n比較レポート: {path}")
+    log(tr("cli.compare_report", path=path))
     for m in models:
         s = summary[m]
-        log(f"  {m:20} テーマ {s['theme']*100:5.1f}%  日付 {s['date']*100:5.1f}%  名前 {s['title']:.2f}  {s['sec']:.1f}秒/件  エラー {s['errors']}件")
+        log(tr("cli.compare_row", m=m, theme=s["theme"] * 100, date=s["date"] * 100, title=s["title"], sec=s["sec"], errors=s["errors"]))
 
 
 def _load_plan(path):
     try:
         return api.load_plan(path)
     except (OSError, ValueError) as ex:          # JSONの構文エラー・未対応バージョン・必須項目の欠け
-        raise CliError(EXIT_INPUT, f"計画JSONを読めません: {path}（{ex}）")
+        raise CliError(EXIT_INPUT, tr("cli.plan_unreadable", path=path, ex=ex))
 
 
 def _wants_json_on_stdout(args):
@@ -209,7 +210,7 @@ def main(argv=None):
         except llm.ConsentRequired as ex:
             raise CliError(EXIT_CONSENT, str(ex))
     except CliError as ex:
-        print(f"エラー: {ex.message}", file=sys.stderr, flush=True)
+        print(tr("cli.error_prefix", message=ex.message), file=sys.stderr, flush=True)
         if want_json:
             emit_json({"error": {"code": ex.code, "message": ex.message}})
         return ex.code
@@ -217,78 +218,77 @@ def main(argv=None):
 
 def _run(args):
     cfg = load_cfg()
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__ if language() == "ja" else tr("cli.description"), formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version", version=f"seiton-core {dlorg.__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     out_default = paths.out_dir()
     for name in ("plan", "compare", "run"):
-        p = sub.add_parser(name, help="定期実行用: plan → dry-run → HTMLレポート。ファイルは動かさない" if name == "run" else None)
+        p = sub.add_parser(name, help=tr("help.run") if name == "run" else None)
         if name == "compare":
-            p.add_argument("--target", default=default_target(), help="正解データがあるフォルダ（1つ。既定: ダウンロード）")
+            p.add_argument("--target", default=default_target(), help=tr("help.compare_target"))
         else:
             p.add_argument("--target", nargs="+", metavar="DIR",
-                           help="整理対象フォルダ（複数可）。省略すると config.json の targets（既定: ダウンロード）。"
-                                "名前が Desktop のフォルダは、ショートカットと直下のフォルダを動かさない設定（profiles.desktop）になる")
-        p.add_argument("--out", default=out_default, help="出力先（既定: 環境変数 SEITON_HOME\\out、clone 時は直下の out、インストール時は %%LOCALAPPDATA%%\\Seiton-core\\out）")
-        p.add_argument("--images", action="store_true", help="意味のない名前の画像・スキャンPDFも画像としてLLMに見せる（遅い）")
+                           help=tr("help.target"))
+        p.add_argument("--out", default=out_default, help=tr("help.out"))
+        p.add_argument("--images", action="store_true", help=tr("help.images"))
         if name != "run":
-            p.add_argument("--limit", type=int, default=0, help="LLMに送る件数の上限（お試し用）")
+            p.add_argument("--limit", type=int, default=0, help=tr("help.limit"))
         p.add_argument("--allow-cloud", action="store_true",
-                       help="クラウドLLMへ送る内容を表示したうえで、対話の確認を省く（自動実行用。機密は送られない）")
+                       help=tr("help.allow_cloud"))
         if name == "run":
-            p.add_argument("--model", default=cfg["models"][0], help="plan と同じ（Ollama のモデル名／プロバイダ名/モデル名／mock）")
-            p.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
+            p.add_argument("--model", default=cfg["models"][0], help=tr("help.run_model"))
+            p.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
         elif name == "plan":
             p.add_argument("--model", default=cfg["models"][0],
-                           help="Ollama のモデル名、プロバイダ名/モデル名（lmstudio/xxx）、プロバイダ名（claude）、mock")
+                           help=tr("help.plan_model"))
             p.add_argument("--json", metavar="PATH",
-                           help="計画JSONの書き出し先（schema/plan.schema.json）。- なら標準出力にJSONだけを出す（進捗は標準エラー）")
+                           help=tr("help.plan_json"))
         else:
             p.add_argument("--models", nargs="+", default=cfg["models"] + ["mock"],
-                           help="比較するモデル（mock = LLMなしのキーワード判定。基準線として毎回入れる）")
-            p.add_argument("--gold-only", action="store_true", help="採点だけして全件レポートは作らない")
-    pg = sub.add_parser("gold-suggest", help="評価セットに足す正解の候補（画像・スキャンPDF・zip）をモデルの提案つきで作る／確認済みを取り込む")
-    pg.add_argument("--target", default=default_target(), help="候補を探すフォルダ（1つ。既定: ダウンロード）")
-    pg.add_argument("--model", default=cfg["models"][0], help="提案に使うローカルのモデル（クラウドは不可）")
-    pg.add_argument("--kinds", nargs="+", choices=goldsuggest.KINDS, default=list(goldsuggest.KINDS), help="候補にする種類")
-    pg.add_argument("--per-kind", type=int, default=10, help="種類ごとの件数（既定 10）")
+                           help=tr("help.models"))
+            p.add_argument("--gold-only", action="store_true", help=tr("help.gold_only"))
+    pg = sub.add_parser("gold-suggest", help=tr("help.gs"))
+    pg.add_argument("--target", default=default_target(), help=tr("help.gs_target"))
+    pg.add_argument("--model", default=cfg["models"][0], help=tr("help.gs_model"))
+    pg.add_argument("--kinds", nargs="+", choices=goldsuggest.KINDS, default=list(goldsuggest.KINDS), help=tr("help.gs_kinds"))
+    pg.add_argument("--per-kind", type=int, default=10, help=tr("help.gs_per_kind"))
     pg.add_argument("--out", default=out_default)
-    pg.add_argument("--adopt", action="store_true", help="候補のうち confirmed: true のものを正解データ（gold.local.jsonl）に追記する")
-    pg.add_argument("--from", dest="from_path", metavar="FILE", help="--adopt と使う。確認用ページからダウンロードした JSONL を候補として取り込む")
-    pg.add_argument("--review", action="store_true", help="候補を確認するためのHTMLページを作って開く（ブラウザの中だけで動く）")
-    pg.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
-    ps = sub.add_parser("serve", help="他のソフトから使うローカルHTTP API（127.0.0.1 だけで待ち受ける。トークン認証）")
-    ps.add_argument("--host", default="127.0.0.1", help="待ち受けるアドレス（ループバックのみ。既定 127.0.0.1）")
-    ps.add_argument("--port", type=int, default=8765, help="ポート（既定 8765。0 なら空いているポートを選ぶ）")
+    pg.add_argument("--adopt", action="store_true", help=tr("help.gs_adopt"))
+    pg.add_argument("--from", dest="from_path", metavar="FILE", help=tr("help.gs_from"))
+    pg.add_argument("--review", action="store_true", help=tr("help.gs_review"))
+    pg.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
+    ps = sub.add_parser("serve", help=tr("help.serve"))
+    ps.add_argument("--host", default="127.0.0.1", help=tr("help.host"))
+    ps.add_argument("--port", type=int, default=8765, help=tr("help.port"))
     ps.add_argument("--out", default=out_default)
-    ps.add_argument("--verbose", action="store_true", help="リクエストを標準エラーに出す")
-    ps.add_argument("--print-openapi", action="store_true", help="OpenAPI の定義を標準出力に出して終わる")
-    pa = sub.add_parser("apply", help="計画JSONを実行する（既定は一覧表示だけ。--execute で実際に移動）")
-    pa.add_argument("plan", help="plan --json で作った計画JSON")
-    pa.add_argument("--execute", action="store_true", help="実際にファイルを移動する")
+    ps.add_argument("--verbose", action="store_true", help=tr("help.verbose"))
+    ps.add_argument("--print-openapi", action="store_true", help=tr("help.print_openapi"))
+    pa = sub.add_parser("apply", help=tr("help.apply"))
+    pa.add_argument("plan", help=tr("help.apply_plan"))
+    pa.add_argument("--execute", action="store_true", help=tr("help.execute"))
     pa.add_argument("--out", default=out_default)
-    pa.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
-    pu = sub.add_parser("undo", help="apply のログCSVを元に戻す")
+    pa.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
+    pu = sub.add_parser("undo", help=tr("help.undo"))
     pu.add_argument("log")
-    pu.add_argument("--json", action="store_true", help="結果を標準出力にJSONだけで出す（表示は標準エラー）")
+    pu.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
     a = ap.parse_args(args)
     if a.cmd == "apply":
         p = _load_plan(a.plan)
         try:
             r = api.apply_plan(p, execute=a.execute, cfg=cfg, log_dir=a.out, progress=log)
         except (KeyError, TypeError) as ex:       # 必須項目の欠けた entries など
-            raise CliError(EXIT_INPUT, f"計画JSONの形が不正です: {a.plan}（{type(ex).__name__}: {ex}）")
+            raise CliError(EXIT_INPUT, tr("cli.plan_malformed", path=a.plan, err=f"{type(ex).__name__}: {ex}"))
         for m in r["moves"][:50]:
-            log(f"  {'隔離' if m['kind'] == 'quarantine' else '移動'}  {os.path.relpath(m['src'], p['root'])}  →  {os.path.relpath(m['dst'], p['root'])}")
+            log(f"  {tr('cli.kind_quarantine') if m['kind'] == 'quarantine' else tr('cli.kind_move')}  {os.path.relpath(m['src'], p['root'])}  →  {os.path.relpath(m['dst'], p['root'])}")
         if len(r["moves"]) > 50:
-            log(f"  … 他 {len(r['moves']) - 50} 件")
-        log(f"\n対象 {len(r['moves'])} 件 ／ 見送り {len(r['skipped'])} 件")
+            log(tr("cli.more", n=len(r["moves"]) - 50))
+        log(tr("cli.apply_summary", moves=len(r["moves"]), skipped=len(r["skipped"])))
         for s in r["skipped"][:30]:
-            log(f"  見送り {s['path']}：{s['reason']}")
+            log(tr("cli.skipped_line", path=s["path"], reason=s["reason"]))
         if a.execute:
-            log(f"移動 {r['moved']} 件 ／ 失敗 {r['failed']} 件 ／ ログ: {r['log']}")
+            log(tr("cli.moved_summary", moved=r["moved"], failed=r["failed"], log=r["log"]))
         else:
-            log("（dry-run：何も動かしていません。実行するには --execute）")
+            log(tr("cli.dry_run"))
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "apply", **r})
         return EXIT_PARTIAL if r["failed"] else EXIT_OK
@@ -296,10 +296,10 @@ def _run(args):
         try:
             r = api.undo(a.log, progress=log)
         except (OSError, KeyError, csv.Error) as ex:
-            raise CliError(EXIT_INPUT, f"ログを読めません: {a.log}（{ex}）")
+            raise CliError(EXIT_INPUT, tr("cli.log_unreadable", path=a.log, ex=ex))
         for s in r["skipped"]:
-            log(f"  戻せず {s['path']}：{s['reason']}")
-        log(f"戻した {r['restored']} 件")
+            log(tr("cli.undo_skipped", path=s["path"], reason=s["reason"]))
+        log(tr("cli.restored", n=r["restored"]))
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "undo", **r})
         return EXIT_PARTIAL if r["skipped"] else EXIT_OK
@@ -314,14 +314,14 @@ def _run(args):
         sys.stdout.write(json.dumps({"url": httpd.url, "token": httpd.token, "pid": os.getpid(),
                                      "version": dlorg.__version__}, ensure_ascii=False) + "\n")
         sys.stdout.flush()
-        log(f"待ち受け中: {httpd.url}（Ctrl+C か POST /shutdown で終了）。全リクエストに Authorization: Bearer <token> が要ります")
+        log(tr("cli.listening", url=httpd.url))
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
             httpd.server_close()
-        log("終了しました")
+        log(tr("cli.stopped"))
         return EXIT_OK
     if a.cmd == "gold-suggest":
         if a.review:
@@ -329,37 +329,37 @@ def _run(args):
             os.makedirs(a.out, exist_ok=True)
             page = os.path.join(a.out, "gold_review.html")
             n = goldsuggest.write_review(cfg, root, page)
-            log(f"確認用ページ（{n}件）: {page}")
+            log(tr("cli.review_page", n=n, path=page))
             if n and os.name == "nt" and not a.json:
                 os.startfile(page)
             r = {"review": page, "count": n}
         elif a.adopt:
             if a.from_path and not os.path.isfile(a.from_path):
-                raise CliError(EXIT_INPUT, f"ファイルが見つかりません: {a.from_path}")
+                raise CliError(EXIT_INPUT, tr("cli.file_not_found", path=a.from_path))
             try:
                 r = goldsuggest.adopt(themes=cfg["themes"], from_path=a.from_path)
             except (ValueError, OSError) as ex:
-                raise CliError(EXIT_INPUT, f"候補を読めません: {ex}")
+                raise CliError(EXIT_INPUT, tr("cli.cands_unreadable", ex=ex))
             for x in r["rejected"]:
-                log(f"  取り込まず {x['path']}：{x['reason']}")
-            log(f"正解データに追記 {r['adopted']} 件 ／ 候補に残り {r['remaining']} 件 ／ {r['gold']}")
+                log(tr("cli.not_adopted", path=x["path"], reason=x["reason"]))
+            log(tr("cli.adopted", adopted=r["adopted"], remaining=r["remaining"], gold=r["gold"]))
         else:
             root = api._expand(a.target)
             if not os.path.isdir(root):
-                raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")
+                raise CliError(EXIT_INPUT, tr("cli.folder_missing", path=root))
             os.makedirs(a.out, exist_ok=True)
             r = goldsuggest.suggest(cfg, root, a.model, kinds=a.kinds, per_kind=a.per_kind, out_dir=a.out, progress=log)
-            log(f"候補 {r['written']} 件（{r['by_kind']}）／ 除外 {r['skipped']} 件 ／ 対象になりうるファイル {r['available']}")
-            log(f"確認用: {r['path']}\n  内容を直し、正しいものを \"confirmed\": true にしてから `gold-suggest --adopt`")
+            log(tr("cli.candidates", written=r["written"], by_kind=r["by_kind"], skipped=r["skipped"], available=r["available"]))
+            log(tr("cli.candidates_hint", path=r["path"]))
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "gold-suggest", **r})
         return EXIT_OK
     if a.cmd == "run":
         rec = runner.run(cfg, a.target, a.model, out_dir=a.out, images=a.images,
                          confirm=make_confirm(a.allow_cloud), progress=log)
-        log(f"結果: {rec['status']}" + (f"（{rec['reason']}）" if rec["reason"] else ""))
+        log(tr("cli.run_result", status=rec["status"]) + (tr("cli.run_result_reason", reason=rec["reason"]) if rec["reason"] else ""))
         if rec.get("run_dir"):
-            log(f"レポート: {os.path.join(a.out, 'latest.html')}")
+            log(tr("cli.report", path=os.path.join(a.out, "latest.html")))
         if a.json:
             emit_json(rec)
         return rec["exit_code"]
@@ -367,27 +367,27 @@ def _run(args):
         targets = api.resolve_targets(cfg, a.target)
         missing = [t["path"] for t in targets if not os.path.isdir(t["path"])]
         if missing:
-            raise CliError(EXIT_INPUT, "対象フォルダが見つかりません: " + "、".join(missing))
+            raise CliError(EXIT_INPUT, tr("cli.folder_missing", path=tr("cli.list_sep").join(missing)))
         os.makedirs(a.out, exist_ok=True)
         confirm, multi, plans, code = make_confirm(a.allow_cloud), len(targets) > 1, [], EXIT_OK
         for t in targets:
             if multi:
-                log(f"=== {t['label']}（{t['path']}／{t['options']['profile']}）===")
+                log(tr("cli.target_header", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
             _, meta, plan = run_plan(cfg, t, a.model, a.out, a.images, a.limit, confirm=confirm)
             plans.append(plan)
             if a.json and a.json != "-":
                 dest = plan_json_path(a.json, t["label"], multi)
                 api.save_plan(plan, dest)
-                log(f"      計画JSON: {dest}")
+                log(tr("cli.plan_json", path=dest))
             if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
-                log(f"エラー: LLM({a.model}) に接続できません（問い合わせ {meta['llm_targets']} 件が全て失敗。Ollama の起動とモデル名を確認）")
+                log(tr("cli.llm_unreachable", model=a.model, n=meta["llm_targets"]))
                 code = EXIT_LLM
         if a.json == "-":
             emit_json(plans if multi else plans[0])         # 複数の対象のときは、対象の順の配列
         return code
     root = api._expand(a.target)
     if not os.path.isdir(root):
-        raise CliError(EXIT_INPUT, f"対象フォルダが見つかりません: {root}")
+        raise CliError(EXIT_INPUT, tr("cli.folder_missing", path=root))
     os.makedirs(a.out, exist_ok=True)
     run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit, confirm=make_confirm(a.allow_cloud))
 

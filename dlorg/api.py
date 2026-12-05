@@ -9,7 +9,8 @@
 from __future__ import annotations
 import copy, datetime, hashlib, json, os, re, time
 
-from . import extract, llm, paths, rules
+from . import extract, llm, messages, paths, rules
+from .messages import tr
 
 HERE = paths.ROOT                  # clone 時のリポジトリ直下（互換用の別名）
 SCHEMA_VERSION = 1
@@ -51,10 +52,11 @@ def load_config(path: str | None = None) -> dict:
     # （テーマ・役割名・種類名・保護するテーマなど。theme_keywords だけは丸ごと置き換える）。個人用の上書きはその上に重ねる
     lang = os.environ.get("SEITON_LANGUAGE") or local.get("language") or cfg.get("language", "ja")
     cfg["language"] = lang
+    messages.set_language(lang)                      # CLI・API のメッセージの言語（messages.py）
     ld = paths.locale_dir(lang)
     if lang != "ja" and not ld:
-        raise llm.ProviderError(f"language \"{lang}\" の同梱データがありません（dlorg/data/locales/{lang}/）。使えるのは ja と "
-                                + "、".join(sorted(d for d in os.listdir(os.path.join(paths.DATA, "locales")) if os.path.isdir(os.path.join(paths.DATA, "locales", d)))))
+        others = tr("cli.list_sep").join(sorted(d for d in os.listdir(os.path.join(paths.DATA, "locales")) if os.path.isdir(os.path.join(paths.DATA, "locales", d))))
+        raise llm.ProviderError(tr("api.lang_missing", lang=lang, others=others))
     if ld and os.path.exists(os.path.join(ld, "config.json")):
         with open(os.path.join(ld, "config.json"), encoding="utf-8") as f:
             over = json.load(f)
@@ -88,7 +90,7 @@ def target_options(cfg: dict, root: str, entry: dict | None = None) -> dict:
     profiles = cfg.get("profiles") or {}
     name = entry.get("profile") or ("desktop" if os.path.basename(os.path.normpath(root)).lower() == "desktop" else "default")
     if name not in profiles:
-        raise llm.ProviderError(f"profiles.{name} が定義されていません（対象 {root}）")
+        raise llm.ProviderError(tr("api.profile_undefined", name=name, root=root))
     prof = profiles[name]
     return {"profile": name,
             "keep_ext": list(entry.get("keep_ext", prof.get("keep_ext", []))),
@@ -182,9 +184,9 @@ def cloud_guard(cfg, it, text) -> str | None:
     """クラウドへ送ってはいけない理由（送ってよければ None）。ルールだけで判定する（LLMは使わない）。
     名前・本文の機密判定（テーマ＝機密・認証情報、カード番号のLuhn、パスワード語）に当たるものは送らない。"""
     if it.theme == rules.roles(cfg)["sensitive"]:
-        return "機密の可能性があるためクラウドLLMには送らない"
+        return tr("api.cloud_sensitive")
     if text and (re.search(cfg["sensitive_content_patterns"][1], text, re.I) or rules.has_card_number(text)):
-        return "機密の可能性があるためクラウドLLMには送らない"
+        return tr("api.cloud_sensitive")
     return None
 
 
@@ -213,14 +215,14 @@ def _consent_fingerprint(d: dict) -> str:
 def format_disclosure(d: dict) -> str:
     """初回に表示する「何が送られるか」。"""
     lines = [
-        "クラウドLLMへの送信確認",
-        f"  送信先    : {d['provider']}（{d['type']}） {d['host']}　モデル: {d['model']}",
-        f"  送るもの  : ファイル名・更新日・種類、本文の冒頭 {d['text_chars']} 文字（取り出せたものだけ）",
-        f"  プロンプト: {d['prompts']}（個人用の few-shot は送らない）",
-        "  画像      : " + ("送る（allow_images）。画像は本文より漏れ方が大きい" if d["allow_images"] else "送らない"),
-        f"  件数      : {d['files']} 件を送る（うち画像 {d['images']} 件）／ 機密の可能性があり送らない {d['blocked_sensitive']} 件",
-        f"  APIキー   : 環境変数 {d['api_key_env'] or '（なし）'}（設定ファイルには書かない）",
-        "  ※ 削除の判断にLLMは使いません。送った内容は先方に保存される場合があります。",
+        tr("api.disc_title"),
+        tr("api.disc_dest", provider=d["provider"], type=d["type"], host=d["host"], model=d["model"]),
+        tr("api.disc_sends", text_chars=d["text_chars"]),
+        tr("api.disc_prompt", prompts=d["prompts"]),
+        tr("api.disc_images_yes") if d["allow_images"] else tr("api.disc_images_no"),
+        tr("api.disc_count", files=d["files"], images=d["images"], blocked=d["blocked_sensitive"]),
+        tr("api.disc_key", env=d["api_key_env"] or tr("api.disc_none")),
+        tr("api.disc_note"),
     ]
     return "\n".join(lines)
 
@@ -240,13 +242,11 @@ def authorize(client, cfg, out_dir, stats, confirm=None, progress=_noop) -> None
     except (OSError, ValueError):
         rec = {}
     if rec.get(client.name, {}).get("fingerprint") == fp:
-        progress(f"      クラウドLLM: {d['provider']} → {d['host']}（確認済み。{d['files']} 件を送る／機密 {d['blocked_sensitive']} 件は送らない）")
+        progress(tr("api.consented", provider=d["provider"], host=d["host"], files=d["files"], blocked=d["blocked_sensitive"]))
         client.consented = True
         return
     if confirm is None or not confirm(d):
-        raise llm.ConsentRequired(
-            f"クラウドLLM（{d['provider']} → {d['host']}）への送信が確認されていません。"
-            f"対話端末で実行して確認するか、内容を確かめたうえで --allow-cloud を付けてください")
+        raise llm.ConsentRequired(tr("api.consent_required", provider=d["provider"], host=d["host"]))
     os.makedirs(out_dir, exist_ok=True)
     rec[client.name] = {"fingerprint": fp, "at": datetime.datetime.now().isoformat(timespec="seconds")}
     with open(path, "w", encoding="utf-8") as f:
@@ -306,11 +306,11 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     options = options or target_options(cfg, root)
     client = llm.make_client(cfg, model)            # 設定の誤り（ProviderError）は走査の前に分かるように
     if prepared is None:
-        progress(f"[1/4] 走査中: {root}")
+        progress(tr("api.scanning", root=root))
         items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root),
                                  keep_ext=options["keep_ext"], keep_folders=options["keep_folders"])
-        progress(f"      {len(items)} ファイル")
-        progress("[2/4] 本文の取り出し")
+        progress(tr("api.nfiles", n=len(items)))
+        progress(tr("api.extracting"))
         sn = snippets_for(cfg, root, items)
     else:
         items, dirs, sn = prepared
@@ -319,13 +319,13 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     targets = [i for i in items if i.needs_llm and (images or i.cat != "image")]
     if limit:
         targets = targets[:limit]
-    progress(f"[3/4] LLM({model}) に問い合わせ: {len(targets)} 件")
+    progress(tr("api.querying", model=model, n=len(targets)))
     cloud = getattr(client, "is_cloud", False)
     if cloud:
         authorize(client, cfg, out_dir, cloud_stats(cfg, client, [(i, sn.get(i.rel, "")) for i in targets], images),
                   confirm, progress)
         if images and not client.allow_images:
-            progress("      画像は送りません（providers の allow_images が false）")
+            progress(tr("api.no_images"))
     cache = Cache(client_cache_path(cfg, out_dir, client, model))
     llm_errors = skipped = 0
     for k, it in enumerate(targets, 1):
@@ -337,7 +337,7 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
             it.llm = out
         elif out:
             llm_errors += 1
-            it.reasons.append("LLMエラー: " + out["_error"][:80])
+            it.reasons.append(tr("api.llm_error_reason", err=out["_error"][:80]))
         if k % 10 == 0 or k == len(targets):
             progress(f"      {k}/{len(targets)}")
     rules.finalize(items, cfg)
@@ -452,20 +452,20 @@ def plan_moves(plan_dict: dict, cfg: dict | None = None, now: float | None = Non
         if e["type"] != "file":
             continue
         if e["action"] == "review":
-            skip(e, "要確認のため動かさない"); continue
+            skip(e, tr("api.skip_review")); continue
         if e["sensitive"]:
-            skip(e, "機密の可能性：自動では動かさない（安全な場所へ手で移す）"); continue
+            skip(e, tr("api.skip_sensitive")); continue
         src = os.path.normpath(os.path.join(root, e["path"]))
         if not _inside(root, src):
-            skip(e, "対象フォルダの外を指しているため無視"); continue
+            skip(e, tr("api.skip_outside")); continue
         try:
             st = os.stat(src)
         except OSError:
-            skip(e, "ファイルが見つからない"); continue
+            skip(e, tr("api.skip_missing")); continue
         if st.st_size != e["size"] or datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d") != e["modified"]:
-            skip(e, "計画の作成後に変更されている（計画を作り直す）"); continue
+            skip(e, tr("api.skip_changed")); continue
         if (now - st.st_mtime) / 86400 < min_age:
-            skip(e, f"更新から{min_age}日未満（作業中の可能性）"); continue
+            skip(e, tr("api.skip_recent", days=min_age)); continue
         if e["action"] == "delete_candidate":
             dst = os.path.join(root, quar, e["path"])
             kind = "quarantine"
@@ -473,7 +473,7 @@ def plan_moves(plan_dict: dict, cfg: dict | None = None, now: float | None = Non
             parts = e["path"].split("/")
             name = e["new_name"] or parts[-1]
             if name in ("", ".", "..") or "/" in name or "\\" in name or ":" in name:
-                skip(e, "提案ファイル名に使えない文字（パス区切りなど）が含まれている"); continue
+                skip(e, tr("api.skip_badname")); continue
             sub = parts[1:-1] if len(parts) > 1 else []          # 最上位フォルダの中の構造は保つ
             dst = os.path.join(root, org, *e["dest_dir"].split("/"), *sub, name)
             kind = "organize"
@@ -481,7 +481,7 @@ def plan_moves(plan_dict: dict, cfg: dict | None = None, now: float | None = Non
         # 移動先は必ず「整理済み」または「隔離」フォルダの中（計画JSONが外部ツール製でも範囲を越えさせない）
         box = os.path.join(root, quar if kind == "quarantine" else org)
         if not _inside(box, dst):
-            skip(e, "移動先が整理済み／隔離フォルダの外になるため無視"); continue
+            skip(e, tr("api.skip_outbox")); continue
         base, n = dst, 2
         while os.path.normcase(dst) in taken or os.path.lexists(dst):
             stem, ext = os.path.splitext(base)
@@ -544,26 +544,26 @@ def undo(log_path: str, *, progress=_noop) -> dict:
     for r in reversed(rows):
         src, dst = r["src"], r["dst"]
         if not os.path.exists(dst):
-            skipped.append({"path": dst, "reason": "移動先に見つからない"}); continue
+            skipped.append({"path": dst, "reason": tr("api.undo_gone")}); continue
         if os.path.lexists(src):
-            skipped.append({"path": src, "reason": "元の場所に別のファイルがある"}); continue
+            skipped.append({"path": src, "reason": tr("api.undo_occupied")}); continue
         if r["sha256"] and _file_sha(dst) != r["sha256"]:
-            skipped.append({"path": dst, "reason": "移動後に内容が変わっている"}); continue
+            skipped.append({"path": dst, "reason": tr("api.undo_changed")}); continue
         os.makedirs(os.path.dirname(src), exist_ok=True)
         shutil.move(dst, src)
         done += 1
-    progress(f"      {done}/{len(rows)} 件を元に戻した")
+    progress(tr("api.undone", done=done, total=len(rows)))
     return {"restored": done, "skipped": skipped}
 
 
 def validate_plan(p) -> dict:
     """計画JSONの最低限の形を確かめる（ValueError）。apply の前に使う。"""
     if not isinstance(p, dict):
-        raise ValueError("計画は JSON のオブジェクトである必要があります")
+        raise ValueError(tr("api.plan_not_object"))
     if p.get("schema_version") != SCHEMA_VERSION:
-        raise ValueError(f"未対応の計画バージョン: {p.get('schema_version')}")
+        raise ValueError(tr("api.plan_version", version=p.get("schema_version")))
     if not isinstance(p.get("root"), str) or not isinstance(p.get("entries"), list):
-        raise ValueError("root（文字列）と entries（配列）が必要")
+        raise ValueError(tr("api.plan_fields"))
     return p
 
 
