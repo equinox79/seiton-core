@@ -70,8 +70,20 @@ def local_variant(path: str) -> str:
     return f"{stem}.local{ext}"
 
 
-def public(*rel: str) -> str:
-    """同梱の公開データ。`.local` 版は見ない（個人の中身を外部に送らないため、クラウドLLM用）。"""
+def locale_dir(lang: str | None) -> str | None:
+    """同梱の言語別データ（dlorg/data/locales/<言語>/）。既定の ja（と未指定）は None（dlorg/data 直下を使う）。"""
+    if not lang or lang == "ja":
+        return None
+    d = os.path.join(DATA, "locales", lang)
+    return d if os.path.isdir(d) else None
+
+
+def public(*rel: str, lang: str | None = None) -> str:
+    """同梱の公開データ。`.local` 版は見ない（個人の中身を外部に送らないため、クラウドLLM用）。
+    lang を渡すと、その言語用の同梱データ（locales/<言語>/）があればそちらを返す。"""
+    d = locale_dir(lang)
+    if d and os.path.exists(os.path.join(d, *rel)):
+        return os.path.join(d, *rel)
     return os.path.join(DATA, *rel)
 
 
@@ -84,6 +96,6 @@ def local_file(*rel: str) -> str | None:
     return None
 
 
-def resolve(*rel: str) -> str:
-    """個人用（`.local`）があればそれ、無ければ同梱の公開データ。"""
-    return local_file(*rel) or public(*rel)
+def resolve(*rel: str, lang: str | None = None) -> str:
+    """個人用（`.local`）があればそれ、無ければ同梱の公開データ（lang があればその言語用）。"""
+    return local_file(*rel) or public(*rel, lang=lang)

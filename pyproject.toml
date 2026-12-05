@@ -28,10 +28,10 @@ version = {attr = "dlorg.__version__"}
 
 # 既定の設定・プロンプト・評価データ（dlorg/data）を配布物に入れる。個人用の *.local.* は入れない。
 [tool.setuptools.package-data]
-dlorg = ["data/*.json", "data/prompts/*", "data/eval/*"]
+dlorg = ["data/*.json", "data/prompts/*", "data/eval/*", "data/locales/*/*.json", "data/locales/*/prompts/*", "data/locales/*/eval/*"]
 
 [tool.setuptools.exclude-package-data]
-dlorg = ["data/*.local.*", "data/*/*.local.*"]
+dlorg = ["data/*.local.*", "data/*/*.local.*", "data/locales/*/*.local.*", "data/locales/*/*/*.local.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

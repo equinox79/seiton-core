@@ -12,6 +12,10 @@
     "text_chars": 900,
     "image_px": 896
   },
+  "language": "ja",
+  "roles": {"photo": "写真・画像", "it": "PC・IT・ソフト", "sensitive": "機密・認証情報", "other": "その他", "photo_kind": "写真"},
+  "kinds": ["文書", "書類の写真", "スクリーンショット", "写真", "その他"],
+  "unsure_title_pattern": "内容未確認|内容不明|確認不可|判読不可|^不明|_不明|不明ファイル",
   "targets": ["%USERPROFILE%\\Downloads"],
   "profiles": {
     "default": {"keep_ext": [], "keep_folders": false},

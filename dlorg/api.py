@@ -33,16 +33,33 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
+# 言語別の設定で、重ねずに丸ごと置き換えるキー（日本語のキーワードが英語に混ざらないように）。それ以外の辞書は重ねる
+REPLACED_BY_LOCALE = {"theme_keywords"}
+
+
 def load_config(path: str | None = None) -> dict:
     """同梱の config.json を読み、config.local.json があれば重ねる（個人用の上書き。探す場所は paths.py）。
     path を渡したときは、その隣の `.local` 版だけを重ねる。"""
     with open(path or paths.public("config.json"), encoding="utf-8") as f:
         cfg = json.load(f)
     lp = paths.local_variant(path) if path else paths.local_file("config.json")
+    local = {}
     if lp and os.path.exists(lp):
         with open(lp, encoding="utf-8") as f:
-            cfg = _merge(cfg, json.load(f))
-    return cfg
+            local = json.load(f)
+    # 言語（環境変数 SEITON_LANGUAGE > 個人用 config.local.json > 同梱）。ja 以外は、同梱の言語別設定をまず重ねる
+    # （テーマ・役割名・種類名・保護するテーマなど。theme_keywords だけは丸ごと置き換える）。個人用の上書きはその上に重ねる
+    lang = os.environ.get("SEITON_LANGUAGE") or local.get("language") or cfg.get("language", "ja")
+    cfg["language"] = lang
+    ld = paths.locale_dir(lang)
+    if lang != "ja" and not ld:
+        raise llm.ProviderError(f"language \"{lang}\" の同梱データがありません（dlorg/data/locales/{lang}/）。使えるのは ja と "
+                                + "、".join(sorted(d for d in os.listdir(os.path.join(paths.DATA, "locales")) if os.path.isdir(os.path.join(paths.DATA, "locales", d)))))
+    if ld and os.path.exists(os.path.join(ld, "config.json")):
+        with open(os.path.join(ld, "config.json"), encoding="utf-8") as f:
+            over = json.load(f)
+        cfg = _merge({k: v for k, v in cfg.items() if k not in over or k not in REPLACED_BY_LOCALE}, over)
+    return _merge(cfg, local) if local else cfg
 
 
 def default_target() -> str:
@@ -100,12 +117,13 @@ def _safe(s: str) -> str:
 def prompt_version(cfg: dict, public: bool = False) -> str:
     """プロンプト・few-shot・テーマ一覧が変わったら別のキャッシュを使う（古い回答を使い回さない）。
     public=True は個人用（*.local.*）を見ない（クラウドLLMが実際に使うプロンプトに合わせる）。"""
-    pick = paths.public if public else paths.resolve
+    lang = cfg.get("language")
+    pick = (lambda *r: paths.public(*r, lang=lang)) if public else (lambda *r: paths.resolve(*r, lang=lang))
     h = hashlib.sha1()
     for p in (pick("prompts", "system.md"), pick("prompts", "fewshot.jsonl")):
         with open(p, "rb") as f:
             h.update(f.read())
-    h.update(json.dumps([cfg["themes"], cfg["llm"]], ensure_ascii=False).encode())
+    h.update(json.dumps([cfg["themes"], cfg["llm"], cfg.get("kinds")], ensure_ascii=False).encode())
     return h.hexdigest()[:8]
 
 
@@ -156,7 +174,7 @@ def wants_image(it, text) -> bool:
 def cloud_guard(cfg, it, text) -> str | None:
     """クラウドへ送ってはいけない理由（送ってよければ None）。ルールだけで判定する（LLMは使わない）。
     名前・本文の機密判定（テーマ＝機密・認証情報、カード番号のLuhn、パスワード語）に当たるものは送らない。"""
-    if it.theme == "機密・認証情報":
+    if it.theme == rules.roles(cfg)["sensitive"]:
         return "機密の可能性があるためクラウドLLMには送らない"
     if text and (re.search(cfg["sensitive_content_patterns"][1], text, re.I) or rules.has_card_number(text)):
         return "機密の可能性があるためクラウドLLMには送らない"
@@ -315,9 +333,9 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
             it.reasons.append("LLMエラー: " + out["_error"][:80])
         if k % 10 == 0 or k == len(targets):
             progress(f"      {k}/{len(targets)}")
-    rules.finalize(items)
+    rules.finalize(items, cfg)
     meta = {"root": root, "model": model, "provider": getattr(client, "name", "ollama"), "cloud": cloud,
-            "profile": options["profile"],
+            "profile": options["profile"], "language": cfg.get("language", "ja"), "roles": rules.roles(cfg),
             "prompt_version": prompt_version(cfg, getattr(client, "public_prompts", False)),
             "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
             "llm_targets": len(targets) - skipped, "llm_errors": llm_errors, "llm_skipped": skipped}
@@ -348,7 +366,7 @@ def to_plan(items, extra, meta) -> dict:
             "dest_dir": dest_dir(it).replace("\\", "/"),
             "new_name": it.new_name or None,
             "name_source": SOURCE.get(it.name_source),
-            "sensitive": it.theme == "機密・認証情報" or bool((it.llm or {}).get("is_sensitive")),
+            "sensitive": it.theme == rules.roles({"roles": meta.get("roles")})["sensitive"] or bool((it.llm or {}).get("is_sensitive")),
             "reasons": [r for r in it.reasons if r],
         })
     for verdict, d, why in extra:

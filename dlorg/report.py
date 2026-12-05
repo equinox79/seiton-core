@@ -73,7 +73,8 @@ def write_csv(rows, path):
         w.writerows(rows)
 
 
-def write_plan_html(rows, path, title, subtitle):
+def write_plan_html(rows, path, title, subtitle, roles=None):
+    RL = {"sensitive": "機密・認証情報", "other": "その他", **(roles or {})}
     n = len(rows)
     def cnt(k, v): return sum(1 for r in rows if r[k] == v)
     def gb(v): return round(sum(r["サイズMB"] for r in rows if r["判定"] == v) / 1024, 2)
@@ -81,7 +82,7 @@ def write_plan_html(rows, path, title, subtitle):
     cards = [("全件", n, ""), ("削除候補", cnt("判定", "削除候補"), f"{gb('削除候補')} GB"),
              ("要確認", cnt("判定", "要確認"), ""), ("改名の提案", renamed,
              f"LLM {cnt('命名元', 'LLM')} / ルール {cnt('命名元', 'ルール')}"),
-             ("機密の疑い", cnt("テーマ", "機密・認証情報"), f"個人情報の可能性 {sum(1 for r in rows if '個人情報を含む可能性' in r['理由'])}"), ("その他（未分類）", cnt("テーマ", "その他"), "")]
+             ("機密の疑い", cnt("テーマ", RL["sensitive"]), f"個人情報の可能性 {sum(1 for r in rows if '個人情報を含む可能性' in r['理由'])}"), ("その他（未分類）", cnt("テーマ", RL["other"]), "")]
     card_html = "".join(f'<div class="card"><span>{html.escape(a)}</span><b>{b}</b><span>{html.escape(str(c))}</span></div>'
                         for a, b, c in cards)
     head = "".join(f'<th data-k="{c}">{c}</th>' for c in COLS)
@@ -106,7 +107,7 @@ def write_plan_outputs(items, extra, root, model, meta, base):
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     write_csv(rows, base + ".csv")
     write_plan_html(rows, base + ".html", f"整理レポート（{os.path.basename(root)}）",
-                    f"モデル: {model} ／ {stamp} ／ {len(rows)} 件 ／ {meta['seconds']:.0f} 秒")
+                    f"モデル: {model} ／ {stamp} ／ {len(rows)} 件 ／ {meta['seconds']:.0f} 秒", roles=meta.get("roles"))
     return base + ".html"
 
 
