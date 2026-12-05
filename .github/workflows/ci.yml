@@ -10,11 +10,12 @@ permissions:
 
 jobs:
   test:
-    # Windows 前提のツール（パス・フォルダ名）なので Windows で回す
-    runs-on: windows-latest
+    # 本命は Windows。Ubuntu / macOS でも動くかを確かめる（失敗しても他の OS の結果は見たいので fail-fast なし）
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
