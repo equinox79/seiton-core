@@ -12,6 +12,11 @@
     "text_chars": 900,
     "image_px": 896
   },
+  "targets": ["%USERPROFILE%\\Downloads"],
+  "profiles": {
+    "default": {"keep_ext": [], "keep_folders": false},
+    "desktop": {"keep_ext": [".lnk", ".url"], "keep_folders": true}
+  },
   "schedule": {
     "keep_runs": 30,
     "lock_stale_hours": 6,

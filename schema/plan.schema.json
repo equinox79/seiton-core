@@ -10,6 +10,7 @@
     "root": {"type": "string", "description": "整理対象フォルダの絶対パス"},
     "model": {"type": "string", "description": "指定したモデル（qwen3.5:4b / lmstudio/xxx / claude など）"},
     "provider": {"type": "string", "description": "実際に使ったプロバイダ（ollama / lmstudio / claude / mock など）"},
+    "profile": {"type": "string", "description": "対象フォルダの扱い（default / desktop など。desktop はショートカットと直下のフォルダを動かさない）"},
     "cloud": {"type": "boolean", "description": "true なら外部（ループバック以外）へファイルの情報を送るプロバイダを使った"},
     "prompt_version": {"type": "string"},
     "images": {"type": "boolean"},

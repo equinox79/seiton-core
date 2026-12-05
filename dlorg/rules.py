@@ -60,13 +60,18 @@ def sha256(path):
     return h.hexdigest()
 
 
-def scan(root: str, exclude=()) -> tuple[list[Item], dict]:
-    """exclude: 走査しないフォルダ（このツール自身など）。"""
+def scan(root: str, exclude=(), keep_ext=(), keep_folders=False) -> tuple[list[Item], dict]:
+    """exclude: 走査しないフォルダ（このツール自身など）。
+    keep_ext: この拡張子のファイルは計画に載せない（ショートカットなど。動かさない）。フォルダの中身としては数える。
+    keep_folders: True なら対象直下のフォルダには入らない（フォルダごと触らない。デスクトップ向け）。"""
     items, dirs = [], {}
     ex = {os.path.normcase(os.path.abspath(e)) for e in exclude}
+    keep = {e.lower() for e in keep_ext}
     for dp, dns, fns in os.walk(root):
         dns[:] = [d for d in dns if os.path.normcase(os.path.abspath(os.path.join(dp, d))) not in ex]
         reld = os.path.relpath(dp, root)
+        if keep_folders and reld == ".":
+            dns[:] = []
         if reld != ".":
             dirs[reld] = 0
         for fn in fns:
@@ -79,8 +84,9 @@ def scan(root: str, exclude=()) -> tuple[list[Item], dict]:
                 continue
             rel = os.path.relpath(p, root)
             ext = os.path.splitext(fn)[1].lower()
-            items.append(Item(rel, fn, ext, EXT2CAT.get(ext, "other"), st.st_size, st.st_mtime,
-                              rel.count(os.sep), rel.split(os.sep)[0]))
+            if ext not in keep:
+                items.append(Item(rel, fn, ext, EXT2CAT.get(ext, "other"), st.st_size, st.st_mtime,
+                                  rel.count(os.sep), rel.split(os.sep)[0]))
             d = reld
             while d and d != ".":
                 dirs[d] = dirs.get(d, 0) + 1
