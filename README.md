@@ -22,6 +22,15 @@
 - **Windows**：本命。実機で使っていて、CI（テスト・配布物・exe）もここで通しています。
 - **Ubuntu / macOS**：CI でテストが通っています（Python 3.10・3.12）。実機での使い込みはまだです。個人用ファイルと出力は `~/.local/share/seiton-core` に置かれ、既定の対象は `~/Downloads` です。
 - Windows 専用のもの：`register_task.ps1`（タスクスケジューラー。他の OS では cron や launchd から `seiton run` を呼びます）、`build_exe.ps1` と `dist\seiton.exe`、確認ページを自動で開く動作、`desktop` プロファイルが守る `.lnk`。
+- 本体は Python（3.10 以上）です。以下の例は PowerShell 風ですが、`pip` と `seiton` のコマンドはどの OS でも同じです。**macOS / Linux の最短手順：**
+```bash
+git clone https://github.com/equinox79/seiton-core && cd seiton-core
+pip install .                                      # `seiton` コマンドが入る
+ollama pull qwen3.5:4b
+seiton plan --model qwen3.5:4b --json plan.json    # ~/Downloads の計画。何も動かさない
+seiton apply plan.json                             # dry-run（一覧だけ）。--execute を付けるまで動かさない
+SEITON_LANGUAGE=en seiton plan --model mock        # 環境変数の指定は bash ではこの形
+```
 
 ## 使う前に（必ず読んでください）
 - **ファイルを動かすツールです。自己責任で使ってください。** 初めて `--execute` する前に、大事なフォルダはバックアップを取り、`apply` の dry-run の一覧を必ず確認してください。`undo` で戻せますが、元の場所に別のファイルが置かれた場合などは戻せません。

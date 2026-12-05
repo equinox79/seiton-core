@@ -29,6 +29,15 @@ Seiton-core tidies **any folder where files pile up without order**: Downloads, 
 - **Windows**: the main target; used for real, and CI (tests, package, exe) passes here.
 - **Ubuntu / macOS**: the test suite passes in CI (Python 3.10 and 3.12); not yet used extensively in practice. Personal files and output live under `~/.local/share/seiton-core`, and the default target is `~/Downloads`.
 - Windows-only: `register_task.ps1` (Task Scheduler; elsewhere call `seiton run` from cron or launchd), `build_exe.ps1` / `dist\seiton.exe`, auto-opening the review page, and the `.lnk` protection of the `desktop` profile.
+- The tool itself is plain Python (3.10+). The examples below are written in PowerShell style, but the `pip` and `seiton` commands are the same on every OS. **Quick start on macOS / Linux:**
+```bash
+git clone https://github.com/equinox79/seiton-core && cd seiton-core
+pip install .                                      # installs the `seiton` command
+ollama pull qwen3.5:4b
+seiton plan --model qwen3.5:4b --json plan.json    # plan for ~/Downloads; changes nothing
+seiton apply plan.json                             # dry run (list only); nothing moves until you add --execute
+SEITON_LANGUAGE=en seiton plan --model mock        # how to set an environment variable in bash
+```
 
 ## Install
 ```powershell
