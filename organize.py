@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ダウンロードフォルダ整理。plan / compare は何も変更しない。apply は --execute のときだけ移動する。
+"""雑多に置かれたファイルの整理整頓（既定の対象はダウンロード）。plan / compare は何も変更しない。apply は --execute のときだけ移動する。
 エンジン本体は dlorg/api.py。ここは付属の簡易CLI。
 
   python organize.py plan    --model qwen3.5:9b          … 1モデルで全件の整理レポート

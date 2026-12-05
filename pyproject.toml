@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "seiton-core"
 dynamic = ["version"]
-description = "ローカルの軽量LLMでダウンロードフォルダを整理する（計画JSONを作り、確認してから実行・取り消し）"
+description = "ローカルの軽量LLMで、雑多に置かれたファイル（ダウンロード・デスクトップなど）を整理整頓する（計画JSONを作り、確認してから実行・取り消し）"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

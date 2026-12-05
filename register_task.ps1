@@ -71,5 +71,5 @@ Write-Host "動作          : plan → dry-run → HTMLレポート。ファイ�
 if ($DryRun) { Write-Host "[DryRun] 登録はしていません。"; return }
 
 Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
-    -Description "Seiton-core: ダウンロードの整理計画とレポートを作る（ファイルは動かさない）" -Force | Out-Null
+    -Description "Seiton-core: 指定フォルダの整理計画とレポートを作る（ファイルは動かさない）" -Force | Out-Null
 Write-Host "登録しました。今すぐ試すには: Start-ScheduledTask -TaskName '$Name'"
