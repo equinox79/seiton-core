@@ -1,0 +1,15 @@
+[package]
+name = "seiton-core"
+description = "Seiton-core の Rust 版（計画の組み立て）。Python 版（dlorg）の置き換えを進めている途中（issue #29）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+base64 = "0.22"
+tempfile = "3"

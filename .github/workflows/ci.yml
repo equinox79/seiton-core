@@ -68,6 +68,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "serve --print-openapi failed" }
           if ($p.language -ne "en" -or ($p.entries | Where-Object path -eq "invoice_2024.txt").theme -ne "Money, insurance & official documents") { throw "unexpected English plan" }
 
+  rust:
+    # Rust 版（issue #29。足場）。golden（tests/golden/cases）との適合テスト。未実装の本命テストは #[ignore]
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test
+        run: |
+          cargo test --locked
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。
     # CI ではビルドと動作確認だけ（成果物は上げない）。配布用の exe は release.yml（タグ v* の push）が Releases に添付する。
