@@ -120,6 +120,7 @@ def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, conf
     base = os.path.join(out_dir, f"plan_{target['label']}_{safe(model)}")
     report.write_plan_outputs(items, extra, root, model, meta, base)
     log(tr("cli.plan_out", path=base + ".html"))
+    log(tr("cli.out_dir", dir=os.path.abspath(out_dir)))
     plan = api.to_plan(items, extra, meta)
     if verbose:
         log_decisions(plan)

@@ -37,7 +37,42 @@ td.path{word-break:break-all;max-width:360px}td.new{color:#0b6b3a;word-break:bre
 .tag{display:inline-block;padding:1px 6px;border-radius:10px;background:#eef0f4;font-size:12px}
 .good{color:#0b6b3a}.bad{color:#b42318}.num{text-align:right;font-variant-numeric:tabular-nums}
 details{background:#fff;border-radius:8px;padding:8px 12px;margin:8px 0}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin-bottom:16px}
+.chart{background:#fff;border-radius:8px;padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chart h3{margin:0 0 8px;font-size:13px}
+.crow{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}
+.crow .l{width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .b{flex:1;background:#eef0f4;height:10px;border-radius:3px}.crow .b i{display:block;height:100%;border-radius:3px}
+.crow .n{width:56px;text-align:right;font-variant-numeric:tabular-nums}
 """
+
+
+def _bars(title, counts, color, limit=12):
+    """件数の横棒グラフ（HTML/CSS のみ）。counts は [(ラベル, 件数)]。"""
+    counts = counts[:limit]
+    if not counts:
+        return ""
+    m = max(v for _, v in counts) or 1
+    body = "".join(
+        f'<div class="crow"><span class="l" title="{html.escape(str(k), quote=True)}">{html.escape(str(k))}</span>'
+        f'<span class="b"><i style="width:{v / m * 100:.1f}%;background:{color}"></i></span><span class="n">{v:,}</span></div>'
+        for k, v in counts)
+    return f'<div class="chart"><h3>{html.escape(title)}</h3>{body}</div>'
+
+
+def _charts(rows):
+    from collections import Counter
+    import re
+    def top(r):
+        parts = r["現在のパス"].replace("\\", "/").strip("/").split("/")
+        return parts[0] if len(parts) > 1 else tr("rp.ch_root")
+    dele = [r for r in rows if r["判定"] == "削除候補"]
+    theme = Counter(r["テーマ"] for r in rows if r["テーマ"]).most_common()
+    year = sorted(Counter(r["年"] for r in rows if r["年"]).items())
+    reason = Counter((re.split(r"[（( ]", r["理由"])[0] or "-") for r in dele).most_common()
+    folder = Counter(top(r) for r in dele).most_common()
+    return "".join((_bars(tr("rp.ch_theme"), theme, "#4a7bd0"), _bars(tr("rp.ch_year"), year[-12:], "#5aa469"),
+                    _bars(tr("rp.ch_del_reason"), reason, "#d0584a"), _bars(tr("rp.ch_del_folder"), folder, "#d0584a")))
 
 TABLE_JS = """
 const rows=DATA, cols=COLS; let sortKey=null, asc=true;
@@ -109,6 +144,7 @@ def write_plan_html(rows, path, title, subtitle, roles=None):
     page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
 <style>{CSS}</style></head><body><header><h1>{html.escape(title)}</h1><p>{html.escape(subtitle)}{html.escape(tr("rp.dryrun_note"))}</p></header>
 <main><div class="cards">{card_html}</div>
+<div class="charts">{_charts(rows)}</div>
 <div class="bar"><select id="f-v"><option value="">{html.escape(tr("rp.f_verdict"))}</option></select>
 <select id="f-t"><option value="">{html.escape(tr("rp.f_theme"))}</option></select>
 <select id="f-y"><option value="">{html.escape(tr("rp.f_year"))}</option></select>
