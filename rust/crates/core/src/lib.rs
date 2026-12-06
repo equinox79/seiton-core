@@ -7,6 +7,7 @@
 //! いまは足場だけ：計画の型（[`plan::Plan`]）と、まだ何も組み立てない [`plan::plan_folder`]。
 
 pub mod plan;
+pub mod rules;
 
 pub use plan::{Action, Entry, EntryType, Plan, Summary};
 
