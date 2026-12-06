@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlparse
 
 import dlorg
 from . import api, llm
+from .messages import tr
 
 MAX_BODY = 32 << 20          # 32 MiB（数万件の計画JSONでも十分）
 KEEP_JOBS = 50               # 終わったジョブを覚えておく数
@@ -129,20 +130,20 @@ class App:
             targets = [targets]
         if targets is not None and (not isinstance(targets, list) or not targets
                                     or not all(isinstance(t, (str, dict)) and (isinstance(t, str) or isinstance(t.get("path"), str)) for t in targets)):
-            raise bad("targets は、フォルダのパス（文字列）か {\"path\": ..., \"profile\": ...} のリストで指定してください")
+            raise bad(tr("srv.targets_type"))
         resolved = api.resolve_targets(self.cfg, targets)           # ProviderError（未定義のプロファイル）は呼び出し側で 400
         missing = [t["path"] for t in resolved if not os.path.isdir(t["path"])]
         if missing:
-            raise bad("対象フォルダが見つかりません: " + "、".join(missing))
+            raise bad(tr("srv.no_folder", paths=tr("cli.list_sep").join(missing)))
         model = body.get("model") or self.cfg["models"][0]
         if not isinstance(model, str):
-            raise bad("model は文字列で指定してください")
+            raise bad(tr("srv.model_type"))
         limit = body.get("limit", 0)
         if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
-            raise bad("limit は 0 以上の整数で指定してください")
+            raise bad(tr("srv.limit_type"))
         for k in ("images", "allow_cloud"):
             if not isinstance(body.get(k, False), bool):
-                raise bad(f"{k} は true / false で指定してください")
+                raise bad(tr("srv.bool_type", name=k))
         llm.make_client(self.cfg, model)                            # プロバイダの設定ミスは、ジョブを作る前に 400 で返す
         return {"targets": resolved, "model": model, "limit": limit,
                 "images": bool(body.get("images")), "allow_cloud": bool(body.get("allow_cloud"))}
@@ -151,7 +152,7 @@ class App:
         p, plans, code = job.params, [], 0
         confirm = lambda disclosure: p["allow_cloud"]               # 無人なので、問い合わせずに許可フラグだけで決める
         for t in p["targets"]:
-            job.log(f"=== {t['label']}（{t['path']}／{t['options']['profile']}）===")
+            job.log(tr("srv.target_log", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
             items, extra, meta = api.plan_items(t["path"], p["model"], cfg=self.cfg, out_dir=self.out_dir, images=p["images"],
                                                 limit=p["limit"], progress=job.log, confirm=confirm, options=t["options"])
             plans.append(api.to_plan(items, extra, meta))
@@ -163,50 +164,50 @@ class App:
     def apply(self, body) -> dict:
         execute = body.get("execute", False)
         if not isinstance(execute, bool):
-            raise bad("execute は true / false で指定してください")
+            raise bad(tr("srv.exec_type"))
         if "plan" in body:
             plan = body["plan"]
         elif "job_id" in body:
             job = self.jobs.get(body["job_id"])
             if job is None:
-                raise HttpError(404, 3, f"ジョブが見つかりません: {body['job_id']}")
+                raise HttpError(404, 3, tr("srv.job_missing", id=body["job_id"]))
             if job.status != "done":
-                raise HttpError(409, 3, f"ジョブはまだ完了していません（{job.status}）")
+                raise HttpError(409, 3, tr("srv.job_running", status=job.status))
             idx = body.get("index", 0)
             plans = job.result["plans"]
             if not isinstance(idx, int) or isinstance(idx, bool) or not 0 <= idx < len(plans):
-                raise bad(f"index は 0〜{len(plans) - 1} で指定してください")
+                raise bad(tr("srv.index_range", max=len(plans) - 1))
             plan = plans[idx]
         else:
-            raise bad("plan（計画JSON）か job_id が必要です")
+            raise bad(tr("srv.plan_required"))
         try:
             api.validate_plan(plan)
         except ValueError as ex:
-            raise bad(f"計画JSONの形が不正です: {ex}")
+            raise bad(tr("srv.plan_bad", err=ex))
         if not os.path.isdir(plan["root"]):
-            raise bad(f"対象フォルダが見つかりません: {plan['root']}")
+            raise bad(tr("srv.no_folder", paths=plan["root"]))
         with self.move_lock:
             try:
                 r = api.apply_plan(plan, execute=execute, cfg=self.cfg, log_dir=self.out_dir)
             except (KeyError, TypeError, AttributeError) as ex:       # 必須項目の欠けた entries など
-                raise bad(f"計画JSONの形が不正です（{type(ex).__name__}: {ex}）")
+                raise bad(tr("srv.plan_bad_type", type=type(ex).__name__, err=ex))
         return {"schema_version": api.SCHEMA_VERSION, "command": "apply", **r}
 
     def undo(self, body) -> dict:
         log = body.get("log")
         if not isinstance(log, str) or not log:
-            raise bad("log（apply のログCSV）が必要です")
+            raise bad(tr("srv.log_required"))
         path = os.path.abspath(log if os.path.isabs(log) else os.path.join(self.out_dir, log))
         inside = os.path.normcase(os.path.dirname(path)) == os.path.normcase(self.out_dir)
         if not inside or not LOG_NAME.match(os.path.basename(path)):
-            raise bad("undo できるのは、出力フォルダにある apply_log_*.csv だけです")
+            raise bad(tr("srv.log_only_outdir"))
         if not os.path.isfile(path):
-            raise HttpError(404, 3, f"ログが見つかりません: {path}")
+            raise HttpError(404, 3, tr("srv.log_missing", path=path))
         with self.move_lock:
             try:
                 r = api.undo(path)
             except (OSError, KeyError, ValueError) as ex:
-                raise bad(f"ログを読めません: {ex}")
+                raise bad(tr("srv.log_unreadable", err=ex))
         return {"schema_version": api.SCHEMA_VERSION, "command": "undo", **r}
 
     # --- health ---
@@ -262,13 +263,13 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         host = (self.headers.get("Host") or "").lower()
         if host not in (f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"):
-            raise HttpError(403, 3, "Host ヘッダが不正です（ループバックのアドレスで接続してください）")
+            raise HttpError(403, 3, tr("srv.bad_host"))
         if self.headers.get("Origin") is not None:
-            raise HttpError(403, 3, "ブラウザからの別オリジンのリクエストは受け付けません")
+            raise HttpError(403, 3, tr("srv.cross_origin"))
         got = self.headers.get("Authorization") or ""
         want = "Bearer " + self.app.token
         if not hmac.compare_digest(got.encode("utf-8"), want.encode("utf-8")):
-            raise HttpError(401, 3, "認証が必要です（Authorization: Bearer <トークン>）")
+            raise HttpError(401, 3, tr("srv.auth"))
 
     def _read_raw(self):
         """本文を先に読む（認証エラーなどで読まずに応答すると、未読のデータが残って接続がリセットされる）。
@@ -295,17 +296,17 @@ class Handler(BaseHTTPRequestHandler):
     def _body(self) -> dict:
         raw, err = self._raw, self._raw_err
         if err == "bad":
-            raise bad("Content-Length が不正です")
+            raise bad(tr("srv.bad_length"))
         if err == "big":
-            raise HttpError(413, 3, f"リクエストが大きすぎます（上限 {self.server.max_body} バイト）")
+            raise HttpError(413, 3, tr("srv.too_large", max=self.server.max_body))
         if not raw.strip():
             return {}
         try:
             body = json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
-            raise bad("リクエストの本文が JSON ではありません")
+            raise bad(tr("srv.not_json"))
         if not isinstance(body, dict):
-            raise bad("リクエストの本文は JSON のオブジェクトにしてください")
+            raise bad(tr("srv.not_object"))
         return body
 
     def _dispatch(self, method):
@@ -315,10 +316,10 @@ class Handler(BaseHTTPRequestHandler):
             url = urlparse(self.path)
             matched = [(m, name, mt) for m, pattern, name in ROUTES if (mt := re.fullmatch(pattern, url.path))]
             if not matched:
-                raise HttpError(404, 3, f"見つかりません: {url.path}")
+                raise HttpError(404, 3, tr("srv.not_found", path=url.path))
             hit = next((x for x in matched if x[0] == method), None)
             if hit is None:
-                raise HttpError(405, 3, f"{method} は使えません")
+                raise HttpError(405, 3, tr("srv.method", method=method))
             _, name, mt = hit
             status, obj = getattr(self, "r_" + name)(mt, parse_qs(url.query))
             self._send(status, obj)
@@ -331,7 +332,7 @@ class Handler(BaseHTTPRequestHandler):
         except llm.ConsentRequired as ex:
             self._send(409, {"error": {"code": 5, "message": str(ex)}})
         except Exception as ex:                       # 想定外。詳細（パスなど）は返さず、型だけ
-            self._send(500, {"error": {"code": 1, "message": f"内部エラー: {type(ex).__name__}"}})
+            self._send(500, {"error": {"code": 1, "message": tr("srv.internal", type=type(ex).__name__)}})
 
     # --- ルート ---
     def r_health(self, mt, q):
@@ -350,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
     def r_job(self, mt, q):
         job = self.app.jobs.get(mt.group(1))
         if job is None:
-            raise HttpError(404, 3, f"ジョブが見つかりません: {mt.group(1)}")
+            raise HttpError(404, 3, tr("srv.job_missing", id=mt.group(1)))
         return 200, job.to_dict()
 
     def r_apply(self, mt, q):
@@ -379,10 +380,10 @@ def make_server(cfg, out_dir, *, host="127.0.0.1", port=0, token=None, max_body=
     """待ち受けるサーバーを作る（serve_forever() は呼び出し側）。ループバック以外の host は ProviderError。
     返す server に .app（App）と .token、.url がある。"""
     if not llm.is_loopback(host):
-        raise llm.ProviderError(f"serve は 127.0.0.1 などのループバックだけで待ち受けます（指定: {host}）")
+        raise llm.ProviderError(tr("srv.loopback_only", host=host))
     token = token or secrets.token_urlsafe(32)
     if len(token) < 16:
-        raise llm.ProviderError("トークンは16文字以上にしてください（推測されないように）")
+        raise llm.ProviderError(tr("srv.token_short"))
     app = App(cfg, out_dir, token, verbose)
     handler = type("BoundHandler", (Handler,), {"app": app})
     httpd = ThreadingHTTPServer((host, port), handler)
