@@ -1,4 +1,5 @@
 out/
+rust/target/
 __pycache__/
 *.pyc
 
