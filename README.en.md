@@ -25,7 +25,7 @@ Seiton-core tidies **any folder where files pile up without order**: Downloads, 
 - **This tool moves files. Use it at your own risk.** Before the first `--execute`, back up anything important and read the `apply` dry-run list. `undo` restores files, but not, for example, when another file has since been put in the original place.
 - `plan` and the dry run change nothing. The LLM never decides deletions, and delete candidates are moved to `_to_delete`, not erased.
 - **Not verified against real services:** OpenAI-compatible servers (LM Studio, llama.cpp, ...) and Claude (cloud) have not been exercised against the real services (the tests substitute the network layer). Check the `plan` output first when you use them.
-- **License note:** the code is MIT. The dependencies are permissively licensed: pypdf (BSD) reads PDF text, and pypdfium2 (Apache-2.0 / BSD) with Pillow (HPND) shrink images and render scanned PDFs. [PyMuPDF](https://pymupdf.readthedocs.io/) (AGPL-3.0 or commercial) is **optional**; if you `pip install pymupdf` it is used in preference. **If you distribute a build that bundles PyMuPDF, such as `seiton.exe`, AGPL terms apply to it.**
+- **License note:** the code is MIT. The dependencies are permissively licensed: pypdf (BSD) reads PDF text, and pypdfium2 (Apache-2.0 / BSD) with Pillow (HPND) shrink images and render scanned PDFs. [PyMuPDF](https://pymupdf.readthedocs.io/) (AGPL-3.0 or commercial) is **optional**; if you `pip install pymupdf` it is used in preference. **If you distribute a build that bundles PyMuPDF, AGPL terms apply to it.** The released `seiton.exe` does not bundle it.
 
 ## Supported platforms
 - **Windows**: the main target; used for real, and CI (tests, package, exe) passes here.
@@ -57,7 +57,7 @@ pip install -r requirements.txt   # pypdf (PDF text), pypdfium2 + Pillow (images
 ollama pull qwen3.5:4b     # or any model listed in "models" of config.json
 ```
 
-A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built on your own machine with `.\build_exe.ps1`. **Prebuilt exes are not distributed** (current policy; the default build no longer contains PyMuPDF, so this can be revisited). It behaves exactly like `python organize.py`, so it can be used as, for example, a sidecar of a desktop app. Ollama is not bundled.
+A single-file `dist\seiton.exe` (about 70 MB, no Python needed) is attached to each GitHub Release (pushing a `v*` tag runs `release.yml`, which builds it and attaches `seiton.exe` and `SHA256SUMS.txt`), or you can build it yourself with `.\build_exe.ps1`. The exe is **unsigned**, so antivirus software may flag it; check the hash or build it yourself if in doubt. The distributed exe does not contain PyMuPDF (AGPL). It behaves exactly like `python organize.py`, so it can be used as, for example, a sidecar of a desktop app. Ollama is not bundled.
 
 **Where things live.** When you run from a git clone, output goes to `out\` in the repository and personal files (`*.local.*`) sit in the repository root. With `pip install` or the exe, both live under `%LOCALAPPDATA%\Seiton-core`. Setting the environment variable `SEITON_HOME` overrides both; `--out` overrides the output folder only.
 
