@@ -173,6 +173,16 @@ def test_plan_in_english(en, folder, tmp_path):
     assert set(plan["entries"][0]) >= {"path", "theme", "action", "dest_dir"}
 
 
+def test_folders_made_in_the_other_language_are_not_scanned_again(en, ja, tmp_path, make_file):
+    make_file("Downloads/_整理済み/2024/その他/done.txt")            # 日本語設定で作られた
+    make_file("Downloads/_organized/2024/Other/done.txt")            # 英語設定で作られた
+    make_file("Downloads/_to_delete/old.txt")
+    make_file("Downloads/new.txt", age_days=30)
+    for cfg_ in (en, ja):                                            # どちらの設定で走査しても、他言語の箱は対象外
+        plan = api.plan(os.path.join(str(tmp_path), "Downloads"), "mock", cfg=cfg_, out_dir=str(tmp_path / "out"))
+        assert [e["path"] for e in plan["entries"] if e["type"] == "file"] == ["new.txt"]
+
+
 def test_apply_dry_run_uses_english_organized_dir(en, folder, tmp_path):
     plan = api.plan(folder, "mock", cfg=en, out_dir=str(tmp_path / "out"))
     res = api.apply_plan(plan, cfg=en)
