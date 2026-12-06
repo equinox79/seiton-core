@@ -34,12 +34,15 @@ Seiton-core tidies **any folder where files pile up without order**: Downloads, 
 - The tool itself is plain Python (3.10+). The examples below are written in PowerShell style, but the `pip` and `seiton` commands are the same on every OS. **Quick start on macOS / Linux:**
 ```bash
 git clone https://github.com/equinox79/seiton-core && cd seiton-core
+python3 -m venv .venv && source .venv/bin/activate # a virtual environment (see the note below)
 pip install .                                      # installs the `seiton` command
 ollama pull qwen3.5:4b
 seiton plan --model qwen3.5:4b --json plan.json    # plan for ~/Downloads; changes nothing
 seiton apply plan.json                             # dry run (list only); nothing moves until you add --execute
 SEITON_LANGUAGE=en seiton plan --model mock        # how to set an environment variable in bash
 ```
+> **If you see `error: externally-managed-environment`:** Debian, Ubuntu and similar systems block `pip install` into the system Python (PEP 668). Do not use `--break-system-packages`; install inside a virtual environment as above (`python3 -m venv .venv`, then `source .venv/bin/activate`, then `pip install .`). If it says `ensurepip is not available`, run `sudo apt install python3-full python3-venv`. In later sessions, run `source .venv/bin/activate` first.
+> If you only want the command, [pipx](https://pipx.pypa.io/) is simpler: `sudo apt install pipx && pipx ensurepath`, then `pipx install .` (with MCP: `pipx install ".[mcp]"`). It creates the virtual environment for you.
 
 ## Install
 ```powershell
