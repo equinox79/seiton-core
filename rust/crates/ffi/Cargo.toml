@@ -1,0 +1,15 @@
+[package]
+name = "seiton-ffi"
+description = "Seiton-core の DLL（C ABI）。JSON 文字列を渡して JSON を返す"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "seiton"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+seiton-core = { path = "../core" }
+serde_json.workspace = true

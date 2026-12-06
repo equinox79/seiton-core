@@ -81,6 +81,39 @@ jobs:
           cargo test --locked
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
+      - name: Build the DLL and CLI, call the DLL from PowerShell
+        shell: pwsh
+        run: |
+          cargo build --locked --release
+          $dir = Join-Path $env:RUNNER_TEMP "seiton-smoke"
+          New-Item -ItemType Directory $dir | Out-Null
+          Set-Content (Join-Path $dir "a.txt") "hello"
+          $dll = (Resolve-Path target\release\seiton.dll).Path
+          Add-Type -TypeDefinition @"
+          using System; using System.Runtime.InteropServices;
+          public static class Seiton {
+            [DllImport(@"$dll", CallingConvention = CallingConvention.Cdecl)]
+            static extern IntPtr seiton_call([MarshalAs(UnmanagedType.LPUTF8Str)] string cmd, [MarshalAs(UnmanagedType.LPUTF8Str)] string req);
+            [DllImport(@"$dll", CallingConvention = CallingConvention.Cdecl)]
+            static extern void seiton_free(IntPtr p);
+            public static string Call(string cmd, string req) {
+              IntPtr p = seiton_call(cmd, req);
+              try { return Marshal.PtrToStringUTF8(p); } finally { seiton_free(p); }
+            }
+          }
+          "@
+          $req = @{ target = $dir; model = "mock"; language = "en" } | ConvertTo-Json -Compress
+          $plan = [Seiton]::Call("plan", $req) | ConvertFrom-Json
+          if ($plan.schema_version -ne 1) { throw "DLL plan failed" }
+          $cli = & target\release\seiton-rs.exe plan --request $req | ConvertFrom-Json
+          if ($cli.schema_version -ne 1) { throw "CLI plan failed" }
+          Write-Host "DLL and CLI OK ($((Get-Item $dll).Length) bytes)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seiton-rust-windows-x64
+          path: |
+            rust/target/release/seiton.dll
+            rust/target/release/seiton-rs.exe
 
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。

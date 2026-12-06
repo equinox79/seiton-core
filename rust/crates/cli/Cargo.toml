@@ -1,0 +1,15 @@
+[package]
+name = "seiton-cli"
+description = "Seiton-core の Rust 版 CLI（plan / apply / undo。JSON で入出力）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "seiton-rs"
+path = "src/main.rs"
+
+[dependencies]
+seiton-core = { path = "../core" }
+serde_json.workspace = true
