@@ -88,6 +88,10 @@ Add your own server in `config.local.json`:
 {"providers": {"llamacpp": {"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["my-model"]}}}
 ```
 
+### Plugging in your own backend (from Python)
+Anything that satisfies the `dlorg.llm.Judge` Protocol can be used as the judge: `health()`, `classify(name, mtime_date, cat, text, image_b64=None)`, `capabilities()`, plus `name` / `label` / `spec` / `is_cloud`. `classify` must not raise on broken JSON; it falls back to the "other" theme and returns `_json_ok=False`.
+`capabilities()` returns `Capabilities(structured_output, images, timeout_sec, repair_parse)`. `structured_output` says how far the server can enforce the JSON shape (`json_schema` / `tool` / `json_object` / `none`). An OpenAI-compatible server that rejects `json_schema` is downgraded to `json_object`, then to `none`. Even with `none`, the repair parser (`parse_judgement`) picks the first `{…}` out of output that has extra text around it.
+
 ### Safeguards when files leave your machine
 A pile of loose files (Downloads and the like) holds personal data and credentials, so **any provider whose host is not loopback is treated as cloud**, with these limits:
 

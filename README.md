@@ -138,6 +138,10 @@ python organize.py plan --model claude --allow-cloud --json -   # 自動実行�
 ```
 削除の判断にはLLMを使わないので、クラウドを使っても削除候補はルールだけで決まります。
 
+### バックエンドを差し替える（Python から使う場合）
+判定器は `dlorg.llm.Judge`（Protocol）を満たせば何でも差し込めます。`health()`、`classify(name, mtime_date, cat, text, image_b64=None)`、`capabilities()` と、`name` / `label` / `spec` / `is_cloud` が要ります。`classify` は JSON が崩れても例外にせず、`theme` を「その他」に倒して `_json_ok=False` で返します。
+`capabilities()` は `Capabilities(structured_output, images, timeout_sec, repair_parse)` を返します。`structured_output` は、JSON の形をサーバー側でどこまで強制できるかです（`json_schema` / `tool` / `json_object` / `none`）。openai互換サーバーが `json_schema` を断ると `json_object`、それも断ると `none` に下がります。`none` でも、前後に文章が付いた出力から `{…}` を拾い直す修復パース（`parse_judgement`）で受けます。
+
 ## 自分用の設定（公開しない部分）
 同梱の `dlorg/data/` の `config.json`・`prompts/`・`eval/gold.jsonl` は一般的な既定とダミーです。自分の書類名・固有名詞・テーマを入れるときは、`.local` 付きのファイルに置きます。`*.local.*` は `.gitignore` で除外され、配布物にも入らず、**あれば既定より優先して読み込まれます**。置く場所は上の「置き場所」の表のとおりです（clone 時はリポジトリ直下）。
 
