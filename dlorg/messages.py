@@ -284,6 +284,27 @@ JA = {
     "srv.job_cancelled": "ジョブは中断されました。そこまでの計画は result.plans にあります（未判定の分は review）。実行するときは plan を直接渡してください",
     "cli.interrupt_wait": "中断します（いまの1件が終わるまで待ちます。もう一度 Ctrl+C で即時に終了）",
     "cli.plan_cancelled": "中断しました。未判定の分は「要確認」にしてあり、apply は動かしません。同じ条件で作り直すと続きから進みます",
+    "prompt.name": "ファイル名: {v}",
+    "prompt.modified": "更新日: {v}",
+    "prompt.type": "種類: {v}",
+    "prompt.body": "本文（冒頭）:\n{v}",
+    "prompt.no_text_image": "本文: （テキストなし。添付画像を見て判断）",
+    "prompt.no_text": "本文: （取得できず。ファイル名から判断）",
+    "prompt.sch_date": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字",
+    "prompt.sch_title": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）",
+    "prompt.tool_desc": "ファイルの分類結果を返す",
+    "gr.date_ph": "日付 YYYY-MM-DD（無ければ空）",
+    "gr.sensitive": "機密",
+    "gr.correct": "正しい",
+    "gr.count": "{n} / {total} 件が「正しい」",
+    "gr.title": "正解データの候補を確認",
+    "gr.h1": "正解データの候補を確認（{n}件）",
+    "gr.intro": "モデルの提案は<b>たたき台</b>です。ファイルを見て、テーマ・日付・名前を直し、正しいものに「正しい」を付けてください。\nこのページはあなたのブラウザの中だけで動きます（何も送りません）。",
+    "gr.download": "確認結果をダウンロード",
+    "gr.adopt_hint": "→ ダウンロードしたファイルを <code>seiton gold-suggest --adopt --from &lt;ファイル&gt;</code> で取り込む",
+    "gr.th_preview": "プレビュー",
+    "gr.th_fields": "テーマ／日付／名前",
+    "gr.th_review": "確認",
 }
 
 EN = {
@@ -555,6 +576,27 @@ EN = {
     "srv.job_cancelled": "The job was cancelled. The plan so far is in result.plans (unjudged files are review). Pass the plan itself to apply it",
     "cli.interrupt_wait": "Stopping after the current file (press Ctrl+C again to quit immediately)",
     "cli.plan_cancelled": "Cancelled. Unjudged files are marked \"review\" and apply will not move them. Plan again with the same settings to continue",
+    "prompt.name": "File name: {v}",
+    "prompt.modified": "Modified: {v}",
+    "prompt.type": "Type: {v}",
+    "prompt.body": "Content (beginning):\n{v}",
+    "prompt.no_text_image": "Content: (no text; judge from the attached image)",
+    "prompt.no_text": "Content: (could not be read; judge from the file name)",
+    "prompt.sch_date": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none",
+    "prompt.sch_title": "Short name without the date or extension (40 characters or fewer, words separated by _)",
+    "prompt.tool_desc": "Return the classification of the file",
+    "gr.date_ph": "Date YYYY-MM-DD (empty if none)",
+    "gr.sensitive": "Sensitive",
+    "gr.correct": "Correct",
+    "gr.count": "{n} / {total} marked correct",
+    "gr.title": "Review gold-data candidates",
+    "gr.h1": "Review gold-data candidates ({n})",
+    "gr.intro": "The model's suggestions are only a <b>first draft</b>. Look at each file, fix the theme, date and name, and tick \"Correct\" on the ones that are right.\nThis page runs only inside your browser (nothing is sent anywhere).",
+    "gr.download": "Download the reviewed file",
+    "gr.adopt_hint": "→ Adopt the downloaded file with <code>seiton gold-suggest --adopt --from &lt;file&gt;</code>",
+    "gr.th_preview": "Preview",
+    "gr.th_fields": "Theme / date / name",
+    "gr.th_review": "Review",
     # --help の説明。波かっこを含むので format しない。日本語は organize.py の docstring が正本（ここには置かない）
     "cli.description": """Tidy a messy pile of files (Downloads by default, but any folder works). plan / compare change nothing; apply moves files only with --execute.
 The engine is dlorg/api.py; this is the small bundled CLI.
@@ -602,11 +644,16 @@ def language() -> str:
     return _lang
 
 
-def tr(key: str, **kw) -> str:
-    """メッセージを引く。値を渡したときだけ format する（波かっこを含む説明文のため）。"""
-    s = (CATALOGS.get(_lang) or EN).get(key)
+def tr_in(lang: str | None, key: str, /, **kw) -> str:
+    """lang のメッセージを引く（グローバルの言語に依らない。LLM に渡す文など、データの言語で決まるものに使う）。"""
+    s = (CATALOGS.get(lang or "ja") or EN).get(key)
     if s is None:
         s = EN.get(key)
     if s is None:
         s = JA[key]
     return s.format(**kw) if kw else s
+
+
+def tr(key: str, /, **kw) -> str:
+    """メッセージを引く。値を渡したときだけ format する（波かっこを含む説明文のため）。"""
+    return tr_in(_lang, key, **kw)

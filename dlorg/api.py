@@ -133,6 +133,8 @@ def prompt_version(cfg: dict, public: bool = False) -> str:
         with open(p, "rb") as f:
             h.update(f.read())
     h.update(json.dumps([cfg["themes"], cfg["llm"], cfg.get("kinds")], ensure_ascii=False).encode())
+    if lang and lang != "ja":              # 問い合わせ文の枠組みもキャッシュの版に含める（ja は従来のまま＝既存のキャッシュを使い続ける）
+        h.update(json.dumps({k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("prompt.")}).encode())
     return h.hexdigest()[:8]
 
 

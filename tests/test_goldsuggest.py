@@ -166,6 +166,24 @@ def test_review_page_has_rows_themes_and_stays_offline(cfg, home, dl, tmp_path):
     assert all(t in page for t in cfg["themes"])
 
 
+def test_review_page_japanese_and_english_labels(cfg, home, dl, tmp_path):
+    import re
+    from dlorg import messages
+    _write_cands(home, [{"path": "IMG_0000.jpg", "theme": "Other", "date": "", "title": "t", "sensitive": False,
+                         "kind": "image", "proposed_by": "m", "confirmed": False}])
+    out = tmp_path / "r.html"
+    goldsuggest.write_review(cfg, dl, str(out))                                 # 既定は日本語（従来と同じ文面）
+    ja = out.read_text(encoding="utf-8")
+    for s in ("正解データの候補を確認（1件）", "<b>たたき台</b>", "確認結果をダウンロード", "日付 YYYY-MM-DD（無ければ空）", "件が「正しい」", "プレビュー"):
+        assert s in ja, s
+    messages.set_language("en")
+    goldsuggest.write_review(dict(cfg, themes=["Other"]), dl, str(out))
+    en = out.read_text(encoding="utf-8")
+    shown = re.sub(r"const ROWS = .*?, L = ", "const L = ", en, flags=re.S)       # 行のデータ（ファイル名・提案）は除く
+    assert 'lang="en"' in en and "Review gold-data candidates (1)" in en and "marked correct" in en
+    assert not re.search(r"[ぁ-んァ-ヶ一-龥]", re.sub(r"<style>.*?</style>", "", shown, flags=re.S)), shown
+
+
 def test_adopt_from_a_downloaded_review_file(cfg, home, tmp_path):
     base = {"theme": "写真・画像", "date": "", "title": "直した名前", "sensitive": False, "kind": "image", "proposed_by": "m"}
     f = tmp_path / "gold.candidates.reviewed.jsonl"

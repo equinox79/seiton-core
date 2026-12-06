@@ -187,6 +187,46 @@ def test_japanese_plan_reasons_are_unchanged(tmp_path, monkeypatch, capsys, make
     assert any("完全重複（残す側:" in r for en in plan["entries"] for r in en["reasons"])
 
 
+def test_prompt_framing_japanese_is_byte_for_byte_the_old_text():
+    from dlorg import llm
+    assert llm.user_message("a.pdf", "2024-01-05", "pdf", "本文です", False, "ja") == \
+        "ファイル名: a.pdf\n更新日: 2024-01-05\n種類: pdf\n本文（冒頭）:\n本文です"
+    assert llm.user_message("a.png", "2024-01-05", "image", "", True).endswith("本文: （テキストなし。添付画像を見て判断）")
+    assert llm.user_message("a.pdf", "2024-01-05", "pdf", "", False).endswith("本文: （取得できず。ファイル名から判断）")
+    s = llm.schema(["x"])
+    assert s["properties"]["doc_date"]["description"] == "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+    assert s["properties"]["title"]["description"] == "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+
+
+def test_prompt_framing_in_english_has_no_japanese():
+    from dlorg import llm
+    msgs = [llm.user_message("invoice.pdf", "2024-01-05", "pdf", "Total due", False, "en"),
+            llm.user_message("a.png", "2024-01-05", "image", "", True, "en"),
+            llm.user_message("a.pdf", "2024-01-05", "pdf", "", False, "en")]
+    assert msgs[0].startswith("File name: invoice.pdf\nModified: 2024-01-05\nType: pdf\nContent (beginning):\nTotal due")
+    schema = llm.schema(["Other"], kinds=["Document"], lang="en")
+    texts = msgs + [p.get("description", "") for p in schema["properties"].values()] + [messages.tr_in("en", "prompt.tool_desc")]
+    assert not any(JP.search(t) for t in texts), texts
+
+
+def test_client_uses_the_language_of_its_config_not_the_global_one(cfg):
+    from dlorg import llm
+    en_cfg = dict(cfg, language="en", themes=["Other"], kinds=["Document"])
+    messages.set_language("ja")                              # グローバルが ja でも、cfg が en なら英語の枠組み
+    c = llm.make_client(en_cfg, "qwen3.5:4b")
+    assert c.lang == "en" and "Date written" in c.schema["properties"]["doc_date"]["description"]
+
+
+def test_prompt_version_changes_with_english_framing_but_not_with_japanese(cfg, monkeypatch):
+    from dlorg import api
+    ja_before = api.prompt_version(cfg)
+    en_cfg = dict(cfg, language="en")
+    en_before = api.prompt_version(en_cfg)
+    monkeypatch.setitem(messages.EN, "prompt.name", "Name: {v}")          # 英語の枠組みが変われば、キャッシュの版も変わる
+    assert api.prompt_version(en_cfg) != en_before
+    assert api.prompt_version(cfg) == ja_before                            # ja は従来のまま（既存のキャッシュを使い続ける）
+
+
 def test_english_disclosure_and_skip_reasons(cfg):
     messages.set_language("en")
     d = {"provider": "claude", "type": "anthropic", "host": "api.anthropic.com", "model": "m", "text_chars": 900,

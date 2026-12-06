@@ -12,7 +12,7 @@ from __future__ import annotations
 import json, os, unicodedata
 
 from . import api, llm, paths, rules
-from .messages import tr
+from .messages import language, tr
 
 KINDS = ("image", "scan", "archive")
 KEEP = ("path", "theme", "theme_alt", "date", "date_alt", "title", "sensitive")      # 正解データに残す項目
@@ -122,7 +122,7 @@ def suggest(cfg, root, model, *, kinds=KINDS, per_kind=10, out_dir=None, progres
 
 
 REVIEW_JS = r"""
-const ROWS = __ROWS__, THEMES = __THEMES__;
+const ROWS = __ROWS__, THEMES = __THEMES__, L = __LABELS__;
 const tb = document.getElementById("tb");
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
 ROWS.forEach((r, i) => {
@@ -133,10 +133,10 @@ ROWS.forEach((r, i) => {
     <td class="pv">${prev}<div class="k">${esc(r.kind)}</div></td>
     <td class="f"><a href="${esc(r.url)}" target="_blank">${esc(r.path)}</a></td>
     <td><select class="th">${themes.map(t => `<option${t === r.theme ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
-        <br><input class="dt" placeholder="日付 YYYY-MM-DD（無ければ空）" value="${esc(r.date || "")}" size="14">
+        <br><input class="dt" placeholder="${esc(L.date_ph)}" value="${esc(r.date || "")}" size="14">
         <br><input class="ti" value="${esc(r.title || "")}" size="36">
-        <br><label><input type="checkbox" class="se"${r.sensitive ? " checked" : ""}> 機密</label></td>
-    <td class="ok"><label><input type="checkbox" class="cf"${r.confirmed ? " checked" : ""}> 正しい</label></td>`;
+        <br><label><input type="checkbox" class="se"${r.sensitive ? " checked" : ""}> ${esc(L.sensitive)}</label></td>
+    <td class="ok"><label><input type="checkbox" class="cf"${r.confirmed ? " checked" : ""}> ${esc(L.correct)}</label></td>`;
   tb.appendChild(tr);
 });
 function collect() {
@@ -147,7 +147,7 @@ function collect() {
             kind: r.kind, proposed_by: r.proposed_by, confirmed: tr.querySelector(".cf").checked};
   });
 }
-function count() { document.getElementById("cnt").textContent = tb.querySelectorAll(".cf:checked").length + " / " + ROWS.length + " 件が「正しい」"; }
+function count() { document.getElementById("cnt").textContent = L.count.replace("%N%", tb.querySelectorAll(".cf:checked").length).replace("%T%", ROWS.length); }
 tb.addEventListener("change", count); count();
 document.getElementById("dl").onclick = () => {
   const text = collect().map(o => JSON.stringify(o)).join("\n") + "\n";
@@ -174,14 +174,16 @@ def write_review(cfg, root, path) -> int:
         p = os.path.join(root, c["path"])
         rows.append({**c, "url": pathlib.Path(p).as_uri(), "preview": c.get("kind") == "image" and os.path.exists(p)})
     data = lambda o: json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
-    js = REVIEW_JS.replace("__ROWS__", data(rows)).replace("__THEMES__", data(cfg["themes"]))
-    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>正解データの候補を確認</title>
-<style>{REVIEW_CSS}</style></head><body><header><h1>正解データの候補を確認（{len(rows)}件）</h1>
-<p>モデルの提案は<b>たたき台</b>です。ファイルを見て、テーマ・日付・名前を直し、正しいものに「正しい」を付けてください。
-このページはあなたのブラウザの中だけで動きます（何も送りません）。</p>
-<button id="dl">確認結果をダウンロード</button> <span id="cnt"></span>
-<span class="k">→ ダウンロードしたファイルを <code>seiton gold-suggest --adopt --from &lt;ファイル&gt;</code> で取り込む</span></header>
-<main><table><thead><tr><th></th><th>プレビュー</th><th>ファイル</th><th>テーマ／日付／名前</th><th>確認</th></tr></thead><tbody id="tb"></tbody></table></main>
+    labels = {"date_ph": tr("gr.date_ph"), "sensitive": tr("gr.sensitive"), "correct": tr("gr.correct"),
+              "count": tr("gr.count", n="%N%", total="%T%")}
+    js = REVIEW_JS.replace("__ROWS__", data(rows)).replace("__THEMES__", data(cfg["themes"])).replace("__LABELS__", data(labels))
+    t = lambda k, **kw: tr(k, **kw)                               # gr.intro / gr.adopt_hint は、こちらで書いた HTML の断片
+    page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{t("gr.title")}</title>
+<style>{REVIEW_CSS}</style></head><body><header><h1>{t("gr.h1", n=len(rows))}</h1>
+<p>{t("gr.intro")}</p>
+<button id="dl">{t("gr.download")}</button> <span id="cnt"></span>
+<span class="k">{t("gr.adopt_hint")}</span></header>
+<main><table><thead><tr><th></th><th>{t("gr.th_preview")}</th><th>{t("rp.th_file")}</th><th>{t("gr.th_fields")}</th><th>{t("gr.th_review")}</th></tr></thead><tbody id="tb"></tbody></table></main>
 <script>{js}</script></body></html>"""
     with open(path, "w", encoding="utf-8") as f:
         f.write(page)
