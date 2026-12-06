@@ -41,7 +41,7 @@ SEITON_LANGUAGE=en seiton plan --model mock        # 環境変数の指定は ba
 - **ファイルを動かすツールです。自己責任で使ってください。** 初めて `--execute` する前に、大事なフォルダはバックアップを取り、`apply` の dry-run の一覧を必ず確認してください。`undo` で戻せますが、元の場所に別のファイルが置かれた場合などは戻せません。
 - `plan` と dry-run のあいだは何も動かしません。削除の判断に LLM は使わず、削除候補も完全削除ではなく `_to_delete` への移動です。
 - **未検証のもの：** LM Studio / llama.cpp などの OpenAI互換サーバーと Claude（クラウド）は、実サービスでの動作確認をしていません（テストは通信を差し替えたものです）。使う場合は、まず `plan` の結果を確認してください。
-- **ライセンスの注意：** 本ツールのコードは MIT です。依存は、PDF の本文に pypdf（BSD）、画像の縮小・スキャン PDF の画像化に pypdfium2（Apache-2.0 / BSD）と Pillow（HPND）で、いずれも許容的ライセンスです。[PyMuPDF](https://pymupdf.readthedocs.io/)（AGPL-3.0 または商用）は **任意** で、`pip install pymupdf` で入れると優先して使われます。**PyMuPDF を同梱した `seiton.exe` などを配布する場合は、AGPL の条件が及びます。**
+- **ライセンスの注意：** 本ツールのコードは MIT です。依存は、PDF の本文に pypdf（BSD）、画像の縮小・スキャン PDF の画像化に pypdfium2（Apache-2.0 / BSD）と Pillow（HPND）で、いずれも許容的ライセンスです。[PyMuPDF](https://pymupdf.readthedocs.io/)（AGPL-3.0 または商用）は **任意** で、`pip install pymupdf` で入れると優先して使われます。**PyMuPDF を同梱したものを配布する場合は、AGPL の条件が及びます。** Releases の `seiton.exe` は同梱していません。
 
 ## 準備（初回だけ）
 ```powershell
@@ -81,7 +81,7 @@ seiton --version
 .\build_exe.ps1 -NoTest    # ビルドだけ
 ```
 - ビルド専用の仮想環境（pyinstaller と、pypdf・pypdfium2・Pillow だけ）を `%TEMP%\seiton-build` に作って使います。普段使いの Python に torch などが入っていても、exe は大きくなりません。
-- **作り置きの exe は配布しません**（現時点の方針）。使う人が自分の PC で上のスクリプトを実行して作ります。既定のビルドは PyMuPDF（AGPL-3.0）を含まないので、配布するかどうかは今後あらためて決められます。
+- **exe は GitHub Releases で配布します**（タグ `v*` を打つと `release.yml` がビルドして `seiton.exe` と `SHA256SUMS.txt` を添付します）。署名はしていないので、ウイルス対策ソフトに誤検知されることがあります。ハッシュの確認か、上のスクリプトでの自分でのビルドもできます。配布する exe は PyMuPDF（AGPL-3.0）を含みません。
 - exe の使い方は `python organize.py` と同じです（`seiton.exe plan --json -` など。終了コードも同じ）。Python は不要です。
 - Ollama や外部のLLMサーバーは同梱しません。別に起動しておいてください。
 - 個人用の設定は `%LOCALAPPDATA%\Seiton-core`（または `SEITON_HOME`）に置きます。

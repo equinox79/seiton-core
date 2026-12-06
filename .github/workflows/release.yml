@@ -1,0 +1,50 @@
+name: Release
+
+# タグ（v1.2.3 など）を push すると、seiton.exe をビルド・動作確認して GitHub Releases に添付する。
+# 手動実行（workflow_dispatch）は、ビルドと確認だけ行い、Release は作らない（成果物は Artifacts に残る）。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build and smoke-test seiton.exe
+        run: .\build_exe.ps1
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash dist\seiton.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  seiton.exe" | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: seiton-windows-exe
+          path: |
+            dist/seiton.exe
+            dist/SHA256SUMS.txt
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @'
+          Windows 用の単体 exe（Python 不要）。ローカルの Ollama などの LLM は別に必要です。
+          `SHA256SUMS.txt` で `seiton.exe` のハッシュを確認できます。
+
+          **署名なしの exe です。** ウイルス対策ソフトに誤検知されることがあります。
+          気になる場合は、ハッシュを確認するか、`build_exe.ps1` で自分でビルドしてください。
+          この exe は PyMuPDF（AGPL）を含みません（pypdf・pypdfium2・Pillow のみ）。
+          '@
+          gh release create "${{ github.ref_name }}" dist/seiton.exe dist/SHA256SUMS.txt `
+            --title "${{ github.ref_name }}" --generate-notes --notes $notes --verify-tag

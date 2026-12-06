@@ -70,7 +70,7 @@ jobs:
 
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。
-    # 成果物はアップロードしない：作り置きの exe は配らない方針（使う人が自分でビルドする）
+    # CI ではビルドと動作確認だけ（成果物は上げない）。配布用の exe は release.yml（タグ v* の push）が Releases に添付する。
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
