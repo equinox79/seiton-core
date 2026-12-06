@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 import ipaddress, json, os, re, time, urllib.parse, urllib.request, urllib.error
+from dataclasses import dataclass, asdict
+from typing import Protocol, runtime_checkable
 
 from . import paths
 from .messages import tr, tr_in
@@ -110,6 +112,57 @@ def _get_json(url, headers, timeout):
         return json.loads(r.read())
 
 
+# ---------- 判定の契約（組み込み先が差し替える口） ----------
+@dataclass(frozen=True)
+class Capabilities:
+    """プロバイダの能力。エンジンはこれを見て振る舞いを変える（どれも「できない」を吸収する側に倒す）。
+    structured_output: JSON の形をサーバー側で強制できる度合い。
+        "json_schema"（スキーマ強制）/ "tool"（tool use で強制）/ "json_object"（JSONだとは保証する）/ "none"（強制なし＝修復パースに頼る）
+    images: 画像を送る設定になっているか（クラウドは別スイッチ）。
+    timeout_sec: 1件あたりの待ち時間。
+    repair_parse: 崩れた出力から JSON を拾い直す（常に有効。`parse_judgement`）。"""
+    structured_output: str = "none"
+    images: bool = False
+    timeout_sec: float = 180
+    repair_parse: bool = True
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+@runtime_checkable
+class Judge(Protocol):
+    """判定器の最小の契約。Ollama / openai互換 / Anthropic / Mock はこれを満たす。
+    `classify` は {theme, doc_date, title, kind, is_sensitive, confidence, _sec, _json_ok} を返す
+    （JSON が崩れても例外にせず、theme を「その他」に倒して `_json_ok=False` で返す）。"""
+    name: str
+    label: str
+    spec: str
+    is_cloud: bool
+
+    def health(self, timeout=3) -> tuple[bool, str]: ...
+
+    def classify(self, name, mtime_date, cat, text, image_b64=None) -> dict: ...
+
+    def capabilities(self) -> Capabilities: ...
+
+
+def parse_judgement(raw) -> tuple[dict, bool]:
+    """モデルの出力 → (判定の dict, 正しく読めたか)。dict はそのまま、文字列は JSON として読み、
+    前後に余計な文章があれば最初の {…} を拾い直す（小さいモデルは JSON が崩れやすい）。読めなければ ({}, False)。"""
+    if isinstance(raw, dict):
+        return dict(raw), True
+    try:
+        out = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        m = re.search(r"\{.*\}", raw or "", re.S) if isinstance(raw, str) else None
+        try:
+            out = json.loads(m.group(0)) if m else None
+        except json.JSONDecodeError:
+            out = None
+    return (out, True) if isinstance(out, dict) else ({}, False)
+
+
 # ---------- クライアント ----------
 class Client:
     """共通部分。サブクラスは _call(user_text, image_b64) で「JSON文字列または dict」を返す。"""
@@ -161,20 +214,13 @@ class Client:
         raw = self._call(user_message(name, mtime_date, cat, text, bool(image_b64), self.lang), image_b64)
         return self._finish(raw, time.time() - t0)
 
+    structured = "none"        # サブクラスが、JSON をどう強制するかを宣言する
+
+    def capabilities(self) -> Capabilities:
+        return Capabilities(structured_output=self.structured, images=self.allow_images, timeout_sec=self.timeout)
+
     def _finish(self, raw, sec):
-        if isinstance(raw, dict):
-            out, ok = dict(raw), True
-        else:
-            try:
-                out, ok = json.loads(raw), True
-            except json.JSONDecodeError:
-                m2 = re.search(r"\{.*\}", raw or "", re.S)
-                try:
-                    out, ok = (json.loads(m2.group(0)), True) if m2 else ({}, False)
-                except json.JSONDecodeError:
-                    out, ok = {}, False
-        if not isinstance(out, dict):
-            out, ok = {}, False
+        out, ok = parse_judgement(raw)
         if out.get("theme") not in self.themes:
             out["theme"] = rules_roles(self.cfg)["other"]
         out["_sec"], out["_json_ok"] = round(sec, 2), ok
@@ -183,6 +229,7 @@ class Client:
 
 class Ollama(Client):
     type = "ollama"
+    structured = "json_schema"
 
     def __init__(self, name, pcfg, model, cfg, cloud, url):
         self.url = url.rstrip("/")
@@ -233,6 +280,10 @@ class OpenAICompat(Client):
         self.schema = schema(self.themes, strict=True, kinds=self.cfg.get("kinds"), lang=self.lang)
         self._rf = ["json_schema", "json_object", None]    # まだ試していない／使える形式（先頭から）
 
+    @property
+    def structured(self):                  # 問い合わせて落とされた分だけ弱くなる（使える形式は実行時に決まる）
+        return self._rf[0] or "none"
+
     def health(self, timeout=3):
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         try:
@@ -282,6 +333,7 @@ class OpenAICompat(Client):
 class Anthropic(Client):
     """Claude の Messages API。tool_choice で classify_file を必ず呼ばせ、その入力をJSONとして受け取る。"""
     type = "anthropic"
+    structured = "tool"
     VERSION = "2023-06-01"
 
     def __init__(self, name, pcfg, model, cfg, cloud, url):
@@ -320,6 +372,9 @@ class Mock:
 
     def health(self, timeout=3):
         return True, ""
+
+    def capabilities(self) -> Capabilities:
+        return Capabilities(structured_output="none", images=False, timeout_sec=0)
 
     def classify(self, name, mtime_date, cat, text, image_b64=None):
         from .rules import Item, keyword_theme
