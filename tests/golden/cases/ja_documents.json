@@ -1,0 +1,125 @@
+{
+ "name": "ja_documents",
+ "language": "ja",
+ "root_name": "Documents",
+ "description": "documents プロファイル：アプリ・ゲームのデータ置き場（exclude_folders）は走査しない",
+ "files": [
+  {
+   "path": "My Games/save.txt",
+   "text": "セーブ",
+   "mtime": 1701000000
+  },
+  {
+   "path": "Adobe/x.txt",
+   "text": "x",
+   "mtime": 1701000000
+  },
+  {
+   "path": "Visual Studio 2022/p.txt",
+   "text": "p",
+   "mtime": 1701000000
+  },
+  {
+   "path": "Universe Sandbox/s.txt",
+   "text": "s",
+   "mtime": 1701000000
+  },
+  {
+   "path": "履歴書.txt",
+   "text": "履歴書",
+   "mtime": 1701000000
+  },
+  {
+   "path": "仕事/見積書 2024-02-01.txt",
+   "text": "見積",
+   "mtime": 1701000000
+  },
+  {
+   "path": "memo.docx",
+   "base64": "AAFiaW5hcnk6bWVtby5kb2N4",
+   "mtime": 1701000000
+  }
+ ],
+ "dirs": [],
+ "model": "mock",
+ "expected": {
+  "schema_version": 1,
+  "model": "mock",
+  "provider": "mock",
+  "cloud": false,
+  "profile": "documents",
+  "language": "ja",
+  "roles": {
+   "photo": "写真・画像",
+   "it": "PC・IT・ソフト",
+   "sensitive": "機密・認証情報",
+   "other": "その他",
+   "photo_kind": "写真"
+  },
+  "images": false,
+  "limit": 0,
+  "llm_targets": 2,
+  "llm_errors": 0,
+  "llm_skipped": 0,
+  "cancelled": false,
+  "llm_unfinished": 0,
+  "summary": {
+   "total": 3,
+   "keep": 3,
+   "delete_candidate": 0,
+   "review": 0,
+   "renamed": 0,
+   "sensitive": 0
+  },
+  "entries": [
+   {
+    "path": "memo.docx",
+    "type": "file",
+    "category": "office",
+    "size": 18,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "仕事/見積書 2024-02-01.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "お金・保険・公的書類",
+    "year": "2024",
+    "dest_dir": "2024/お金・保険・公的書類/仕事",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "履歴書.txt",
+    "type": "file",
+    "category": "text",
+    "size": 9,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   }
+  ]
+ }
+}

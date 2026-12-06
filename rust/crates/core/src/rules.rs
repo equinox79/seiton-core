@@ -408,6 +408,40 @@ fn copy_suffix_at(cs: &[char]) -> Option<usize> {
     None
 }
 
+/// 名前に ` (n)`（ブラウザ連番）があるか。
+pub(crate) fn has_copy_suffix(name: &str) -> bool {
+    let cs: Vec<char> = name.chars().collect();
+    copy_suffix_at(&cs).is_some()
+}
+
+/// ` (n)` を取り除いた名前（無ければそのまま）。`COPYSUF.sub("", name)`。
+pub(crate) fn strip_copy_suffix(name: &str) -> String {
+    let cs: Vec<char> = name.chars().collect();
+    match copy_suffix_at(&cs) {
+        Some(p) => {
+            let close = cs[p..].iter().position(|&c| c == ')').map_or(0, |k| p + k);
+            cs[..p].iter().chain(cs[close + 1..].iter()).collect()
+        }
+        None => name.to_string(),
+    }
+}
+
+/// インストーラの「ソフトの名前」の部分：連番を外し、最初の `[-_ .]?v?\d`（区切り・v・数字）より前を小文字にする。
+pub(crate) fn app_key(name: &str) -> String {
+    let n = strip_copy_suffix(name);
+    let cs: Vec<char> = n.chars().collect();
+    let sep = |c: char| matches!(c, '-' | '_' | ' ' | '.');
+    let end = (0..cs.len())
+        .find(|&i| {
+            let d = |k: usize| at(&cs, k).is_some_and(is_digit);
+            (sep(cs[i]) && ((at(&cs, i + 1) == Some('v') && d(i + 2)) || d(i + 1)))
+                || (cs[i] == 'v' && d(i + 1))
+                || d(i)
+        })
+        .unwrap_or(cs.len());
+    cs[..end].iter().collect::<String>().to_lowercase()
+}
+
 /// ルールだけで決まる改名：Notion 接頭辞の除去 → ブラウザ連番の除去 → 先頭日付の統一。
 /// 変わらなければ None。`existing_lower` は同じフォルダにある名前（小文字）。連番を外すと既存と重なるときは外さない。
 pub fn normalize_name(name: &str, existing_lower: &HashSet<String>) -> Option<(String, Vec<Why>)> {

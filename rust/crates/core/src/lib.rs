@@ -4,11 +4,16 @@
 //! 境界は計画 JSON（`schema/plan.schema.json`）。Python 版（`dlorg`）が出す計画と同じものを出すことが、
 //! 移植の合格条件（`tests/golden/`）。
 //!
-//! いまは足場だけ：計画の型（[`plan::Plan`]）と、まだ何も組み立てない [`plan::plan_folder`]。
+//! いまの範囲：走査 → ルール → 問い合わせ（Mock）→ 確定 → 計画（[`plan::plan_folder`]）。LLM は [`engine::Classifier`]
+//! として差し込む。まだ無い物は [`plan::plan_folder_with`] の説明を参照（本物の LLM・PDF/Office/zip の本文・進捗と中断など）。
 
 pub mod config;
+pub mod engine;
+pub mod extract;
+pub mod messages;
 pub mod plan;
 pub mod rules;
+pub mod scan;
 
 pub use config::{Config, Roles};
 pub use plan::{Action, Entry, EntryType, Plan, Summary};

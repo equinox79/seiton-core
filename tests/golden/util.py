@@ -41,7 +41,7 @@ def run_case(case: dict) -> dict:
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as work:
             os.environ["SEITON_HOME"] = home
             os.environ["SEITON_LANGUAGE"] = case["language"]
-            root = os.path.join(work, "target")
+            root = os.path.join(work, case.get("root_name", "target"))
             os.makedirs(root)
             materialize(case, root)
             cfg = api.load_config(public_config_path())

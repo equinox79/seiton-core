@@ -155,6 +155,33 @@ impl Config {
         })
     }
 
+    /// 言語（`ja` / `en`）。
+    pub fn lang(&self) -> &str {
+        self.value["language"].as_str().unwrap_or("ja")
+    }
+
+    /// 整理済み・隔離フォルダの名前（この設定のものと、同梱の全言語のもの。別の言語で作られたフォルダも再整理しない）。
+    pub fn box_names(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let mut push = |n: Option<&str>| {
+            if let Some(n) = n.filter(|n| !n.is_empty()) {
+                if !out.iter().any(|o| o == n) {
+                    out.push(n.to_string());
+                }
+            }
+        };
+        let a = &self.value["apply"];
+        push(Some(a["organized_dir"].as_str().unwrap_or("_整理済み")));
+        push(Some(a["quarantine_dir"].as_str().unwrap_or("_to_delete")));
+        push(Some("_整理済み"));
+        push(Some("_to_delete"));
+        if let Ok(en) = serde_json::from_str::<Value>(LOCALE_EN) {
+            push(en["apply"]["organized_dir"].as_str());
+            push(en["apply"]["quarantine_dir"].as_str());
+        }
+        out
+    }
+
     /// テーマ名とキーワードの組（設定の順＝判定の優先順）。
     pub fn theme_names(&self) -> impl Iterator<Item = &str> {
         self.theme_keywords.iter().map(|(t, _)| t.as_str())

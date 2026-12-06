@@ -104,22 +104,72 @@ fn inputs_can_be_materialized() {
     }
 }
 
-/// 本命：Rust 版の計画が expected と一致する。**まだ未実装なので無視している**。
-/// 進み具合は `cargo test -- --ignored` で見る（実装できたら `#[ignore]` を外す）。
+/// 本命：Rust 版の計画（Mock）が、Python 版の計画（expected）と一致する。
+/// 対象フォルダの名前は Python 版の golden と同じ `target`（フォルダ名でプロファイルが決まるため）。
 #[test]
-#[ignore = "plan_folder は未実装（issue #29）"]
 fn plan_matches_golden() {
     for (name, case) in load_cases() {
         let dir = tempfile::tempdir().unwrap();
-        materialize(&case, dir.path());
+        let root = dir.path().join(
+            case.get("root_name")
+                .and_then(Value::as_str)
+                .unwrap_or("target"),
+        );
+        fs::create_dir_all(&root).unwrap();
+        materialize(&case, &root);
         let opts = Options {
             language: case["language"].as_str().unwrap().to_string(),
+            ..Default::default()
         };
-        let plan = plan_folder(dir.path(), &opts).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let dir = root;
+        let plan = plan_folder(&dir, &opts).unwrap_or_else(|e| panic!("{name}: {e}"));
         let mut got = serde_json::to_value(&plan).unwrap();
         for v in VOLATILE {
             got.as_object_mut().unwrap().remove(v);
         }
-        assert_eq!(got, case["expected"], "{name}");
+        diff(&name, &got, &case["expected"]);
     }
+}
+
+/// 違うところだけを見せる（計画は長いので、assert_eq! の全文出力は読めない）。
+fn diff(name: &str, got: &Value, want: &Value) {
+    let mut bad = Vec::new();
+    for (k, w) in want.as_object().unwrap() {
+        if k != "entries" && got.get(k) != Some(w) {
+            bad.push(format!("{k}: got {:?} want {w}", got.get(k)));
+        }
+    }
+    let by_path = |v: &Value| -> Vec<(String, Value)> {
+        v["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| (e["path"].as_str().unwrap().to_string(), e.clone()))
+            .collect()
+    };
+    let (g, w) = (by_path(got), by_path(want));
+    for (p, we) in &w {
+        match g.iter().find(|(gp, _)| gp == p) {
+            None => bad.push(format!("{p}: Rust 版に無い")),
+            Some((_, ge)) if ge != we => {
+                for (k, wv) in we.as_object().unwrap() {
+                    if ge.get(k) != Some(wv) {
+                        bad.push(format!("{p}: {k}: got {} want {wv}", ge[k]));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    for (p, _) in &g {
+        if !w.iter().any(|(wp, _)| wp == p) {
+            bad.push(format!("{p}: Python 版に無い"));
+        }
+    }
+    let order_g: Vec<&String> = g.iter().map(|(p, _)| p).collect();
+    let order_w: Vec<&String> = w.iter().map(|(p, _)| p).collect();
+    if bad.is_empty() && order_g != order_w {
+        bad.push("エントリの並びが違う".to_string());
+    }
+    assert!(bad.is_empty(), "{name}:\n{}", bad.join("\n"));
 }

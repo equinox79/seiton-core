@@ -1,0 +1,844 @@
+{
+ "name": "ja_rules",
+ "language": "ja",
+ "description": "日本語のルール網羅。ドライバ・保存ページ・展開済み zip・改名・保護テーマ・機密・LLM 改名と連番・箱の除外・仮名フォルダ・旧版",
+ "files": [
+  {
+   "path": "driver_pack/setup.inf",
+   "text": "x",
+   "mtime": 1683720000
+  },
+  {
+   "path": "driver_pack/a.sys",
+   "text": "y",
+   "mtime": 1683720000
+  },
+  {
+   "path": "driver_pack/b.dll",
+   "text": "z",
+   "mtime": 1683720000
+  },
+  {
+   "path": "driver_pack/readme.txt",
+   "text": "r",
+   "mtime": 1683720000
+  },
+  {
+   "path": "記事.html",
+   "text": "<html><body>天気 記事 本文</body></html>",
+   "mtime": 1701000000
+  },
+  {
+   "path": "記事_files/style.css",
+   "text": "body{}",
+   "mtime": 1701000000
+  },
+  {
+   "path": "記事_files/logo.png",
+   "base64": "AAFiaW5hcnk66KiY5LqLX2ZpbGVzL2xvZ28ucG5n",
+   "mtime": 1701000000
+  },
+  {
+   "path": "pack.zip",
+   "base64": "AAFiaW5hcnk6cGFjay56aXA=",
+   "mtime": 1701000000
+  },
+  {
+   "path": "pack/a.txt",
+   "text": "a",
+   "mtime": 1701000000
+  },
+  {
+   "path": "pack/b.txt",
+   "text": "b",
+   "mtime": 1701000000
+  },
+  {
+   "path": "0a1b2c3d-1111-2222-3333-444455556666_議事メモ.txt",
+   "text": "メモ",
+   "mtime": 1701000000
+  },
+  {
+   "path": "2024.1.5_作業メモ.txt",
+   "text": "メモ",
+   "mtime": 1701000000
+  },
+  {
+   "path": "20240105 申込書.txt",
+   "text": "申込",
+   "mtime": 1701000000
+  },
+  {
+   "path": "報告 (1).txt",
+   "text": "報告 本文",
+   "mtime": 1701000000
+  },
+  {
+   "path": "報告.txt",
+   "text": "報告",
+   "mtime": 1701000000
+  },
+  {
+   "path": "案内 (2).txt",
+   "text": "案内",
+   "mtime": 1701000000
+  },
+  {
+   "path": "健康診断.crdownload",
+   "base64": "AAFiaW5hcnk65YGl5bq36Ki65patLmNyZG93bmxvYWQ=",
+   "mtime": 1708776000
+  },
+  {
+   "path": "カード.txt",
+   "text": "番号 4012888888881881 有効期限",
+   "mtime": 1701000000
+  },
+  {
+   "path": "memo_secret.txt",
+   "text": "PASSWORD is here",
+   "mtime": 1701000000
+  },
+  {
+   "path": "download.txt",
+   "text": "2024-03-01 町内会 総会 議事録 出席者",
+   "mtime": 1701000000
+  },
+  {
+   "path": "download (1).txt",
+   "text": "2024/3/1 町内会 総会 議事録 出席者",
+   "mtime": 1701000000
+  },
+  {
+   "path": "無題.txt",
+   "text": "",
+   "mtime": 1701000000
+  },
+  {
+   "path": "1a2b3c4d5e6f7a8b9c0d.txt",
+   "text": "旅行 2023年8月5日 家族 旅行 宿泊 ホテル",
+   "mtime": 1666440000
+  },
+  {
+   "path": "Photos-001.zip",
+   "base64": "AAFiaW5hcnk6UGhvdG9zLTAwMS56aXA=",
+   "mtime": 1701000000
+  },
+  {
+   "path": "Thumbs.db",
+   "text": "t",
+   "mtime": 1701000000
+  },
+  {
+   "path": "desktop.ini",
+   "text": "d",
+   "mtime": 1701000000
+  },
+  {
+   "path": "_整理済み/2023/その他/済み.txt",
+   "text": "済み",
+   "mtime": 1701000000
+  },
+  {
+   "path": "_to_delete/old.txt",
+   "text": "旧",
+   "mtime": 1701000000
+  },
+  {
+   "path": "新しいフォルダー/中身.txt",
+   "text": "中身",
+   "mtime": 1701000000
+  },
+  {
+   "path": "New folder (2)/x.txt",
+   "text": "x",
+   "mtime": 1701000000
+  },
+  {
+   "path": "tool-1.0.msi",
+   "base64": "AAFiaW5hcnk6dG9vbC0xLjAubXNp",
+   "mtime": 1666440000
+  },
+  {
+   "path": "tool-2.0.msi",
+   "base64": "AAFiaW5hcnk6dG9vbC0yLjAubXNp",
+   "mtime": 1675080000
+  },
+  {
+   "path": "令和5年度 予算.txt",
+   "text": "予算",
+   "mtime": 1701000000
+  },
+  {
+   "path": "report 2022 final.txt",
+   "text": "最終",
+   "mtime": 1701000000
+  },
+  {
+   "path": "sub/same.txt",
+   "text": "完全に同じ中身",
+   "mtime": 1701000000
+  },
+  {
+   "path": "same copy.txt",
+   "text": "完全に同じ中身",
+   "mtime": 1701000000
+  }
+ ],
+ "dirs": [
+  "empty1",
+  "empty2/inner_empty"
+ ],
+ "model": "mock",
+ "expected": {
+  "schema_version": 1,
+  "model": "mock",
+  "provider": "mock",
+  "cloud": false,
+  "profile": "default",
+  "language": "ja",
+  "roles": {
+   "photo": "写真・画像",
+   "it": "PC・IT・ソフト",
+   "sensitive": "機密・認証情報",
+   "other": "その他",
+   "photo_kind": "写真"
+  },
+  "images": false,
+  "limit": 0,
+  "llm_targets": 14,
+  "llm_errors": 0,
+  "llm_skipped": 0,
+  "cancelled": false,
+  "llm_unfinished": 0,
+  "summary": {
+   "total": 36,
+   "keep": 19,
+   "delete_candidate": 14,
+   "review": 3,
+   "renamed": 7,
+   "sensitive": 2
+  },
+  "entries": [
+   {
+    "path": "0a1b2c3d-1111-2222-3333-444455556666_議事メモ.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "99fa5c96e07ec49d52fb7da88d13cbe24a791fbc26775be2549708d75c4a3fa1",
+    "action": "delete_candidate",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "完全重複（残す側: 2024.1.5_作業メモ.txt）"
+    ]
+   },
+   {
+    "path": "1a2b3c4d5e6f7a8b9c0d.txt",
+    "type": "file",
+    "category": "text",
+    "size": 53,
+    "modified": "2022-10-22",
+    "sha256": null,
+    "action": "keep",
+    "theme": "家族・旅行・行事",
+    "year": "2023",
+    "dest_dir": "2023/家族・旅行・行事",
+    "new_name": "2023-08-05_旅行_2023年8月5日_家族_旅行_宿.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "2024.1.5_作業メモ.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "99fa5c96e07ec49d52fb7da88d13cbe24a791fbc26775be2549708d75c4a3fa1",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": "2024-01-05_作業メモ.txt",
+    "name_source": "rule",
+    "sensitive": false,
+    "reasons": [
+     "先頭日付をYYYY-MM-DDに統一"
+    ]
+   },
+   {
+    "path": "20240105 申込書.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "84e6d63981a790c3ae4d9e7bce1361499a96a082f3115cff25aef21266fca4be",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": "2024-01-05_申込書.txt",
+    "name_source": "rule",
+    "sensitive": false,
+    "reasons": [
+     "先頭日付をYYYY-MM-DDに統一"
+    ]
+   },
+   {
+    "path": "New folder (2)/x.txt",
+    "type": "file",
+    "category": "text",
+    "size": 1,
+    "modified": "2023-11-26",
+    "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    "action": "delete_candidate",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "完全重複（残す側: driver_pack/setup.inf）"
+    ]
+   },
+   {
+    "path": "Photos-001.zip",
+    "type": "file",
+    "category": "archive",
+    "size": 23,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "写真・画像",
+    "year": "2023",
+    "dest_dir": "2023/写真・画像",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "download (1).txt",
+    "type": "file",
+    "category": "text",
+    "size": 45,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": "2024-03-01_2024_3_1_町内会_総会_議事録_.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "download.txt",
+    "type": "file",
+    "category": "text",
+    "size": 47,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": "2024-03-01_2024-03-01_町内会_総会_議事.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "driver_pack/a.sys",
+    "type": "file",
+    "category": "other",
+    "size": 1,
+    "modified": "2023-05-10",
+    "sha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "ドライバ展開フォルダ driver_pack（再入手可）"
+    ]
+   },
+   {
+    "path": "driver_pack/b.dll",
+    "type": "file",
+    "category": "other",
+    "size": 1,
+    "modified": "2023-05-10",
+    "sha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "ドライバ展開フォルダ driver_pack（再入手可）"
+    ]
+   },
+   {
+    "path": "driver_pack/readme.txt",
+    "type": "file",
+    "category": "text",
+    "size": 1,
+    "modified": "2023-05-10",
+    "sha256": "454349e422f05297191ead13e21d3db520e5abef52055e4964b82fb213f593a1",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "ドライバ展開フォルダ driver_pack（再入手可）"
+    ]
+   },
+   {
+    "path": "driver_pack/setup.inf",
+    "type": "file",
+    "category": "other",
+    "size": 1,
+    "modified": "2023-05-10",
+    "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "ドライバ展開フォルダ driver_pack（再入手可）"
+    ]
+   },
+   {
+    "path": "memo_secret.txt",
+    "type": "file",
+    "category": "text",
+    "size": 16,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "機密・認証情報",
+    "year": "2023",
+    "dest_dir": "2023/機密・認証情報",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": true,
+    "reasons": [
+     "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
+    ]
+   },
+   {
+    "path": "pack.zip",
+    "type": "file",
+    "category": "archive",
+    "size": 17,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "review",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "同名の展開済みフォルダあり（どちらか一方で十分）"
+    ]
+   },
+   {
+    "path": "pack/a.txt",
+    "type": "file",
+    "category": "text",
+    "size": 1,
+    "modified": "2023-11-26",
+    "sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他/pack",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "pack/b.txt",
+    "type": "file",
+    "category": "text",
+    "size": 1,
+    "modified": "2023-11-26",
+    "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他/pack",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "report 2022 final.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "39736cc09918965e69cfe0c9c467f962c586ca4f6faa50423ab5a369237a49cf",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2022",
+    "dest_dir": "2022/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "same copy.txt",
+    "type": "file",
+    "category": "text",
+    "size": 21,
+    "modified": "2023-11-26",
+    "sha256": "9acc960cc42ec4929fec05af13c59972fa47c16dab0d1e1d52e35c028635864d",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "sub/same.txt",
+    "type": "file",
+    "category": "text",
+    "size": 21,
+    "modified": "2023-11-26",
+    "sha256": "9acc960cc42ec4929fec05af13c59972fa47c16dab0d1e1d52e35c028635864d",
+    "action": "delete_candidate",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "完全重複（残す側: same copy.txt）"
+    ]
+   },
+   {
+    "path": "tool-1.0.msi",
+    "type": "file",
+    "category": "installer",
+    "size": 21,
+    "modified": "2022-10-22",
+    "sha256": "5e40b1a890f93d1f71edf013f53fda70542f029aaa7180e7da91de8ecfedfe75",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2022",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "同じソフトの新しい版が別にある"
+    ]
+   },
+   {
+    "path": "tool-2.0.msi",
+    "type": "file",
+    "category": "installer",
+    "size": 21,
+    "modified": "2023-01-30",
+    "sha256": "93c523f5751bcee906e390a9a5ab916281b9532c52bc3d7326ebf3caa26f5643",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "90日以上前のインストーラ（再入手可）"
+    ]
+   },
+   {
+    "path": "カード.txt",
+    "type": "file",
+    "category": "text",
+    "size": 36,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "機密・認証情報",
+    "year": "2023",
+    "dest_dir": "2023/機密・認証情報",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": true,
+    "reasons": [
+     "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
+    ]
+   },
+   {
+    "path": "令和5年度 予算.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "e18c54d4fc30f868cc0fef40471331157beab943061eb881f22a35756148adf0",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "健康診断.crdownload",
+    "type": "file",
+    "category": "partial",
+    "size": 32,
+    "modified": "2024-02-24",
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "ダウンロード途中のファイル"
+    ]
+   },
+   {
+    "path": "報告 (1).txt",
+    "type": "file",
+    "category": "text",
+    "size": 13,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "報告.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "64442e2b72938e2e79118d80561f36c2f344fcce12d66bea8a54e0efbbb2c02a",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "新しいフォルダー/中身.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "c780445656b43e98c46c2c0da03abc1d0590820be705ba78ff9bdfaf466f2504",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他/新しいフォルダー",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "案内 (2).txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "57d96c91dcb22631b14421ec1ce080f6f66cff2f3c786d292bc3ec07e1bcebc7",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": "案内.txt",
+    "name_source": "rule",
+    "sensitive": false,
+    "reasons": [
+     "ブラウザ連番(n)を除去"
+    ]
+   },
+   {
+    "path": "無題.txt",
+    "type": "file",
+    "category": "text",
+    "size": 0,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": "無題.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "記事.html",
+    "type": "file",
+    "category": "text",
+    "size": 46,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "記事_files/logo.png",
+    "type": "file",
+    "category": "image",
+    "size": 30,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "写真・画像",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "保存したWebページの付属ファイル"
+    ]
+   },
+   {
+    "path": "記事_files/style.css",
+    "type": "file",
+    "category": "code",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": "7c98040a541657584690ae2a1cc3b42a8b53b159cc60c5d3abbfecbaeac6c94a",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "保存したWebページの付属ファイル"
+    ]
+   },
+   {
+    "path": "New folder (2)",
+    "type": "folder",
+    "category": "folder",
+    "size": 0,
+    "modified": null,
+    "sha256": null,
+    "action": "review",
+    "theme": "",
+    "year": "",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "仮名フォルダ：中身に合わせて改名"
+    ]
+   },
+   {
+    "path": "empty1",
+    "type": "folder",
+    "category": "folder",
+    "size": 0,
+    "modified": null,
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "",
+    "year": "",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "空フォルダ"
+    ]
+   },
+   {
+    "path": "empty2",
+    "type": "folder",
+    "category": "folder",
+    "size": 0,
+    "modified": null,
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "",
+    "year": "",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "空フォルダ"
+    ]
+   },
+   {
+    "path": "新しいフォルダー",
+    "type": "folder",
+    "category": "folder",
+    "size": 0,
+    "modified": null,
+    "sha256": null,
+    "action": "review",
+    "theme": "",
+    "year": "",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "仮名フォルダ：中身に合わせて改名"
+    ]
+   }
+  ]
+ }
+}

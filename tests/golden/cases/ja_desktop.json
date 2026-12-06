@@ -1,0 +1,85 @@
+{
+ "name": "ja_desktop",
+ "language": "ja",
+ "root_name": "Desktop",
+ "description": "desktop プロファイル：ショートカットと直下のフォルダには触らない（keep_ext / keep_folders）",
+ "files": [
+  {
+   "path": "アプリ.lnk",
+   "base64": "AAFiaW5hcnk644Ki44OX44OqLmxuaw==",
+   "mtime": 1701000000
+  },
+  {
+   "path": "サイト.url",
+   "base64": "AAFiaW5hcnk644K144Kk44OILnVybA==",
+   "mtime": 1701000000
+  },
+  {
+   "path": "メモ.txt",
+   "text": "メモ",
+   "mtime": 1701000000
+  },
+  {
+   "path": "資料フォルダ/a.txt",
+   "text": "a",
+   "mtime": 1701000000
+  },
+  {
+   "path": "資料フォルダ/b.txt",
+   "text": "b",
+   "mtime": 1701000000
+  }
+ ],
+ "dirs": [
+  "空フォルダ"
+ ],
+ "model": "mock",
+ "expected": {
+  "schema_version": 1,
+  "model": "mock",
+  "provider": "mock",
+  "cloud": false,
+  "profile": "desktop",
+  "language": "ja",
+  "roles": {
+   "photo": "写真・画像",
+   "it": "PC・IT・ソフト",
+   "sensitive": "機密・認証情報",
+   "other": "その他",
+   "photo_kind": "写真"
+  },
+  "images": false,
+  "limit": 0,
+  "llm_targets": 1,
+  "llm_errors": 0,
+  "llm_skipped": 0,
+  "cancelled": false,
+  "llm_unfinished": 0,
+  "summary": {
+   "total": 1,
+   "keep": 1,
+   "delete_candidate": 0,
+   "review": 0,
+   "renamed": 0,
+   "sensitive": 0
+  },
+  "entries": [
+   {
+    "path": "メモ.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   }
+  ]
+ }
+}

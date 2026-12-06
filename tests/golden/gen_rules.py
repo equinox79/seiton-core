@@ -194,10 +194,18 @@ def render_all() -> dict:
     for lang in ("ja", "en"):
         out[os.path.join(CONFIG_DIR, f"{lang}.json")] = _dump(build_config(lang))
         out[os.path.join(CONFIG_DIR, f"{lang}.vectors.json")] = _dump(build_config_vectors(lang))
+    out[os.path.normpath(os.path.join(CONFIG_DIR, "..", "messages.json"))] = _dump(build_messages())
     return out
 
 
-def render() -> str:           # 互換：rules.json だけ
+def build_messages() -> dict:
+    """計画の reasons に入る文言（why.*）。言語 → {鍵: 文}。置換する {名前} は {名前} のまま。"""
+    from dlorg import messages
+    return {lang: {k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("why.")}
+            for lang in ("ja", "en")}
+
+
+def render() -> str:          # 互換：rules.json だけ
     return _dump(build())
 
 

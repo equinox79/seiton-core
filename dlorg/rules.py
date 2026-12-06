@@ -282,7 +282,7 @@ def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | 
         it.year = year_of(it)
         age = (now - it.mtime) / 86400
         if it.rel in dup_keep:
-            it.verdict = "削除候補"; it.reasons.append(tr("why.dup", keep=dup_keep[it.rel]))
+            it.verdict = "削除候補"; it.reasons.append(tr("why.dup", keep=dup_keep[it.rel].replace(os.sep, "/")))
         elif it.cat == "partial":
             it.verdict = "削除候補"; it.reasons.append(tr("why.partial"))
         elif it.rel in superseded:

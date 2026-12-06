@@ -1,0 +1,306 @@
+{
+ "name": "en_rules",
+ "language": "en",
+ "description": "英語ロケールのルール（連番・LLM 改名・旧版・機密・途中ファイル）",
+ "files": [
+  {
+   "path": "download.txt",
+   "text": "2024-03-01 Neighborhood association annual meeting minutes attendees",
+   "mtime": 1701000000
+  },
+  {
+   "path": "download (1).txt",
+   "text": "2024-03-01 Neighborhood association annual meeting minutes attendees",
+   "mtime": 1701000000
+  },
+  {
+   "path": "invoice (1).txt",
+   "text": "invoice",
+   "mtime": 1701000000
+  },
+  {
+   "path": "invoice.txt",
+   "text": "invoice",
+   "mtime": 1701000000
+  },
+  {
+   "path": "login.txt",
+   "text": "password: hunter2",
+   "mtime": 1701000000
+  },
+  {
+   "path": "Photos-002.zip",
+   "base64": "AAFiaW5hcnk6UGhvdG9zLTAwMi56aXA=",
+   "mtime": 1701000000
+  },
+  {
+   "path": "setup-1.0.exe",
+   "base64": "AAFiaW5hcnk6c2V0dXAtMS4wLmV4ZQ==",
+   "mtime": 1666440000
+  },
+  {
+   "path": "setup-2.0.exe",
+   "base64": "AAFiaW5hcnk6c2V0dXAtMi4wLmV4ZQ==",
+   "mtime": 1675080000
+  },
+  {
+   "path": "a.crdownload",
+   "base64": "AAFiaW5hcnk6YS5jcmRvd25sb2Fk",
+   "mtime": 1709553600
+  },
+  {
+   "path": "untitled.txt",
+   "text": "",
+   "mtime": 1701000000
+  },
+  {
+   "path": "sub/inner.txt",
+   "text": "inner note",
+   "mtime": 1701000000
+  }
+ ],
+ "dirs": [
+  "empty"
+ ],
+ "model": "mock",
+ "expected": {
+  "schema_version": 1,
+  "model": "mock",
+  "provider": "mock",
+  "cloud": false,
+  "profile": "default",
+  "language": "en",
+  "roles": {
+   "photo": "Photos & images",
+   "it": "PC, IT & software",
+   "sensitive": "Secrets & credentials",
+   "other": "Other",
+   "photo_kind": "photo"
+  },
+  "images": false,
+  "limit": 0,
+  "llm_targets": 2,
+  "llm_errors": 0,
+  "llm_skipped": 0,
+  "cancelled": false,
+  "llm_unfinished": 0,
+  "summary": {
+   "total": 12,
+   "keep": 6,
+   "delete_candidate": 6,
+   "review": 0,
+   "renamed": 1,
+   "sensitive": 1
+  },
+  "entries": [
+   {
+    "path": "Photos-002.zip",
+    "type": "file",
+    "category": "archive",
+    "size": 23,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Photos & images",
+    "year": "2023",
+    "dest_dir": "2023/Photos & images",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "a.crdownload",
+    "type": "file",
+    "category": "partial",
+    "size": 21,
+    "modified": "2024-03-04",
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "Unfinished download"
+    ]
+   },
+   {
+    "path": "download (1).txt",
+    "type": "file",
+    "category": "text",
+    "size": 68,
+    "modified": "2023-11-26",
+    "sha256": "a931526d9a759a125a8c07863fc05d40c9d0a3d59e70511f74bd511fbff0722d",
+    "action": "delete_candidate",
+    "theme": "Other",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "Exact duplicate (kept: download.txt)"
+    ]
+   },
+   {
+    "path": "download.txt",
+    "type": "file",
+    "category": "text",
+    "size": 68,
+    "modified": "2023-11-26",
+    "sha256": "a931526d9a759a125a8c07863fc05d40c9d0a3d59e70511f74bd511fbff0722d",
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": "2024-03-01_2024-03-01_Neighborh.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "invoice (1).txt",
+    "type": "file",
+    "category": "text",
+    "size": 7,
+    "modified": "2023-11-26",
+    "sha256": "52d6e3de4fa0dcc29946695f93940c3e7f26f30e1e39f4b1a49ad98839112786",
+    "action": "delete_candidate",
+    "theme": "Money, insurance & official documents",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "Exact duplicate (kept: invoice.txt)"
+    ]
+   },
+   {
+    "path": "invoice.txt",
+    "type": "file",
+    "category": "text",
+    "size": 7,
+    "modified": "2023-11-26",
+    "sha256": "52d6e3de4fa0dcc29946695f93940c3e7f26f30e1e39f4b1a49ad98839112786",
+    "action": "keep",
+    "theme": "Money, insurance & official documents",
+    "year": "2023",
+    "dest_dir": "2023/Money, insurance & official documents",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "login.txt",
+    "type": "file",
+    "category": "text",
+    "size": 17,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Secrets & credentials",
+    "year": "2023",
+    "dest_dir": "2023/Secrets & credentials",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": true,
+    "reasons": [
+     "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
+    ]
+   },
+   {
+    "path": "setup-1.0.exe",
+    "type": "file",
+    "category": "installer",
+    "size": 22,
+    "modified": "2022-10-22",
+    "sha256": "aa816f3caa2382940ff67230f62247974b27701d079b2c8554d828d83d4bd4f1",
+    "action": "delete_candidate",
+    "theme": "PC, IT & software",
+    "year": "2022",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "A newer version of the same software exists"
+    ]
+   },
+   {
+    "path": "setup-2.0.exe",
+    "type": "file",
+    "category": "installer",
+    "size": 22,
+    "modified": "2023-01-30",
+    "sha256": "9013ed299ac9e765cd2546c1819873fcfb9dd35e60ccb6720b3e0ab9a79eb165",
+    "action": "delete_candidate",
+    "theme": "PC, IT & software",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "Installer older than 90 days (can be downloaded again)"
+    ]
+   },
+   {
+    "path": "sub/inner.txt",
+    "type": "file",
+    "category": "text",
+    "size": 10,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2023",
+    "dest_dir": "2023/Other/sub",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "untitled.txt",
+    "type": "file",
+    "category": "text",
+    "size": 0,
+    "modified": "2023-11-26",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2023",
+    "dest_dir": "2023/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "The LLM could not tell what it is either (name left as is)"
+    ]
+   },
+   {
+    "path": "empty",
+    "type": "folder",
+    "category": "folder",
+    "size": 0,
+    "modified": null,
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "",
+    "year": "",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "Empty folder"
+    ]
+   }
+  ]
+ }
+}
