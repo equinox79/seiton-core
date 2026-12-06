@@ -27,12 +27,15 @@
 - 本体は Python（3.10 以上）です。以下の例は PowerShell 風ですが、`pip` と `seiton` のコマンドはどの OS でも同じです。**macOS / Linux の最短手順：**
 ```bash
 git clone https://github.com/equinox79/seiton-core && cd seiton-core
+python3 -m venv .venv && source .venv/bin/activate # 仮想環境（下の注を参照）
 pip install .                                      # `seiton` コマンドが入る
 ollama pull qwen3.5:4b
 seiton plan --model qwen3.5:4b --json plan.json    # ~/Downloads の計画。何も動かさない
 seiton apply plan.json                             # dry-run（一覧だけ）。--execute を付けるまで動かさない
 SEITON_LANGUAGE=en seiton plan --model mock        # 環境変数の指定は bash ではこの形
 ```
+> **`error: externally-managed-environment` と出たら：** Debian / Ubuntu などは、システムの Python への直接の `pip install` を止めています（PEP 668）。`--break-system-packages` は使わず、上のように仮想環境（`python3 -m venv .venv` と `source .venv/bin/activate`）の中で `pip install .` してください。`ensurepip is not available` と出たら `sudo apt install python3-full python3-venv` が要ります。次回からは、先に `source .venv/bin/activate` を実行します。
+> コマンドとして使うだけなら [pipx](https://pipx.pypa.io/) が手軽です: `sudo apt install pipx && pipx ensurepath`、そのあと `pipx install .`（MCP も使うなら `pipx install ".[mcp]"`）。仮想環境は自動で作られます。
 
 ## 使う前に（必ず読んでください）
 - **ファイルを動かすツールです。自己責任で使ってください。** 初めて `--execute` する前に、大事なフォルダはバックアップを取り、`apply` の dry-run の一覧を必ず確認してください。`undo` で戻せますが、元の場所に別のファイルが置かれた場合などは戻せません。
