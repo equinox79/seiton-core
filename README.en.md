@@ -88,6 +88,9 @@ Add your own server in `config.local.json`:
 {"providers": {"llamacpp": {"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["my-model"]}}}
 ```
 
+### File-type detectors for files without a useful extension (optional)
+By default a file with no extension, or an unknown one, is categorized as "other". Put `"detectors": ["signature"]` in `config.local.json` to recognize PDFs, images, zips and the like from their first bytes (no dependencies). `"detectors": ["signature", "magika"]` also asks [Magika](https://github.com/google/magika) (`pip install seiton-core[magika]`; it pulls in the ONNX runtime, so it is not part of the core). Detectors are tried in order, and one that is not available is reported once and skipped. Files whose extension already decides the category, and the extension itself, are never changed. Your own detector can be added to `REGISTRY` if it satisfies `dlorg.detect.Detector` (`detect(path) -> ".png" etc. / None`).
+
 ### Plugging in your own backend (from Python)
 Anything that satisfies the `dlorg.llm.Judge` Protocol can be used as the judge: `health()`, `classify(name, mtime_date, cat, text, image_b64=None)`, `capabilities()`, plus `name` / `label` / `spec` / `is_cloud`. `classify` must not raise on broken JSON; it falls back to the "other" theme and returns `_json_ok=False`.
 `capabilities()` returns `Capabilities(structured_output, images, timeout_sec, repair_parse)`. `structured_output` says how far the server can enforce the JSON shape (`json_schema` / `tool` / `json_object` / `none`). An OpenAI-compatible server that rejects `json_schema` is downgraded to `json_object`, then to `none`. Even with `none`, the repair parser (`parse_judgement`) picks the first `{…}` out of output that has extra text around it.

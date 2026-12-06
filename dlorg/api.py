@@ -9,7 +9,7 @@
 from __future__ import annotations
 import copy, datetime, functools, hashlib, json, os, re, time
 
-from . import extract, llm, messages, paths, rules
+from . import detect, extract, llm, messages, paths, rules
 from .messages import tr
 
 HERE = paths.ROOT                  # clone 時のリポジトリ直下（互換用の別名）
@@ -327,7 +327,8 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
     if prepared is None:
         progress(tr("api.scanning", root=root))
         items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root),
-                                 keep_ext=options["keep_ext"], keep_folders=options["keep_folders"])
+                                 keep_ext=options["keep_ext"], keep_folders=options["keep_folders"],
+                                 detectors=detect.load(cfg))
         progress(tr("api.nfiles", n=len(items)))
         progress(tr("api.extracting"))
         sn = snippets_for(cfg, root, items)
