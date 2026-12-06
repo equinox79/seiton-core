@@ -1,0 +1,443 @@
+{
+ "language": "ja",
+ "keyword_theme": [
+  {
+   "path": "請求書_2024.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "病院の領収書.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "健康・医療"
+  },
+  {
+   "path": "sub/請求/x.txt",
+   "text": "",
+   "cat": "text",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "TRIP_2024.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "家族・旅行・行事"
+  },
+  {
+   "path": "Flight.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "家族・旅行・行事"
+  },
+  {
+   "path": "my.PEM",
+   "text": "",
+   "cat": "other",
+   "theme": "機密・認証情報"
+  },
+  {
+   "path": "backup.kdbx",
+   "text": "",
+   "cat": "other",
+   "theme": "機密・認証情報"
+  },
+  {
+   "path": "Resume_2024.docx",
+   "text": "",
+   "cat": "office",
+   "theme": "仕事・学習"
+  },
+  {
+   "path": "memo.txt",
+   "text": "",
+   "cat": "text",
+   "theme": ""
+  },
+  {
+   "path": "memo.txt",
+   "text": "病院 診察 の 請求",
+   "cat": "text",
+   "theme": ""
+  },
+  {
+   "path": "memo.txt",
+   "text": "診療 病院 診療",
+   "cat": "text",
+   "theme": "健康・医療"
+  },
+  {
+   "path": "memo.txt",
+   "text": "password: abc",
+   "cat": "text",
+   "theme": "機密・認証情報"
+  },
+  {
+   "path": "memo.txt",
+   "text": "パスワードは secret",
+   "cat": "text",
+   "theme": "機密・認証情報"
+  },
+  {
+   "path": "memo.txt",
+   "text": "ドライバ ドライバ",
+   "cat": "text",
+   "theme": "PC・IT・ソフト"
+  },
+  {
+   "path": "notes.txt",
+   "text": "模試 成績 卒業",
+   "cat": "text",
+   "theme": "学校・受験"
+  },
+  {
+   "path": "Photos-001.zip",
+   "text": "",
+   "cat": "archive",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "AmazonPhotos.zip",
+   "text": "",
+   "cat": "archive",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "Photos-3-001 (1).zip",
+   "text": "",
+   "cat": "archive",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "x-20240105T123456Z-1-001.zip",
+   "text": "",
+   "cat": "archive",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "backup-001.zip",
+   "text": "",
+   "cat": "archive",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "IMG_0001.jpg",
+   "text": "",
+   "cat": "image",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "clip.mp4",
+   "text": "",
+   "cat": "video",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "song.mp3",
+   "text": "",
+   "cat": "audio",
+   "theme": "写真・画像"
+  },
+  {
+   "path": "setup_app.exe",
+   "text": "",
+   "cat": "installer",
+   "theme": "PC・IT・ソフト"
+  },
+  {
+   "path": "font.ttf",
+   "text": "",
+   "cat": "font",
+   "theme": "PC・IT・ソフト"
+  },
+  {
+   "path": "script.py",
+   "text": "",
+   "cat": "code",
+   "theme": "PC・IT・ソフト"
+  },
+  {
+   "path": "disk.iso",
+   "text": "",
+   "cat": "disk_image",
+   "theme": "PC・IT・ソフト"
+  },
+  {
+   "path": "data.bin",
+   "text": "",
+   "cat": "other",
+   "theme": ""
+  },
+  {
+   "path": "留学のしおり.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "家族・旅行・行事"
+  },
+  {
+   "path": "マンション管理組合 理事会.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "住まい・管理組合"
+  },
+  {
+   "path": "確定申告.pdf",
+   "text": "",
+   "cat": "pdf",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "INVOICE.PDF",
+   "text": "",
+   "cat": "pdf",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "税金.txt",
+   "text": "",
+   "cat": "text",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "a.txt",
+   "text": "税 税",
+   "cat": "text",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "a.txt",
+   "text": "保険 保険 病院",
+   "cat": "text",
+   "theme": "お金・保険・公的書類"
+  },
+  {
+   "path": "a.txt",
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx年金",
+   "cat": "text",
+   "theme": ""
+  }
+ ],
+ "meaningless_name": [
+  {
+   "name": "download.pdf",
+   "out": true
+  },
+  {
+   "name": "Download (1).pdf",
+   "out": true
+  },
+  {
+   "name": "file.txt",
+   "out": true
+  },
+  {
+   "name": "document1.pdf",
+   "out": true
+  },
+  {
+   "name": "IMG.png",
+   "out": false
+  },
+  {
+   "name": "untitled.docx",
+   "out": true
+  },
+  {
+   "name": "無題.txt",
+   "out": true
+  },
+  {
+   "name": "名称未設定 1",
+   "out": true
+  },
+  {
+   "name": "scan0001.pdf",
+   "out": true
+  },
+  {
+   "name": "Scan_2024.pdf",
+   "out": true
+  },
+  {
+   "name": "12345678_001.pdf",
+   "out": true
+  },
+  {
+   "name": "C123456789012345.pdf",
+   "out": true
+  },
+  {
+   "name": "ABCDEFGHIJKL_x.pdf",
+   "out": true
+  },
+  {
+   "name": "ABCDEFGHIJK_x.pdf",
+   "out": false
+  },
+  {
+   "name": "1b4e28ba-2fa1-11d2-883f-0016d3cca427.pdf",
+   "out": true
+  },
+  {
+   "name": "0123456789abcdef0123.jpg",
+   "out": true
+  },
+  {
+   "name": "0123456789abcdef012.jpg",
+   "out": false
+  },
+  {
+   "name": "請求書.pdf",
+   "out": false
+  },
+  {
+   "name": "report.pdf",
+   "out": false
+  },
+  {
+   "name": "my download.pdf",
+   "out": false
+  },
+  {
+   "name": "Image_1.jpg",
+   "out": true
+  },
+  {
+   "name": "２０２４.txt",
+   "out": false
+  },
+  {
+   "name": "",
+   "out": false
+  }
+ ],
+ "photo_zip": [
+  {
+   "name": "Photos-001.zip",
+   "out": true
+  },
+  {
+   "name": "Photos.zip",
+   "out": true
+  },
+  {
+   "name": "AmazonPhotos.zip",
+   "out": true
+  },
+  {
+   "name": "Photos-3-001.zip",
+   "out": true
+  },
+  {
+   "name": "Photos (1).zip",
+   "out": true
+  },
+  {
+   "name": "AmazonPhotos (2).zip",
+   "out": true
+  },
+  {
+   "name": "x-20240105T123456Z-1-001.zip",
+   "out": true
+  },
+  {
+   "name": "foo-001.zip",
+   "out": true
+  },
+  {
+   "name": "foo-001 (1).zip",
+   "out": true
+  },
+  {
+   "name": "foo-01.zip",
+   "out": false
+  },
+  {
+   "name": "Photos-001.ZIP",
+   "out": false
+  },
+  {
+   "name": "Photos.rar",
+   "out": false
+  },
+  {
+   "name": "my-photos.zip",
+   "out": false
+  },
+  {
+   "name": "a-20240105T123456Z-12-345.zip",
+   "out": true
+  }
+ ],
+ "sensitive_words": [
+  {
+   "text": "パスワード: abc",
+   "out": true
+  },
+  {
+   "text": "Password: x",
+   "out": true
+  },
+  {
+   "text": "PASSWORD",
+   "out": true
+  },
+  {
+   "text": "暗証番号は1234",
+   "out": true
+  },
+  {
+   "text": "recovery code: 1",
+   "out": true
+  },
+  {
+   "text": "Recovery Code",
+   "out": true
+  },
+  {
+   "text": "マイナンバー",
+   "out": true
+  },
+  {
+   "text": "個人番号",
+   "out": true
+  },
+  {
+   "text": "passcode 1",
+   "out": false
+  },
+  {
+   "text": "PIN 1234",
+   "out": false
+  },
+  {
+   "text": "spinning",
+   "out": false
+  },
+  {
+   "text": "backup codes",
+   "out": false
+  },
+  {
+   "text": "social security number",
+   "out": false
+  },
+  {
+   "text": "SSN 1",
+   "out": false
+  },
+  {
+   "text": "no secrets",
+   "out": false
+  },
+  {
+   "text": "リカバリーコード",
+   "out": true
+  },
+  {
+   "text": "",
+   "out": false
+  }
+ ]
+}

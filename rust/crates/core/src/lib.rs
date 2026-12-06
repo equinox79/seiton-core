@@ -6,9 +6,11 @@
 //!
 //! いまは足場だけ：計画の型（[`plan::Plan`]）と、まだ何も組み立てない [`plan::plan_folder`]。
 
+pub mod config;
 pub mod plan;
 pub mod rules;
 
+pub use config::{Config, Roles};
 pub use plan::{Action, Entry, EntryType, Plan, Summary};
 
 /// このクレートのエラー。
@@ -16,12 +18,15 @@ pub use plan::{Action, Entry, EntryType, Plan, Summary};
 pub enum Error {
     /// まだ実装していない（移植の途中）。
     NotImplemented(&'static str),
+    /// 設定が読めない（JSON・正規表現の誤りなど）。
+    Config(String),
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::NotImplemented(what) => write!(f, "not implemented yet: {what}"),
+            Error::Config(msg) => write!(f, "config: {msg}"),
         }
     }
 }

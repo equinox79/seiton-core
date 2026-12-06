@@ -10,6 +10,10 @@ SAMPLES_EN = os.path.join(ROOT, "samples", "en")
 VOLATILE = ("generated_at", "seconds", "root", "prompt_version")
 
 
+def public_config_path() -> str:
+    return os.path.join(ROOT, "dlorg", "data", "config.json")
+
+
 def materialize(case: dict, root: str) -> None:
     for d in case.get("dirs", []):
         os.makedirs(os.path.join(root, *d.split("/")), exist_ok=True)
@@ -30,6 +34,8 @@ def run_case(case: dict) -> dict:
     """case の入力から計画を作る。設定は同梱の公開データだけ（個人用 *.local.* と出力先は一時フォルダに隔離）。"""
     from dlorg import api, messages
     keys = ("SEITON_HOME", "SEITON_LANGUAGE")
+    # 注意：api.load_config() を引数なしで呼ぶと、SEITON_HOME を空にしても「リポジトリ直下の config.local.json」を読んで
+    # しまう（個人のテーマが混ざる）。同梱の config.json のパスを渡すと、隣の .local 版だけを探す＝公開データだけになる。
     saved = {k: os.environ.get(k) for k in keys}
     try:
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as work:
@@ -38,7 +44,7 @@ def run_case(case: dict) -> dict:
             root = os.path.join(work, "target")
             os.makedirs(root)
             materialize(case, root)
-            cfg = api.load_config()
+            cfg = api.load_config(public_config_path())
             plan = api.plan(root, case.get("model", "mock"), cfg=cfg, out_dir=os.path.join(home, "out"))
     finally:
         for k, v in saved.items():

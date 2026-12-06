@@ -1,0 +1,149 @@
+{
+ "language": "en",
+ "themes": [
+  "School & exams",
+  "Family, travel & events",
+  "Health & medical",
+  "Money, insurance & official documents",
+  "Home & housing",
+  "Work & study",
+  "PC, IT & software",
+  "Secrets & credentials",
+  "Photos & images",
+  "Other"
+ ],
+ "roles": {
+  "photo": "Photos & images",
+  "it": "PC, IT & software",
+  "sensitive": "Secrets & credentials",
+  "other": "Other",
+  "photo_kind": "photo"
+ },
+ "kinds": [
+  "document",
+  "photo of a document",
+  "screenshot",
+  "photo",
+  "other"
+ ],
+ "unsure_title_pattern": "(?i)unknown|unclear|unreadable|cannot (?:read|determine)|unidentified|untitled",
+ "rules": {
+  "never_delete_themes": [
+   "Money, insurance & official documents",
+   "Secrets & credentials",
+   "Health & medical",
+   "Work & study"
+  ],
+  "installer_stale_days": 90,
+  "llm_file_types": [
+   "pdf",
+   "office",
+   "text",
+   "archive"
+  ],
+  "llm_image_types": [
+   "image"
+  ]
+ },
+ "apply": {
+  "organized_dir": "_organized",
+  "quarantine_dir": "_to_delete",
+  "min_age_days": 7
+ },
+ "sensitive_content_patterns": [
+  "(?<!\\d)(?:\\d[ -]?){15,16}(?!\\d)",
+  "(?i)password|passcode|\\bPIN\\b|recovery code|backup codes?|social security number|\\bSSN\\b|パスワード"
+ ],
+ "theme_keywords": {
+  "Secrets & credentials": "(?i)\\.1pux$|\\.1pif$|1PasswordExport|lastpass_export|bitwarden_export|password|passcode|recovery[-_ ]?code|backup[-_ ]?codes?|\\.mobileconfig$|\\.kdbx$|\\.pem$|\\.ppk$|private[-_ ]?key|id_rsa|W-?2\\b|social security|\\bSSN\\b",
+  "Health & medical": "(?i)hospital|clinic|prescription|medical|diagnos|vaccin|insurance claim|lab results|health check",
+  "Money, insurance & official documents": "(?i)invoice|receipt|statement|tax|1099|insurance|policy|contract|payslip|pay stub|mortgage|passport|visa|certificate|quotation|estimate",
+  "Work & study": "(?i)resume|curriculum vitae|\\bcv\\b|offer letter|cover letter|job description|certification|syllabus|lecture|thesis",
+  "Home & housing": "(?i)lease|rent|landlord|hoa\\b|homeowner|utility|electricity bill|repair|warranty|floor ?plan",
+  "PC, IT & software": "(?i)driver|firmware|bios|setup|install|\\.appimage$|\\.crx$|user[-_ ]?manual|\\.iso$|\\.reg$|requirements\\.txt|\\.py$|\\.ps1$",
+  "School & exams": "(?i)report card|transcript|admission|enrol?lment|graduation|exam|syllabus|parent[- ]teacher|school",
+  "Family, travel & events": "(?i)trip|travel|itinerary|flight|boarding pass|hotel|booking|wedding|funeral|reunion"
+ },
+ "ollama_url": "http://127.0.0.1:11434",
+ "models": [
+  "qwen3.5:4b",
+  "qwen3.5:9b",
+  "gemma4:e4b"
+ ],
+ "llm": {
+  "temperature": 0,
+  "num_ctx": 4096,
+  "timeout_sec": 180,
+  "text_chars": 900,
+  "image_px": 896
+ },
+ "targets": [
+  "~/Downloads"
+ ],
+ "profiles": {
+  "default": {
+   "keep_ext": [],
+   "keep_folders": false
+  },
+  "desktop": {
+   "keep_ext": [
+    ".lnk",
+    ".url"
+   ],
+   "keep_folders": true
+  },
+  "documents": {
+   "keep_ext": [],
+   "keep_folders": false,
+   "exclude_folders": [
+    "WindowsPowerShell",
+    "PowerShell",
+    "My Games",
+    "Paradox Interactive",
+    "Electronic Arts",
+    "Wondershare",
+    "ACD Systems",
+    "Koei",
+    "Visual Studio *",
+    "Adobe",
+    "Zoom",
+    "Custom Office Templates",
+    "Fax",
+    "Scanned Documents",
+    "Outlook Files",
+    "OneNote Notebooks",
+    "Rockstar Games",
+    "Ubisoft",
+    "Square Enix",
+    "Universe Sandbox"
+   ]
+  }
+ },
+ "schedule": {
+  "keep_runs": 30,
+  "lock_stale_hours": 6,
+  "health_timeout_sec": 3
+ },
+ "providers": {
+  "ollama": {
+   "type": "ollama"
+  },
+  "lmstudio": {
+   "type": "openai",
+   "base_url": "http://127.0.0.1:1234/v1",
+   "api_key_env": "",
+   "models": []
+  },
+  "claude": {
+   "type": "anthropic",
+   "enabled": false,
+   "api_key_env": "ANTHROPIC_API_KEY",
+   "allow_images": false,
+   "models": [
+    "claude-haiku-5-5"
+   ]
+  }
+ },
+ "photo_zip_pattern": "^(Photos(-\\d+)?-\\d{3}|AmazonPhotos|Photos)( \\(\\d+\\))?\\.zip$|-\\d{8}T\\d{6}Z-\\d+-\\d{3}\\.zip$|-\\d{3}( \\(\\d+\\))?\\.zip$",
+ "meaningless_name_pattern": "(?i)^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{20,}|download|file|document|image|untitled|無題|名称未設定|scan|\\d{8,}_\\d{3}|C\\d{15,}|[A-Z0-9]{12,}_)"
+}

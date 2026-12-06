@@ -82,6 +82,29 @@ impl Category {
     }
 }
 
+impl Category {
+    /// `as_str` の逆（計画 JSON の `category` の値から）。
+    pub fn parse(s: &str) -> Option<Category> {
+        use Category::*;
+        [
+            Installer, Archive, DiskImage, Pdf, Office, Text, Image, Raw, Video, Audio, Font, Code,
+            Partial, Other,
+        ]
+        .into_iter()
+        .find(|c| c.as_str() == s)
+    }
+
+    /// 種類から決まる役割（写真・IT）。`None` なら、ルールではテーマが決まらない。
+    fn media_role(self, roles: &crate::config::Roles) -> Option<&str> {
+        use Category::*;
+        match self {
+            Image | Raw | Video | Audio => Some(&roles.photo),
+            Installer | DiskImage | Font | Code => Some(&roles.it),
+            _ => None,
+        }
+    }
+}
+
 /// 拡張子（`.pdf` の形。大文字小文字は区別しない）から種類を決める。分からなければ [`Category::Other`]。
 pub fn category_of_ext(ext: &str) -> Category {
     use Category::*;
@@ -108,6 +131,43 @@ pub fn category_of_ext(ext: &str) -> Category {
         }
         _ => Other,
     }
+}
+
+// ---------- テーマ（キーワード） ----------
+
+/// ファイル名（パス）で決まればそれを優先。本文は「一番多く当たったテーマ」を採用する（1 語の偶然一致を避ける）。
+/// 決まらなければ空文字（ルールでは決まらない）。`rel_path` の区切りは `/`。
+pub fn keyword_theme(
+    cfg: &crate::config::Config,
+    rel_path: &str,
+    name: &str,
+    cat: Category,
+    text: &str,
+) -> String {
+    if cfg.is_photo_zip(name) {
+        return cfg.roles.photo.clone();
+    }
+    for (theme, re) in &cfg.theme_keywords {
+        if re.is_match(rel_path).unwrap_or(false) {
+            return theme.clone();
+        }
+    }
+    if !text.is_empty() {
+        // Python の max(hits, key=hits.get)：同数なら先に出てきた（設定の順で先の）テーマ。
+        let mut best: Option<(&str, usize)> = None;
+        for (theme, re) in &cfg.theme_keywords {
+            let n = re.find_iter(text).filter_map(|m| m.ok()).count();
+            if best.is_none_or(|(_, b)| n > b) {
+                best = Some((theme, n));
+            }
+        }
+        if let Some((theme, n)) = best {
+            if n >= 2 || (theme == cfg.roles.sensitive && n >= 1) {
+                return theme.to_string();
+            }
+        }
+    }
+    cat.media_role(&cfg.roles).unwrap_or("").to_string()
 }
 
 // ---------- 日付 ----------

@@ -17,8 +17,25 @@ CASES = sorted(glob.glob(os.path.join(CASES_DIR, "*.json")))
 def test_rules_vectors_are_up_to_date():
     """tests/golden/rules.json（ルール関数ごとの入出力。Rust 版の正解）が、いまの Python 版の出力と同じ。"""
     from tests.golden import gen_rules
-    with open(gen_rules.PATH, encoding="utf-8") as f:
-        assert f.read() == gen_rules.render(), "python -m tests.golden.gen_rules で書き直し、差分をレビューしてください"
+    for path, text in gen_rules.render_all().items():
+        assert os.path.exists(path), path
+        with open(path, encoding="utf-8") as f:
+            assert f.read() == text, f"{path}: python -m tests.golden.gen_rules で書き直し、差分をレビューしてください"
+
+
+def test_golden_files_hold_public_data_only():
+    """個人用の config.local.json のテーマ・キーワードが golden に混ざっていない（api.load_config() を引数なしで呼ぶと混ざる）。"""
+    with open(os.path.join(ROOT, "dlorg", "data", "config.json"), encoding="utf-8") as f:
+        public = json.load(f)
+    with open(os.path.join(CASES_DIR, "..", "config", "ja.json"), encoding="utf-8") as f:
+        ja = json.load(f)
+    assert list(ja["theme_keywords"]) == list(public["theme_keywords"])
+    assert ja["themes"] == public["themes"]
+    for path in glob.glob(os.path.join(CASES_DIR, "..", "**", "*.json"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        for theme in set(ja["themes"]) - set(public["themes"]):
+            assert theme not in text, (path, theme)
 
 
 def test_there_are_golden_cases():

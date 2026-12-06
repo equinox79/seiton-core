@@ -9,7 +9,7 @@ from __future__ import annotations
 import json, os, sys
 
 from dlorg import messages, rules
-from tests.golden.util import ROOT
+from tests.golden.util import ROOT, public_config_path
 
 PATH = os.path.join(ROOT, "tests", "golden", "rules.json")
 
@@ -77,6 +77,83 @@ YEAR_NAMES = [
 EXTS = sorted(set(e for s in rules.CATS.values() for e in s)) + [".unknown", "", ".EXE", ".PDF", ".txt.bak", ".ダウンロード"]
 
 
+CONFIG_DIR = os.path.join(ROOT, "tests", "golden", "config")
+
+KT_JA = [  # (パス, 本文)
+    ("請求書_2024.pdf", ""), ("病院の領収書.pdf", ""), ("sub/請求/x.txt", ""), ("TRIP_2024.pdf", ""), ("Flight.pdf", ""),
+    ("my.PEM", ""), ("backup.kdbx", ""), ("Resume_2024.docx", ""), ("memo.txt", ""), ("memo.txt", "病院 診察 の 請求"),
+    ("memo.txt", "診療 病院 診療"), ("memo.txt", "password: abc"), ("memo.txt", "パスワードは secret"), ("memo.txt", "ドライバ ドライバ"),
+    ("notes.txt", "模試 成績 卒業"), ("Photos-001.zip", ""), ("AmazonPhotos.zip", ""), ("Photos-3-001 (1).zip", ""),
+    ("x-20240105T123456Z-1-001.zip", ""), ("backup-001.zip", ""), ("IMG_0001.jpg", ""), ("clip.mp4", ""), ("song.mp3", ""),
+    ("setup_app.exe", ""), ("font.ttf", ""), ("script.py", ""), ("disk.iso", ""), ("data.bin", ""), ("留学のしおり.pdf", ""),
+    ("マンション管理組合 理事会.pdf", ""), ("確定申告.pdf", ""), ("INVOICE.PDF", ""), ("税金.txt", ""),
+    ("a.txt", "税 税"), ("a.txt", "保険 保険 病院"), ("a.txt", "x" * 50 + "年金"),
+]
+MEANINGLESS = [
+    "download.pdf", "Download (1).pdf", "file.txt", "document1.pdf", "IMG.png", "untitled.docx", "無題.txt", "名称未設定 1",
+    "scan0001.pdf", "Scan_2024.pdf", "12345678_001.pdf", "C123456789012345.pdf", "ABCDEFGHIJKL_x.pdf", "ABCDEFGHIJK_x.pdf",
+    "1b4e28ba-2fa1-11d2-883f-0016d3cca427.pdf", "0123456789abcdef0123.jpg", "0123456789abcdef012.jpg", "請求書.pdf",
+    "report.pdf", "my download.pdf", "Image_1.jpg", "２０２４.txt", "",
+]
+PHOTO_ZIP = ["Photos-001.zip", "Photos.zip", "AmazonPhotos.zip", "Photos-3-001.zip", "Photos (1).zip", "AmazonPhotos (2).zip",
+             "x-20240105T123456Z-1-001.zip", "foo-001.zip", "foo-001 (1).zip", "foo-01.zip", "Photos-001.ZIP", "Photos.rar",
+             "my-photos.zip", "a-20240105T123456Z-12-345.zip"]
+SENSITIVE_TEXT = ["パスワード: abc", "Password: x", "PASSWORD", "暗証番号は1234", "recovery code: 1", "Recovery Code", "マイナンバー",
+                  "個人番号", "passcode 1", "PIN 1234", "spinning", "backup codes", "social security number", "SSN 1", "no secrets",
+                  "リカバリーコード", ""]
+
+
+def _cfg(lang):
+    """同梱の公開データだけ（個人用 *.local.* は隔離）で、言語ごとの設定を読む。"""
+    import tempfile
+    from dlorg import api
+    saved = {k: os.environ.get(k) for k in ("SEITON_HOME", "SEITON_LANGUAGE")}
+    try:
+        with tempfile.TemporaryDirectory() as home:
+            os.environ["SEITON_HOME"] = home
+            os.environ["SEITON_LANGUAGE"] = lang
+            return api.load_config(public_config_path())      # 引数なしだと config.local.json が混ざる（util.py の注意）
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        messages.set_language("ja")
+
+
+def _kt_case(cfg, path, text):
+    name = path.split("/")[-1]
+    ext = os.path.splitext(name)[1].lower()
+    cat = rules.EXT2CAT.get(ext, "other")
+    it = rules.Item(path.replace("/", os.sep), name, ext, cat, 0, 0.0, 0, "")
+    return {"path": path, "text": text, "cat": cat, "theme": rules.keyword_theme(cfg, it, text)}
+
+
+def build_config(lang):
+    return _cfg(lang)
+
+
+def build_config_vectors(lang):
+    import re
+    cfg = _cfg(lang)
+    kt = list(KT_JA)
+    if lang == "en":
+        sd = os.path.join(ROOT, "samples", "en")
+        kt = [(fn, open(os.path.join(sd, fn), encoding="utf-8").read()) for fn in sorted(os.listdir(sd)) if fn != "gold.jsonl"]
+        kt += [("W2.pdf", ""), ("w-2 form.pdf", ""), ("my cv.docx", ""), ("cvs.docx", ""), ("HOA rules.pdf", ""), ("Hoa.pdf", ""),
+               ("TRIP.PDF", ""), ("sub/invoice/x.txt", ""), ("x.txt", "invoice tax"), ("x.txt", "tax"), ("x.txt", "password 1"),
+               ("x.txt", "passcode"), ("IMG_1.jpg", ""), ("id_rsa", ""), ("private key.pem", "")]
+    return {
+        "language": lang,
+        "keyword_theme": [_kt_case(cfg, p, t) for p, t in kt],
+        "meaningless_name": [{"name": n, "out": bool(re.search(cfg["meaningless_name_pattern"], n))} for n in MEANINGLESS],
+        "photo_zip": [{"name": n, "out": bool(re.search(cfg["photo_zip_pattern"], n))} for n in PHOTO_ZIP],
+        "sensitive_words": [{"text": t, "out": bool(re.compile(cfg["sensitive_content_patterns"][1], re.I).search(t))}
+                            for t in SENSITIVE_TEXT],
+    }
+
+
 def build():
     messages.set_language("ja")
     why_of = {messages.tr("why.notion"): "notion", messages.tr("why.copy_suffix"): "copy_suffix",
@@ -106,22 +183,39 @@ def build():
     return out
 
 
-def render() -> str:
-    return json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
+def _dump(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, indent=1) + "\n"
+
+
+def render_all() -> dict:
+    """{書くパス: 中身}。rules.json（関数ごとの入出力）と、言語ごとの設定（config/<言語>.json＝読み込み後の設定）と
+    設定の正規表現のベクトル（config/<言語>.vectors.json）。"""
+    out = {PATH: _dump(build())}
+    for lang in ("ja", "en"):
+        out[os.path.join(CONFIG_DIR, f"{lang}.json")] = _dump(build_config(lang))
+        out[os.path.join(CONFIG_DIR, f"{lang}.vectors.json")] = _dump(build_config_vectors(lang))
+    return out
+
+
+def render() -> str:           # 互換：rules.json だけ
+    return _dump(build())
 
 
 def main(argv):
-    text = render()
-    if "--check" in argv:
-        old = open(PATH, encoding="utf-8").read() if os.path.exists(PATH) else None
-        if old != text:
-            print("違う:", PATH)
-            return 1
-        return 0
-    with open(PATH, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    print("書いた:", PATH)
-    return 0
+    files = render_all()
+    bad = 0
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    for path, text in files.items():
+        if "--check" in argv:
+            old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+            if old != text:
+                bad += 1
+                print("違う:", path)
+        else:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            print("書いた:", path)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
