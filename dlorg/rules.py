@@ -3,6 +3,8 @@ from __future__ import annotations
 import collections, datetime, hashlib, os, re, time
 from dataclasses import dataclass, field
 
+from .messages import tr
+
 CATS = {
     "installer": {".exe", ".msi", ".msix", ".appx", ".appxbundle", ".dmg", ".pkg", ".apk"},
     "archive": {".zip", ".7z", ".rar", ".lzh", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".cab"},
@@ -175,18 +177,18 @@ def normalize_name(it: Item, existing_lower: set) -> tuple[str, str]:
     n, why = it.name, []
     m = NOTION.match(n)
     if m:
-        n = m.group(1); why.append("Notion書き出しのUUID接頭辞を除去")
+        n = m.group(1); why.append(tr("why.notion"))
     if COPYSUF.search(n):
         cand = COPYSUF.sub("", n)
         if cand.lower() not in existing_lower:
-            n = cand; why.append("ブラウザ連番(n)を除去")
+            n = cand; why.append(tr("why.copy_suffix"))
     d, end = date_from_name(n)
     if d and end:
         rest = n[end:].lstrip("_ 　-")
         norm = f"{d}{rest}" if rest[:1] in (".", "～", "~") else f"{d}_{rest}"
         if norm != n:
-            n = norm; why.append("先頭日付をYYYY-MM-DDに統一")
-    return (n, "・".join(why)) if n != it.name else ("", "")
+            n = norm; why.append(tr("why.date_prefix"))
+    return (n, tr("why.join").join(why)) if n != it.name else ("", "")
 
 
 def luhn_ok(digits: str) -> bool:
@@ -263,26 +265,26 @@ def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | 
         it.year = year_of(it)
         age = (now - it.mtime) / 86400
         if it.rel in dup_keep:
-            it.verdict = "削除候補"; it.reasons.append(f"完全重複（残す側: {dup_keep[it.rel]}）")
+            it.verdict = "削除候補"; it.reasons.append(tr("why.dup", keep=dup_keep[it.rel]))
         elif it.cat == "partial":
-            it.verdict = "削除候補"; it.reasons.append("ダウンロード途中のファイル")
+            it.verdict = "削除候補"; it.reasons.append(tr("why.partial"))
         elif it.rel in superseded:
-            it.verdict = "削除候補"; it.reasons.append("同じソフトの新しい版が別にある")
+            it.verdict = "削除候補"; it.reasons.append(tr("why.newer_version"))
         elif it.cat == "installer" and age > R["installer_stale_days"]:
-            it.verdict = "削除候補"; it.reasons.append(f"{R['installer_stale_days']}日以上前のインストーラ（再入手可）")
+            it.verdict = "削除候補"; it.reasons.append(tr("why.old_installer", days=R["installer_stale_days"]))
         elif it.depth > 0 and it.top in driver_dirs:
-            it.verdict = "削除候補"; it.reasons.append(f"ドライバ展開フォルダ {it.top}（再入手可）")
+            it.verdict = "削除候補"; it.reasons.append(tr("why.driver_folder", top=it.top))
         elif it.depth > 0 and it.top in saved_page_dirs:
-            it.verdict = "削除候補"; it.reasons.append("保存したWebページの付属ファイル")
+            it.verdict = "削除候補"; it.reasons.append(tr("why.web_page_files"))
         elif it.depth == 0 and it.cat == "archive" and os.path.splitext(it.name)[0] in top_dirs \
                 and dirs.get(os.path.splitext(it.name)[0], 0) > 0:
-            it.verdict = "要確認"; it.reasons.append("同名の展開済みフォルダあり（どちらか一方で十分）")
+            it.verdict = "要確認"; it.reasons.append(tr("why.extracted_twin"))
         if text and (sens_words.search(text) or has_card_number(text)):
             it.theme = RL["sensitive"]
         if it.theme in R["never_delete_themes"] and it.verdict == "削除候補" and it.rel not in dup_keep:
-            it.verdict = "残す"; it.reasons.append("重要書類のため削除対象外")
+            it.verdict = "残す"; it.reasons.append(tr("why.important_kept"))
         if it.theme == RL["sensitive"]:
-            it.reasons.append("パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ")
+            it.reasons.append(tr("why.secrets"))
         # 改名（ルール分）
         if it.depth == 0 and it.verdict != "削除候補" and not re.search(cfg["photo_zip_pattern"], it.name) \
                 and it.cat not in ("image", "raw", "video", "audio"):
@@ -302,9 +304,9 @@ def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | 
     extra = []
     for d in sorted(top_dirs):
         if dirs.get(d, 0) == 0:
-            extra.append(("削除候補", d, "空フォルダ"))
+            extra.append(("削除候補", d, tr("why.empty_folder")))
         elif d.startswith("新しいフォルダー") or d.lower().startswith("new folder"):
-            extra.append(("要確認", d, "仮名フォルダ：中身に合わせて改名"))
+            extra.append(("要確認", d, tr("why.placeholder_folder")))
     return extra
 
 
@@ -326,11 +328,11 @@ def finalize(items: list[Item], cfg=None):
         if lt == RL["sensitive"]:
             it.theme = RL["sensitive"]
         elif L.get("is_sensitive") and it.theme != RL["sensitive"]:
-            it.reasons.append("個人情報を含む可能性（LLM判定）")
+            it.reasons.append(tr("why.personal"))
         title = (L.get("title") or "").strip()
         if title and not it.new_name and it.meaningless:
             if unsure.search(title) or float(L.get("confidence") or 0) < 0.3:
-                it.reasons.append("LLMも中身を判断できず（名前は変えない）")
+                it.reasons.append(tr("why.llm_unsure"))
             else:
                 title = sanitize(title, it.ext)
                 date = (L.get("doc_date") or "").strip()
@@ -356,6 +358,6 @@ def finalize(items: list[Item], cfg=None):
         while cand.lower() in box:
             cand = f"{stem}_{n}{ext}"; n += 1
         if cand != it.new_name:
-            it.reasons.append("同じ名前の提案があるため連番を付加")
+            it.reasons.append(tr("why.numbered"))
         it.new_name = cand
         box.add(cand.lower())
