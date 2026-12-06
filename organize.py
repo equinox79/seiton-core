@@ -207,8 +207,8 @@ def _load_plan(path):
 
 def _wants_json_on_stdout(args):
     """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
-    if args[:1] == ["serve"]:
-        return True                       # 1行目に接続情報のJSONを出す。表示はすべて標準エラー
+    if args[:1] in (["serve"], ["mcp"]):
+        return True                       # serve は1行目に接続情報のJSON、mcp は標準出力がプロトコル専用。表示はすべて標準エラー
     if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"]):
         return "--json" in args
     if args[:1] == ["plan"]:
@@ -287,6 +287,10 @@ def _run(args):
     ps.add_argument("--out", default=out_default)
     ps.add_argument("--verbose", action="store_true", help=tr("help.verbose"))
     ps.add_argument("--print-openapi", action="store_true", help=tr("help.print_openapi"))
+    pm = sub.add_parser("mcp", help=tr("help.mcp"))
+    pm.add_argument("--out", default=out_default)
+    pm.add_argument("--read-only", action="store_true", help=tr("help.mcp_read_only"))
+    pm.add_argument("--allow-cloud", action="store_true", help=tr("help.mcp_allow_cloud"))
     pa = sub.add_parser("apply", help=tr("help.apply"))
     pa.add_argument("plan", help=tr("help.apply_plan"))
     pa.add_argument("--execute", action="store_true", help=tr("help.execute"))
@@ -327,6 +331,17 @@ def _run(args):
         if a.json:
             emit_json({"schema_version": api.SCHEMA_VERSION, "command": "undo", **r})
         return EXIT_PARTIAL if r["skipped"] else EXIT_OK
+    if a.cmd == "mcp":
+        from dlorg import mcp_server
+        ok, why = mcp_server.available()
+        if not ok:
+            raise CliError(EXIT_INPUT, tr("cli.mcp_missing", why=why))
+        log(tr("cli.mcp_ready", ro=a.read_only, cloud=a.allow_cloud))
+        try:
+            mcp_server.serve_stdio(cfg, a.out, read_only=a.read_only, allow_cloud=a.allow_cloud)
+        except KeyboardInterrupt:
+            pass
+        return EXIT_OK
     if a.cmd == "serve":
         if a.print_openapi:
             emit_json(server.openapi_spec())

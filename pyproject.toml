@@ -16,7 +16,8 @@ dependencies = ["pypdf>=4"]          # PDF の本文（BSD）。重いものは�
 images = ["pypdfium2>=4", "pillow>=10"]   # 画像の縮小・スキャンPDFの画像化（どちらも許容的ライセンス）
 pymupdf = ["pymupdf>=1.24"]              # 任意：入っていれば PDF・画像の読み取りに優先して使う（AGPL-3.0。使う人が決める）
 magika = ["magika>=0.6"]                 # 任意：拡張子で分からないファイルを内容から見分ける検出器（ONNX ランタイムが重い。config の "detectors" に "magika"）
-dev = ["pytest>=8", "jsonschema>=4", "pypdfium2>=4", "pillow>=10"]
+mcp = ["mcp>=2"]                         # 任意：MCP サーバー（seiton mcp。Claude など呼び出し側 AI から plan / explain / apply_plan を使う）
+dev = ["pytest>=8", "jsonschema>=4", "pypdfium2>=4", "pillow>=10", "mcp>=2"]
 exe = ["pyinstaller>=6", "pypdfium2>=4", "pillow>=10"]          # build_exe.ps1 で seiton.exe を作る（Tauri の sidecar など）
 
 [project.scripts]
