@@ -49,7 +49,7 @@ class Client:
         while time.time() < end:
             st, j = self.call("GET", f"/jobs/{job_id}")
             assert st == 200
-            if j["status"] in ("done", "error"):
+            if j["status"] in ("done", "error", "cancelled"):
                 return j
             time.sleep(0.05)
         raise AssertionError("job did not finish")
@@ -256,6 +256,59 @@ def test_plan_request_errors_are_400_code_3(api_, folder, body, msg):
     st, r = api_.call("POST", "/plan", body)
     assert st == 400 and r["error"]["code"] == 3 and msg in r["error"]["message"]
     assert api_.call("GET", "/jobs")[1]["jobs"] == []                                   # ジョブは作られない
+
+
+# ---------- ジョブの中断・進捗 ----------
+@pytest.fixture
+def slow_inbox(tmp_path, make_file, monkeypatch):
+    """LLM に回る6件のフォルダ。1件ごとに少し待つので、実行中に中断できる。"""
+    from dlorg import api as core
+    for i in range(6):
+        make_file(f"Slow/0f8fad5b-d9cb-469f-a165-70867728950{i}.txt", f"memo {i}", age_days=30)
+    real = core.ask
+
+    def slow(*a, **k):
+        time.sleep(0.15)
+        return real(*a, **k)
+    monkeypatch.setattr(core, "ask", slow)
+    return str(tmp_path / "Slow")
+
+
+def test_running_job_can_be_cancelled_and_keeps_the_partial_plan(api_, slow_inbox):
+    st, job = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})
+    assert st == 202 and job["position"] == {"target_index": 0, "done": 0, "total": 0, "current": ""}
+    end = time.time() + 20
+    while time.time() < end:                                           # 進捗（position）が動くのを待つ
+        j = api_.call("GET", f"/jobs/{job['job_id']}")[1]
+        if j["position"]["done"] >= 1:
+            break
+        time.sleep(0.02)
+    assert j["position"]["total"] == 6 and j["position"]["current"].endswith(".txt")
+    st, r = api_.call("POST", f"/jobs/{job['job_id']}/cancel")
+    assert st == 202 and r["job_id"] == job["job_id"]
+    done = api_.wait(job["job_id"])
+    assert done["status"] == "cancelled" and done["result"]["cancelled"] is True
+    plan = done["result"]["plans"][0]
+    jsonschema.validate(plan, PLAN_SCHEMA)
+    assert plan["cancelled"] and 0 < plan["llm_unfinished"] < 6
+    assert api_.call("POST", f"/jobs/{job['job_id']}/cancel")[0] == 409          # もう終わっている
+    st, e = api_.call("POST", "/apply", {"job_id": job["job_id"]})              # 中断したジョブは、そのまま実行しない
+    assert st == 409 and e["error"]["code"] == 3 and "中断" in e["error"]["message"]
+
+
+def test_queued_job_is_cancelled_without_running(api_, slow_inbox):
+    first = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    second = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    st, r = api_.call("POST", f"/jobs/{second['job_id']}/cancel")
+    assert st == 202 and r["status"] == "cancelled" and r["started_at"] is None
+    assert api_.wait(first["job_id"])["status"] == "done"                        # 先のジョブは影響を受けない
+    j = api_.call("GET", f"/jobs/{second['job_id']}")[1]
+    assert j["status"] == "cancelled" and j["result"] == {"exit_code": 0, "plans": [], "cancelled": True}
+
+
+def test_cancel_unknown_job_is_404(api_):
+    st, e = api_.call("POST", "/jobs/0123456789ab/cancel")
+    assert st == 404 and e["error"]["code"] == 3
 
 
 def test_error_messages_follow_the_language(api_, folder):

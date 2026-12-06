@@ -23,6 +23,7 @@
   2 引数エラー   3 入力エラー（計画・ログ・対象フォルダが読めない／不正）
   4 LLM に接続できない（plan。LLMへの問い合わせが全部失敗。計画JSON自体は出力される）
   5 クラウドLLMへの送信が確認されていない（対話端末で確認するか --allow-cloud。何も送っていない）
+  130 plan を Ctrl+C で中断した（そこまでの計画は書き出す。未判定の分は「要確認」で、apply は動かさない）
 --json のとき入力エラーは {"error": {"code": 3, "message": "..."}} を標準出力に出す。
 
 モデルの選び方（--model）: qwen3.5:4b（Ollama）／ lmstudio/モデル名（config.json の providers）／ claude（既定モデル）
@@ -30,7 +31,7 @@
   画像は allow_images=true のときだけ、初回は送る内容を確認する。APIキーは環境変数（api_key_env）。
 """
 from __future__ import annotations
-import argparse, copy, csv, datetime, difflib, json, os, re, sys, unicodedata
+import argparse, contextlib, copy, csv, datetime, difflib, json, os, re, signal, sys, threading, unicodedata
 
 from dlorg import api, rules, llm, report, paths, runner, goldsuggest, server
 from dlorg.messages import tr, language
@@ -41,6 +42,7 @@ load_cfg, default_target, safe = api.load_config, api.default_target, api._safe
 Cache, ask, snippets_for = api.Cache, api.ask, api.snippets_for
 
 EXIT_OK, EXIT_PARTIAL, EXIT_USAGE, EXIT_INPUT, EXIT_LLM, EXIT_CONSENT = 0, 1, 2, 3, 4, 5
+EXIT_INTERRUPTED = 130      # plan を Ctrl+C で中断した（そこまでの計画は書き出す。慣例どおり 128 + SIGINT）
 _to_stderr = False          # JSONを標準出力に出すときは、人向けの表示を標準エラーへ回す
 
 
@@ -75,11 +77,32 @@ def make_confirm(allow_cloud):
 
 
 # ---------- plan ----------
-def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None):
+@contextlib.contextmanager
+def cancel_on_ctrl_c():
+    """Ctrl+C を「中断の依頼」にする。1回目は、いまの1件が終わったら止まる（立てた Event を返す）。2回目は即時に終了。"""
+    stop = threading.Event()
+    if threading.current_thread() is not threading.main_thread():
+        yield stop
+        return
+
+    def handler(signum, frame):
+        if stop.is_set():
+            raise KeyboardInterrupt
+        stop.set()
+        log(tr("cli.interrupt_wait"))
+    old = signal.signal(signal.SIGINT, handler)
+    try:
+        yield stop
+    finally:
+        signal.signal(signal.SIGINT, old)
+
+
+def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None, cancel=None):
     """HTML/CSV を書き、(HTMLのパス, meta, 計画dict) を返す。target は api.resolve_targets の1件。"""
     root = target["path"]
     items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images, limit=limit,
-                                        prepared=prepared, progress=log, confirm=confirm, options=target["options"])
+                                        prepared=prepared, progress=log, confirm=confirm, options=target["options"],
+                                        cancel=cancel)
     base = os.path.join(out_dir, f"plan_{target['label']}_{safe(model)}")
     report.write_plan_outputs(items, extra, root, model, meta, base)
     log(tr("cli.plan_out", path=base + ".html"))
@@ -370,19 +393,26 @@ def _run(args):
             raise CliError(EXIT_INPUT, tr("cli.folder_missing", path=tr("cli.list_sep").join(missing)))
         os.makedirs(a.out, exist_ok=True)
         confirm, multi, plans, code = make_confirm(a.allow_cloud), len(targets) > 1, [], EXIT_OK
-        for t in targets:
-            if multi:
-                log(tr("cli.target_header", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
-            _, meta, plan = run_plan(cfg, t, a.model, a.out, a.images, a.limit, confirm=confirm)
-            plans.append(plan)
-            if a.json and a.json != "-":
-                dest = plan_json_path(a.json, t["label"], multi)
-                api.save_plan(plan, dest)
-                log(tr("cli.plan_json", path=dest))
-            if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
-                log(tr("cli.llm_unreachable", model=a.model, n=meta["llm_targets"]))
-                code = EXIT_LLM
-        if a.json == "-":
+        with cancel_on_ctrl_c() as stop:
+            for t in targets:
+                if stop.is_set():
+                    code = EXIT_INTERRUPTED
+                    break
+                if multi:
+                    log(tr("cli.target_header", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
+                _, meta, plan = run_plan(cfg, t, a.model, a.out, a.images, a.limit, confirm=confirm, cancel=stop)
+                plans.append(plan)
+                if a.json and a.json != "-":
+                    dest = plan_json_path(a.json, t["label"], multi)
+                    api.save_plan(plan, dest)
+                    log(tr("cli.plan_json", path=dest))
+                if meta["cancelled"]:
+                    log(tr("cli.plan_cancelled"))
+                    code = EXIT_INTERRUPTED
+                elif meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
+                    log(tr("cli.llm_unreachable", model=a.model, n=meta["llm_targets"]))
+                    code = EXIT_LLM
+        if a.json == "-" and plans:
             emit_json(plans if multi else plans[0])         # 複数の対象のときは、対象の順の配列
         return code
     root = api._expand(a.target)

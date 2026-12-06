@@ -69,6 +69,47 @@ def test_plan_iter_can_be_cancelled_between_files(cfg, folder, tmp_path):
     assert last["event"] == "done" and last["plan"]["cancelled"] and last["plan"]["llm_unfinished"] == 3
 
 
+def test_ctrl_c_asks_to_stop_once_and_quits_the_second_time():
+    import signal
+    import organize
+    before = signal.getsignal(signal.SIGINT)
+    with organize.cancel_on_ctrl_c() as stop:
+        assert not stop.is_set()
+        signal.raise_signal(signal.SIGINT)                    # 1回目：中断の依頼
+        assert stop.is_set()
+        with pytest.raises(KeyboardInterrupt):                # 2回目：即時に終了
+            signal.raise_signal(signal.SIGINT)
+    assert signal.getsignal(signal.SIGINT) is before          # 元に戻す
+
+
+def test_cli_plan_cancelled_writes_the_partial_plan_and_exits_130(folder, tmp_path, monkeypatch, capsys):
+    import contextlib
+    import organize
+    from dlorg import paths
+    monkeypatch.setenv("SEITON_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(paths, "local_bases", lambda: [str(tmp_path / "home")])
+
+    class PressedDuringPlanning:
+        """最初の確認（対象に入る前）では未押下、LLM に問い合わせる前には押されている。"""
+        calls = 0
+
+        def is_set(self):
+            self.calls += 1
+            return self.calls > 1
+
+    @contextlib.contextmanager
+    def already_pressed():
+        yield PressedDuringPlanning()
+    monkeypatch.setattr(organize, "cancel_on_ctrl_c", already_pressed)
+    out = str(tmp_path / "out")
+    code = organize.main(["plan", "--model", "mock", "--target", folder, "--out", out, "--json", "-"])
+    cap = capsys.readouterr()
+    assert code == organize.EXIT_INTERRUPTED == 130
+    plan = json.loads(cap.out)
+    assert plan["cancelled"] and plan["llm_unfinished"] == 6
+    assert all(e["action"] == "review" for e in plan["entries"])
+
+
 def test_english_cancel_reason_has_no_japanese(cfg, folder, tmp_path, monkeypatch):
     import re
     from dlorg import messages
