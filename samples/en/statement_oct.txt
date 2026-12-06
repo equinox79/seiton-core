@@ -1,0 +1,4 @@
+Monthly account statement
+Period: 2025-10-01 to 2025-10-31
+Opening balance: $2,410.55
+Closing balance: $2,873.10

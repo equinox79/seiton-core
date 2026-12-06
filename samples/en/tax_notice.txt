@@ -1,0 +1,5 @@
+Department of Revenue (example)
+Property Tax Notice for tax year 2025
+Issued: 2025-07-01
+Amount due: $1,820.00
+Payable in two installments.

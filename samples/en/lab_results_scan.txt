@@ -1,0 +1,5 @@
+Northside Clinic - Laboratory Report
+Collected: 2025-02-11
+Cholesterol total: 182 mg/dL
+Glucose fasting: 92 mg/dL
+All values within the reference range.

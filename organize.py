@@ -137,8 +137,8 @@ def score(gold, out, rl=None):
     }
 
 
-def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confirm=None):
-    gold_file = paths.resolve("eval", "gold.jsonl", lang=cfg.get("language"))
+def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confirm=None, gold_path=None):
+    gold_file = gold_path or paths.resolve("eval", "gold.jsonl", lang=cfg.get("language"))
     log(tr("cli.gold_file", path=gold_file))
     gold = [json.loads(l) for l in open(gold_file, encoding="utf-8") if l.strip()]
     items, dirs = rules.scan(root, exclude=paths.self_dirs())
@@ -270,7 +270,8 @@ def _run(args):
             p.add_argument("--models", nargs="+", default=cfg["models"] + ["mock"],
                            help=tr("help.models"))
             p.add_argument("--gold-only", action="store_true", help=tr("help.gold_only"))
-    pg = sub.add_parser("gold-suggest", help=tr("help.gs"))
+            p.add_argument("--gold", metavar="PATH", help=tr("help.gold"))
+    pg =sub.add_parser("gold-suggest", help=tr("help.gs"))
     pg.add_argument("--target", default=default_target(), help=tr("help.gs_target"))
     pg.add_argument("--model", default=cfg["models"][0], help=tr("help.gs_model"))
     pg.add_argument("--kinds", nargs="+", choices=goldsuggest.KINDS, default=list(goldsuggest.KINDS), help=tr("help.gs_kinds"))
@@ -419,7 +420,10 @@ def _run(args):
     if not os.path.isdir(root):
         raise CliError(EXIT_INPUT, tr("cli.folder_missing", path=root))
     os.makedirs(a.out, exist_ok=True)
-    run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit, confirm=make_confirm(a.allow_cloud))
+    if a.gold and not os.path.isfile(a.gold):
+        raise CliError(EXIT_INPUT, tr("cli.gold_missing", path=a.gold))
+    run_compare(cfg, root, a.models, a.out, a.gold_only, a.images, a.limit, confirm=make_confirm(a.allow_cloud),
+                gold_path=a.gold)
 
 
 if __name__ == "__main__":

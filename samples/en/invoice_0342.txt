@@ -1,0 +1,5 @@
+INVOICE #0342
+Example Web Services LLC
+Date: 2025-01-15
+Hosting plan, annual: $240.00
+Due: 2025-02-15
