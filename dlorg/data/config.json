@@ -19,7 +19,11 @@
   "targets": ["~/Downloads"],
   "profiles": {
     "default": {"keep_ext": [], "keep_folders": false},
-    "desktop": {"keep_ext": [".lnk", ".url"], "keep_folders": true}
+    "desktop": {"keep_ext": [".lnk", ".url"], "keep_folders": true},
+    "documents": {"keep_ext": [], "keep_folders": false, "exclude_folders": [
+      "WindowsPowerShell", "PowerShell", "My Games", "Paradox Interactive", "Electronic Arts", "Wondershare",
+      "ACD Systems", "Koei", "Visual Studio *", "Adobe", "Zoom", "Custom Office Templates", "Fax",
+      "Scanned Documents", "Outlook Files", "OneNote Notebooks", "Rockstar Games", "Ubisoft", "Square Enix"]}
   },
   "schedule": {
     "keep_runs": 30,

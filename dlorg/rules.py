@@ -69,16 +69,28 @@ def sha256(path):
     return h.hexdigest()
 
 
-def scan(root: str, exclude=(), keep_ext=(), keep_folders=False, detectors=()) -> tuple[list[Item], dict]:
+def _folder_excluder(patterns):
+    """exclude_folders：対象からの相対パス（/ 区切り。大文字小文字を区別しない。* ? 可）に合うフォルダは、中身ごと走査しない。"""
+    pats = [p.replace("\\", "/").strip("/").lower() for p in patterns if p and p.strip("/\\")]
+    if not pats:
+        return lambda rel: False
+    import fnmatch
+    return lambda rel: any(fnmatch.fnmatchcase(rel.replace("\\", "/").lower(), p) for p in pats)
+
+
+def scan(root: str, exclude=(), keep_ext=(), keep_folders=False, detectors=(), exclude_folders=()) -> tuple[list[Item], dict]:
     """exclude: 走査しないフォルダ（このツール自身など）。
     detectors: 拡張子で種類が決まらない（"other" の）ファイルだけ、内容から種類を調べる（dlorg/detect.py）。拡張子はそのまま。
     keep_ext: この拡張子のファイルは計画に載せない（ショートカットなど。動かさない）。フォルダの中身としては数える。
-    keep_folders: True なら対象直下のフォルダには入らない（フォルダごと触らない。デスクトップ向け）。"""
+    keep_folders: True なら対象直下のフォルダには入らない（フォルダごと触らない。デスクトップ向け）。
+    exclude_folders: この名前（対象からの相対パス。* ? 可）のフォルダには入らない（アプリやゲームのデータ置き場など。ドキュメント向け）。"""
     items, dirs = [], {}
     ex = {os.path.normcase(os.path.abspath(e)) for e in exclude}
     keep = {e.lower() for e in keep_ext}
+    skip_dir = _folder_excluder(exclude_folders)
     for dp, dns, fns in os.walk(root):
-        dns[:] = [d for d in dns if os.path.normcase(os.path.abspath(os.path.join(dp, d))) not in ex]
+        dns[:] = [d for d in dns if os.path.normcase(os.path.abspath(os.path.join(dp, d))) not in ex
+                  and not skip_dir(os.path.relpath(os.path.join(dp, d), root))]
         reld = os.path.relpath(dp, root)
         if keep_folders and reld == ".":
             dns[:] = []

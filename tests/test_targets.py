@@ -68,14 +68,28 @@ def test_folder_holding_only_kept_files_is_not_an_empty_folder(tmp_path, make_fi
 
 # ---------- 対象の解決 ----------
 def test_profile_is_detected_from_the_folder_name(cfg, tmp_path):
-    assert api.target_options(cfg, str(tmp_path / "Desktop")) == {"profile": "desktop", "keep_ext": [".lnk", ".url"], "keep_folders": True}
+    assert api.target_options(cfg, str(tmp_path / "Desktop")) == {"profile": "desktop", "keep_ext": [".lnk", ".url"], "keep_folders": True, "exclude_folders": []}
     assert api.target_options(cfg, str(tmp_path / "desktop"))["profile"] == "desktop"
-    assert api.target_options(cfg, str(tmp_path / "Downloads")) == {"profile": "default", "keep_ext": [], "keep_folders": False}
+    assert api.target_options(cfg, str(tmp_path / "Downloads")) == {"profile": "default", "keep_ext": [], "keep_folders": False, "exclude_folders": []}
+    for n in ("Documents", "ドキュメント"):
+        o = api.target_options(cfg, str(tmp_path / n))
+        assert o["profile"] == "documents" and "Paradox Interactive" in o["exclude_folders"]
+
+
+def test_scan_skips_excluded_folders(tmp_path):
+    for rel in ("Paradox Interactive/game/a.bin", "Visual Studio 2022/b.txt", "memo/c.txt", "memo/Paradox Interactive/d.txt", "e.txt"):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x")
+    items, _ = rules.scan(str(tmp_path), exclude_folders=["paradox interactive", "Visual Studio *"])
+    assert sorted(i.rel.replace("\\", "/") for i in items) == ["e.txt", "memo/Paradox Interactive/d.txt", "memo/c.txt"]
 
 
 def test_entry_can_override_profile_and_options(cfg, tmp_path):
     o = api.target_options(cfg, str(tmp_path / "Inbox"), {"profile": "desktop", "keep_ext": [".lnk"]})
-    assert o == {"profile": "desktop", "keep_ext": [".lnk"], "keep_folders": True}
+    assert o == {"profile": "desktop", "keep_ext": [".lnk"], "keep_folders": True, "exclude_folders": []}
+    o = api.target_options(cfg, str(tmp_path / "Documents"), {"exclude_folders": ["Mine"]})
+    assert o["exclude_folders"] == ["Mine"]
     o = api.target_options(cfg, str(tmp_path / "Desktop"), {"profile": "default"})
     assert o["profile"] == "default" and o["keep_folders"] is False
 
