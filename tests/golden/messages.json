@@ -1,5 +1,8 @@
 {
  "ja": {
+  "api.cloud_sensitive": "機密の可能性があるためクラウドLLMには送らない",
+  "api.llm_error_reason": "LLMエラー: {err}",
+  "api.not_judged": "中断のため未判定（計画を作り直すと続きから）",
   "why.copy_suffix": "ブラウザ連番(n)を除去",
   "why.date_prefix": "先頭日付をYYYY-MM-DDに統一",
   "why.driver_folder": "ドライバ展開フォルダ {top}（再入手可）",
@@ -20,6 +23,9 @@
   "why.web_page_files": "保存したWebページの付属ファイル"
  },
  "en": {
+  "api.cloud_sensitive": "Not sent to a cloud LLM because it may be sensitive",
+  "api.llm_error_reason": "LLM error: {err}",
+  "api.not_judged": "Not judged because planning was cancelled (plan again to continue)",
   "why.copy_suffix": "Removed the browser's (n) copy number",
   "why.date_prefix": "Unified the leading date to YYYY-MM-DD",
   "why.driver_folder": "Extracted driver folder {top} (can be downloaded again)",
