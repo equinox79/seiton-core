@@ -7,7 +7,7 @@
 ファイルの移動・改名・削除は一切しない（計画を作るだけ）。計画の形は schema/plan.schema.json。
 """
 from __future__ import annotations
-import copy, datetime, hashlib, json, os, re, time
+import copy, datetime, functools, hashlib, json, os, re, time
 
 from . import extract, llm, messages, paths, rules
 from .messages import tr
@@ -412,8 +412,26 @@ def save_plan(plan_dict: dict, path: str) -> str:
 def _own_dirs(cfg: dict, root: str) -> list[str]:
     """整理済み・隔離フォルダは再整理しない（走査から除外）。"""
     a = cfg.get("apply", {})
-    return [os.path.join(root, a.get("organized_dir", "_整理済み")),
-            os.path.join(root, a.get("quarantine_dir", "_to_delete"))]
+    names = [a.get("organized_dir", "_整理済み"), a.get("quarantine_dir", "_to_delete")]
+    for n in _locale_box_names():                      # language を切り替えても、別の言語で作られた整理済みフォルダを再整理しない
+        if n not in names:
+            names.append(n)
+    return [os.path.join(root, n) for n in names]
+
+
+@functools.lru_cache(maxsize=1)
+def _locale_box_names() -> tuple[str, ...]:
+    """同梱のロケール（locales/*/config.json）が使う整理済み・隔離フォルダ名。"""
+    out = ["_整理済み", "_to_delete"]                  # 既定（ja）の名前
+    base = os.path.join(paths.DATA, "locales")
+    for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        try:
+            with open(os.path.join(base, d, "config.json"), encoding="utf-8") as f:
+                a = json.load(f).get("apply", {})
+        except (OSError, ValueError):
+            continue
+        out += [n for n in (a.get("organized_dir"), a.get("quarantine_dir")) if n and n not in out]
+    return tuple(out)
 
 
 # ---------- apply / undo ----------
