@@ -1,0 +1,50 @@
+"""golden の入力を一時フォルダに作り、Python 版の mock で計画を出して、揺れる項目を除く。"""
+from __future__ import annotations
+import base64, json, os, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CASES_DIR = os.path.join(ROOT, "tests", "golden", "cases")
+SAMPLES_EN = os.path.join(ROOT, "samples", "en")
+
+# 実行のたびに変わる・実装ごとに違ってよい項目（計画のトップ階層）。entries と summary は完全一致を求める。
+VOLATILE = ("generated_at", "seconds", "root", "prompt_version")
+
+
+def materialize(case: dict, root: str) -> None:
+    for d in case.get("dirs", []):
+        os.makedirs(os.path.join(root, *d.split("/")), exist_ok=True)
+    for f in case["files"]:
+        p = os.path.join(root, *f["path"].split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        data = base64.b64decode(f["base64"]) if "base64" in f else f["text"].encode("utf-8")
+        with open(p, "wb") as fh:
+            fh.write(data)
+        os.utime(p, (f["mtime"], f["mtime"]))
+
+
+def normalize(plan: dict) -> dict:
+    return {k: v for k, v in plan.items() if k not in VOLATILE}
+
+
+def run_case(case: dict) -> dict:
+    """case の入力から計画を作る。設定は同梱の公開データだけ（個人用 *.local.* と出力先は一時フォルダに隔離）。"""
+    from dlorg import api, messages
+    keys = ("SEITON_HOME", "SEITON_LANGUAGE")
+    saved = {k: os.environ.get(k) for k in keys}
+    try:
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as work:
+            os.environ["SEITON_HOME"] = home
+            os.environ["SEITON_LANGUAGE"] = case["language"]
+            root = os.path.join(work, "target")
+            os.makedirs(root)
+            materialize(case, root)
+            cfg = api.load_config()
+            plan = api.plan(root, case.get("model", "mock"), cfg=cfg, out_dir=os.path.join(home, "out"))
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        messages.set_language("ja")
+    return normalize(plan)

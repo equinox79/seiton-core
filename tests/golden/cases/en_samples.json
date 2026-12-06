@@ -1,0 +1,780 @@
+{
+ "name": "en_samples",
+ "language": "en",
+ "description": "英語ロケール。samples/en の合成サンプル35件（人が付けた gold が samples/en/gold.jsonl にある）",
+ "files": [
+  {
+   "path": "Notes_Chem_ch4.md",
+   "text": "# Chemistry - Chapter 4 review\nQuiz on Friday 2025-03-07.\n- Mole conversions\n- Balancing equations\n- Limiting reagents\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "api_notes.txt",
+   "text": "Service token for the example app\nEXAMPLE-NOT-A-REAL-KEY-0000\nrotate every 90 days\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "birthday_plan.txt",
+   "text": "Leo's 8th birthday party\n2025-07-26, 2 pm, backyard\nCake: chocolate\nGuests: 12 kids\nGames: treasure hunt, water balloons\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "boarding-pass-notes.txt",
+   "text": "Flight AB 1234 to Denver\n2025-12-20 gate B12 boarding 6:15\nSeat 14C\nVisiting family for the holidays\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "card_backup.txt",
+   "text": "Backup of the test card\nNumber: 4111 1111 1111 1111\nExpiry: 12/29\nThis is a well-known test number.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "course_outline.txt",
+   "text": "Intro to Statistics - course outline\nStarts 2025-09-02, 12 weeks\nWeek 1: descriptive statistics\nWeek 5: hypothesis testing\nFinal project due 2025-11-21\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "dentist reminder.txt",
+   "text": "Bright Smile Dental\nReminder: cleaning appointment on 2025-11-04 at 9:30\nPlease arrive 10 minutes early.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "expense_report.csv",
+   "text": "date,item,amount\n2025-06-03,Train ticket,42.00\n2025-06-03,Lunch with client,31.50\n2025-06-04,Taxi,18.75\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "invoice_0342.txt",
+   "text": "INVOICE #0342\nExample Web Services LLC\nDate: 2025-01-15\nHosting plan, annual: $240.00\nDue: 2025-02-15\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "itinerary_final.txt",
+   "text": "Trip itinerary - Lisbon\nDeparture: 2025-04-18, flight 7:40\nHotel: Casa Azul, 4 nights\nDay 2: Belem tower and pastel de nata tour\nReturn: 2025-04-22\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "lab_results_scan.txt",
+   "text": "Northside Clinic - Laboratory Report\nCollected: 2025-02-11\nCholesterol total: 182 mg/dL\nGlucose fasting: 92 mg/dL\nAll values within the reference range.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "lease_summary.txt",
+   "text": "Residential lease summary\nUnit 4B, Cedar Court (fictional)\nTerm: 2025-03-01 to 2026-02-28\nMonthly rent: $1,350\nPets: one cat allowed\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "license_terms.txt",
+   "text": "Example Editor Pro - license agreement\nVersion 5.0, 2025-02-14\nOne license per user, two devices.\nSupport included for 12 months.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "meeting_notes_q3.md",
+   "text": "# Q3 planning meeting\nDate: 2025-07-08\nAttendees: product, design, support\nDecisions:\n- Ship the export feature in September\n- Freeze scope on 2025-08-15\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "moving_checklist.md",
+   "text": "# Moving checklist\nMove date: 2025-08-30\n- Book truck\n- Change address with post office\n- Transfer internet service\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "plumber_quote.txt",
+   "text": "QuickFix Plumbing - Quote\nDate: 2025-05-22\nReplace kitchen faucet and shut-off valve\nEstimate: $285 including parts\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "poem draft.txt",
+   "text": "Morning on the lake\nthe water holds the whole sky\nand lets the heron through\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "policy_renewal.txt",
+   "text": "Harbor Auto Insurance\nPolicy renewal notice\nRenewal date: 2025-09-01\nPremium: $612 per year\nCoverage: liability and collision\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "prescription_note.txt",
+   "text": "Pharmacy receipt\nFilled: 2025-03-18\nItem: allergy tablets, 30 count\nRefills remaining: 2\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "readme_setup.txt",
+   "text": "Home server setup notes\nInstall Ubuntu 24.04, enable ssh, set up automatic updates.\nRun: sudo apt update && sudo apt upgrade\nBackups go to the external drive nightly.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "receipt_electric.txt",
+   "text": "Lakeside Electric - Bill\nBilling date: 2025-11-28\nUsage: 412 kWh\nAmount: $68.40\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "recipe.txt",
+   "text": "Weeknight tomato pasta\nBoil pasta. Simmer tomatoes with garlic and basil for 15 minutes. Toss together.\nServes 4.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "recovery_codes.txt",
+   "text": "Account recovery codes (example)\n1. 4821-9937\n2. 1605-3342\n3. 7719-0284\nKeep offline.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "report card.txt",
+   "text": "Maple Grove Middle School\nProgress Report, Spring Term 2025\nIssued: 2025-06-20\nMathematics: B+\nScience: A-\nEnglish: A\nAttendance: 97%\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "resume_v7.txt",
+   "text": "Jordan Example\nSoftware engineer, 6 years\nSkills: Python, SQL, cloud infrastructure\nExperience: Example Corp (2021-2025), Acme Labs (2019-2021)\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "router_firmware.txt",
+   "text": "Router firmware release notes\nVersion 3.2.1, released 2025-04-09\nFixes: dropped wifi connections, DNS leak\nKnown issue: guest network resets after reboot\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "scan_0041.txt",
+   "text": "Riverside High School\nMidterm Examination - Biology\nDate: 2025-05-12\nStudent: (blank)\nSection A: Cell structure (20 points)\nSection B: Genetics (30 points)\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "school_trip_form.txt",
+   "text": "Oakwood Elementary - Field Trip Permission Form\nTrip: Science Museum, 2025-10-09\nReturn this form by 2025-10-01.\nCost: $12 per student\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "script_backup.ps1",
+   "text": "# Nightly backup\n$src = 'D:\\Data'\n$dst = 'E:\\Backup'\nrobocopy $src $dst /MIR /R:1 /W:1\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "statement_oct.txt",
+   "text": "Monthly account statement\nPeriod: 2025-10-01 to 2025-10-31\nOpening balance: $2,410.55\nClosing balance: $2,873.10\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "tax_notice.txt",
+   "text": "Department of Revenue (example)\nProperty Tax Notice for tax year 2025\nIssued: 2025-07-01\nAmount due: $1,820.00\nPayable in two installments.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "vaccination.txt",
+   "text": "Immunization record\nTetanus booster administered 2025-01-30\nNext due: 2035-01\nClinic: Westside Family Practice\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "warranty_dishwasher.txt",
+   "text": "Dishwasher DW-200 warranty card\nPurchased: 2025-02-03\nWarranty: 2 years parts and labor\nKeep this card with the receipt.\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "wedding invite.txt",
+   "text": "You are invited to the wedding of Anna and Marco\nSaturday, 2025-09-13 at 4 pm\nGreen Valley Gardens\nRSVP by 2025-08-15\n",
+   "mtime": 1706184000
+  },
+  {
+   "path": "wifi.txt",
+   "text": "Home wifi\nSSID: ExampleHome\nPassword: correct-horse-battery-staple\n(do not share)\n",
+   "mtime": 1706184000
+  }
+ ],
+ "dirs": [],
+ "model": "mock",
+ "expected": {
+  "schema_version": 1,
+  "model": "mock",
+  "provider": "mock",
+  "cloud": false,
+  "profile": "default",
+  "language": "en",
+  "roles": {
+   "photo": "Photos & images",
+   "it": "PC, IT & software",
+   "sensitive": "Secrets & credentials",
+   "other": "Other",
+   "photo_kind": "photo"
+  },
+  "images": false,
+  "limit": 0,
+  "llm_targets": 16,
+  "llm_errors": 0,
+  "llm_skipped": 0,
+  "cancelled": false,
+  "llm_unfinished": 0,
+  "summary": {
+   "total": 35,
+   "keep": 35,
+   "delete_candidate": 0,
+   "review": 0,
+   "renamed": 2,
+   "sensitive": 2
+  },
+  "entries": [
+   {
+    "path": "Notes_Chem_ch4.md",
+    "type": "file",
+    "category": "text",
+    "size": 119,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "api_notes.txt",
+    "type": "file",
+    "category": "text",
+    "size": 83,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "School & exams",
+    "year": "2024",
+    "dest_dir": "2024/School & exams",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "birthday_plan.txt",
+    "type": "file",
+    "category": "text",
+    "size": 121,
+    "modified": "2024-01-25",
+    "sha256": "6270fd445227121722e65596d9b2d971aca8b1615e444ef0ceee09747fb90ba5",
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "boarding-pass-notes.txt",
+    "type": "file",
+    "category": "text",
+    "size": 101,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "card_backup.txt",
+    "type": "file",
+    "category": "text",
+    "size": 100,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "course_outline.txt",
+    "type": "file",
+    "category": "text",
+    "size": 152,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "dentist reminder.txt",
+    "type": "file",
+    "category": "text",
+    "size": 105,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "expense_report.csv",
+    "type": "file",
+    "category": "office",
+    "size": 104,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "invoice_0342.txt",
+    "type": "file",
+    "category": "text",
+    "size": 102,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "お金・保険・公的書類",
+    "year": "2024",
+    "dest_dir": "2024/お金・保険・公的書類",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "itinerary_final.txt",
+    "type": "file",
+    "category": "text",
+    "size": 148,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Family, travel & events",
+    "year": "2024",
+    "dest_dir": "2024/Family, travel & events",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "lab_results_scan.txt",
+    "type": "file",
+    "category": "text",
+    "size": 153,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "lease_summary.txt",
+    "type": "file",
+    "category": "text",
+    "size": 133,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Home & housing",
+    "year": "2024",
+    "dest_dir": "2024/Home & housing",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "license_terms.txt",
+    "type": "file",
+    "category": "text",
+    "size": 130,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "meeting_notes_q3.md",
+    "type": "file",
+    "category": "text",
+    "size": 154,
+    "modified": "2024-01-25",
+    "sha256": "7f154d134cef800524e5912369ae15d67d37b17f0e3435944069de736a5d0d90",
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "moving_checklist.md",
+    "type": "file",
+    "category": "text",
+    "size": 116,
+    "modified": "2024-01-25",
+    "sha256": "6d87201d171cd3ad94a6acdfc8481a593e31632c0c5673cee3692182bdb80db3",
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "plumber_quote.txt",
+    "type": "file",
+    "category": "text",
+    "size": 116,
+    "modified": "2024-01-25",
+    "sha256": "0eef15c590717467f0c9e7bf21e5f20844d42421ada4fd14ffb4098c1eb11016",
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "poem draft.txt",
+    "type": "file",
+    "category": "text",
+    "size": 77,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "policy_renewal.txt",
+    "type": "file",
+    "category": "text",
+    "size": 126,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Money, insurance & official documents",
+    "year": "2024",
+    "dest_dir": "2024/Money, insurance & official documents",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "prescription_note.txt",
+    "type": "file",
+    "category": "text",
+    "size": 89,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Health & medical",
+    "year": "2025",
+    "dest_dir": "2025/Health & medical",
+    "new_name": "2025-03-18_Pharmacy_receipt_Fil.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "readme_setup.txt",
+    "type": "file",
+    "category": "text",
+    "size": 167,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "PC・IT・ソフト",
+    "year": "2024",
+    "dest_dir": "2024/PC・IT・ソフト",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "receipt_electric.txt",
+    "type": "file",
+    "category": "text",
+    "size": 80,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "お金・保険・公的書類",
+    "year": "2024",
+    "dest_dir": "2024/お金・保険・公的書類",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "recipe.txt",
+    "type": "file",
+    "category": "text",
+    "size": 114,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Other",
+    "year": "2024",
+    "dest_dir": "2024/Other",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "recovery_codes.txt",
+    "type": "file",
+    "category": "text",
+    "size": 86,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Secrets & credentials",
+    "year": "2024",
+    "dest_dir": "2024/Secrets & credentials",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": true,
+    "reasons": [
+     "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
+    ]
+   },
+   {
+    "path": "report card.txt",
+    "type": "file",
+    "category": "text",
+    "size": 134,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "School & exams",
+    "year": "2024",
+    "dest_dir": "2024/School & exams",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "resume_v7.txt",
+    "type": "file",
+    "category": "text",
+    "size": 144,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "仕事・学習",
+    "year": "2024",
+    "dest_dir": "2024/仕事・学習",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "router_firmware.txt",
+    "type": "file",
+    "category": "text",
+    "size": 154,
+    "modified": "2024-01-25",
+    "sha256": "c51916168cc034e5788d850558698d1302163b37cf65bcbba6da7d0ecc4da243",
+    "action": "keep",
+    "theme": "PC・IT・ソフト",
+    "year": "2024",
+    "dest_dir": "2024/PC・IT・ソフト",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "scan_0041.txt",
+    "type": "file",
+    "category": "text",
+    "size": 156,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "School & exams",
+    "year": "2025",
+    "dest_dir": "2025/School & exams",
+    "new_name": "2025-05-12_Riverside_High_Schoo.txt",
+    "name_source": "llm",
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "school_trip_form.txt",
+    "type": "file",
+    "category": "text",
+    "size": 135,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "家族・旅行・行事",
+    "year": "2024",
+    "dest_dir": "2024/家族・旅行・行事",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "script_backup.ps1",
+    "type": "file",
+    "category": "code",
+    "size": 87,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "PC・IT・ソフト",
+    "year": "2024",
+    "dest_dir": "2024/PC・IT・ソフト",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "statement_oct.txt",
+    "type": "file",
+    "category": "text",
+    "size": 113,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Money, insurance & official documents",
+    "year": "2024",
+    "dest_dir": "2024/Money, insurance & official documents",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "tax_notice.txt",
+    "type": "file",
+    "category": "text",
+    "size": 140,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Money, insurance & official documents",
+    "year": "2024",
+    "dest_dir": "2024/Money, insurance & official documents",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "vaccination.txt",
+    "type": "file",
+    "category": "text",
+    "size": 111,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Health & medical",
+    "year": "2024",
+    "dest_dir": "2024/Health & medical",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "warranty_dishwasher.txt",
+    "type": "file",
+    "category": "text",
+    "size": 121,
+    "modified": "2024-01-25",
+    "sha256": "cdb8882fc61c65b1351ea0a439f4a42059550c961d04c45b84ea7275728733fe",
+    "action": "keep",
+    "theme": "Home & housing",
+    "year": "2024",
+    "dest_dir": "2024/Home & housing",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "wedding invite.txt",
+    "type": "file",
+    "category": "text",
+    "size": 118,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Family, travel & events",
+    "year": "2024",
+    "dest_dir": "2024/Family, travel & events",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "wifi.txt",
+    "type": "file",
+    "category": "text",
+    "size": 82,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "Secrets & credentials",
+    "year": "2024",
+    "dest_dir": "2024/Secrets & credentials",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": true,
+    "reasons": [
+     "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
+    ]
+   }
+  ]
+ }
+}

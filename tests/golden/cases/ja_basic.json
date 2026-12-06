@@ -1,0 +1,370 @@
+{
+ "name": "ja_basic",
+ "language": "ja",
+ "description": "日本語の既定設定。重複・機密・改名・インストーラ・ダウンロード途中・空フォルダ・入れ子",
+ "files": [
+  {
+   "path": "請求書_2024.txt",
+   "text": "請求書 2024-01-05 保険料 契約",
+   "mtime": 1704456000
+  },
+  {
+   "path": "dup.txt",
+   "text": "same",
+   "mtime": 1707048000
+  },
+  {
+   "path": "dup (1).txt",
+   "text": "same",
+   "mtime": 1707048000
+  },
+  {
+   "path": "pw.txt",
+   "text": "パスワード: abc",
+   "mtime": 1707048000
+  },
+  {
+   "path": "sub/note.txt",
+   "text": "メモ",
+   "mtime": 1707048000
+  },
+  {
+   "path": "sub/nested/議事録.txt",
+   "text": "議事録 2023-11-20 定例会議 決定事項",
+   "mtime": 1699272000
+  },
+  {
+   "path": "20200517_ハンドリング練習.txt",
+   "text": "練習メニュー",
+   "mtime": 1631880000
+  },
+  {
+   "path": "お知らせ.txt",
+   "text": "運動会のお知らせ 開催日 2024-10-12 小学校 体育館",
+   "mtime": 1706184000
+  },
+  {
+   "path": "download (3).txt",
+   "text": "領収書 2024-02-14 病院 診察料 保険診療",
+   "mtime": 1707480000
+  },
+  {
+   "path": "setup_app_v1.0.exe",
+   "base64": "AAFiaW5hcnk6c2V0dXBfYXBwX3YxLjAuZXhl",
+   "mtime": 1675080000
+  },
+  {
+   "path": "setup_app_v2.0.exe",
+   "base64": "AAFiaW5hcnk6c2V0dXBfYXBwX3YyLjAuZXhl",
+   "mtime": 1683720000
+  },
+  {
+   "path": "movie.mp4.crdownload",
+   "base64": "AAFiaW5hcnk6bW92aWUubXA0LmNyZG93bmxvYWQ=",
+   "mtime": 1709208000
+  },
+  {
+   "path": "photo.jpg",
+   "base64": "AAFiaW5hcnk6cGhvdG8uanBn",
+   "mtime": 1692360000
+  },
+  {
+   "path": "空白だけ.txt",
+   "text": "",
+   "mtime": 1707912000
+  }
+ ],
+ "dirs": [
+  "空",
+  "sub/空2"
+ ],
+ "model": "mock",
+ "expected": {
+  "schema_version": 1,
+  "model": "mock",
+  "provider": "mock",
+  "cloud": false,
+  "profile": "default",
+  "language": "ja",
+  "roles": {
+   "photo": "写真・画像",
+   "it": "PC・IT・ソフト",
+   "sensitive": "機密・認証情報",
+   "other": "その他",
+   "photo_kind": "写真"
+  },
+  "images": false,
+  "limit": 0,
+  "llm_targets": 4,
+  "llm_errors": 0,
+  "llm_skipped": 0,
+  "cancelled": false,
+  "llm_unfinished": 0,
+  "summary": {
+   "total": 15,
+   "keep": 10,
+   "delete_candidate": 5,
+   "review": 0,
+   "renamed": 2,
+   "sensitive": 1
+  },
+  "entries": [
+   {
+    "path": "20200517_ハンドリング練習.txt",
+    "type": "file",
+    "category": "text",
+    "size": 18,
+    "modified": "2021-09-17",
+    "sha256": "a794311da3428dcc2ceae86c3739005905be9204f6080324c984644859237085",
+    "action": "keep",
+    "theme": "バスケ",
+    "year": "2020",
+    "dest_dir": "2020/バスケ",
+    "new_name": "2020-05-17_ハンドリング練習.txt",
+    "name_source": "rule",
+    "sensitive": false,
+    "reasons": [
+     "先頭日付をYYYY-MM-DDに統一"
+    ]
+   },
+   {
+    "path": "download (3).txt",
+    "type": "file",
+    "category": "text",
+    "size": 50,
+    "modified": "2024-02-09",
+    "sha256": null,
+    "action": "keep",
+    "theme": "健康・医療",
+    "year": "2024",
+    "dest_dir": "2024/健康・医療",
+    "new_name": "download.txt",
+    "name_source": "rule",
+    "sensitive": false,
+    "reasons": [
+     "ブラウザ連番(n)を除去"
+    ]
+   },
+   {
+    "path": "dup (1).txt",
+    "type": "file",
+    "category": "text",
+    "size": 4,
+    "modified": "2024-02-04",
+    "sha256": "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5",
+    "action": "delete_candidate",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "完全重複（残す側: dup.txt）"
+    ]
+   },
+   {
+    "path": "dup.txt",
+    "type": "file",
+    "category": "text",
+    "size": 4,
+    "modified": "2024-02-04",
+    "sha256": "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5",
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "movie.mp4.crdownload",
+    "type": "file",
+    "category": "partial",
+    "size": 29,
+    "modified": "2024-02-29",
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "ダウンロード途中のファイル"
+    ]
+   },
+   {
+    "path": "photo.jpg",
+    "type": "file",
+    "category": "image",
+    "size": 18,
+    "modified": "2023-08-18",
+    "sha256": "6ff61439f5344c91ecc39bc2cf096aabe2d36359bd1a51b52b716854ee6e30f7",
+    "action": "keep",
+    "theme": "写真・画像",
+    "year": "2023",
+    "dest_dir": "2023/写真・画像",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "pw.txt",
+    "type": "file",
+    "category": "text",
+    "size": 20,
+    "modified": "2024-02-04",
+    "sha256": null,
+    "action": "keep",
+    "theme": "機密・認証情報",
+    "year": "2024",
+    "dest_dir": "2024/機密・認証情報",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": true,
+    "reasons": [
+     "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
+    ]
+   },
+   {
+    "path": "setup_app_v1.0.exe",
+    "type": "file",
+    "category": "installer",
+    "size": 27,
+    "modified": "2023-01-30",
+    "sha256": "fab56c05f1ace998e916ce9d35aa739ae15011de899404b83b3e16c5e13cd95f",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "同じソフトの新しい版が別にある"
+    ]
+   },
+   {
+    "path": "setup_app_v2.0.exe",
+    "type": "file",
+    "category": "installer",
+    "size": 27,
+    "modified": "2023-05-10",
+    "sha256": "7ef57006699d083f6abb5bda675eeecafa42512e0ddbbd9e4fba650989cfb946",
+    "action": "delete_candidate",
+    "theme": "PC・IT・ソフト",
+    "year": "2023",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "90日以上前のインストーラ（再入手可）"
+    ]
+   },
+   {
+    "path": "sub/nested/議事録.txt",
+    "type": "file",
+    "category": "text",
+    "size": 46,
+    "modified": "2023-11-06",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2023",
+    "dest_dir": "2023/その他/sub",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "sub/note.txt",
+    "type": "file",
+    "category": "text",
+    "size": 6,
+    "modified": "2024-02-04",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他/sub",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "お知らせ.txt",
+    "type": "file",
+    "category": "text",
+    "size": 65,
+    "modified": "2024-01-25",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "空白だけ.txt",
+    "type": "file",
+    "category": "text",
+    "size": 0,
+    "modified": "2024-02-14",
+    "sha256": null,
+    "action": "keep",
+    "theme": "その他",
+    "year": "2024",
+    "dest_dir": "2024/その他",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "請求書_2024.txt",
+    "type": "file",
+    "category": "text",
+    "size": 37,
+    "modified": "2024-01-05",
+    "sha256": null,
+    "action": "keep",
+    "theme": "お金・保険・公的書類",
+    "year": "2024",
+    "dest_dir": "2024/お金・保険・公的書類",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": []
+   },
+   {
+    "path": "空",
+    "type": "folder",
+    "category": "folder",
+    "size": 0,
+    "modified": null,
+    "sha256": null,
+    "action": "delete_candidate",
+    "theme": "",
+    "year": "",
+    "dest_dir": "",
+    "new_name": null,
+    "name_source": null,
+    "sensitive": false,
+    "reasons": [
+     "空フォルダ"
+    ]
+   }
+  ]
+ }
+}
