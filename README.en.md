@@ -1,5 +1,7 @@
 # Seiton-core — tidy up a messy pile of files with a small local LLM
 
+<p align="center"><img src="docs/images/eyecatch.en.webp" alt="Seiton-core: messy files in a Downloads folder (IMG_0234.jpg, Download (1).pdf, ...) become dated, descriptive names in tidy folders (Documents / Photos / Invoices)" width="100%"></p>
+
 [日本語](README.md) | English
 
 Seiton-core tidies **any folder where files pile up without order**: Downloads, Desktop, an inbox or a scratch folder. It scans the folder, asks a **small local LLM** (Ollama by default) about the files that plain rules cannot classify, and produces an organizing plan: which folder each file belongs in, a better file name, and what looks safe to delete.
