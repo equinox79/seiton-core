@@ -457,6 +457,12 @@
        },
        "keep_folders": {
         "type": "boolean"
+       },
+       "exclude_folders": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
        }
       }
      }

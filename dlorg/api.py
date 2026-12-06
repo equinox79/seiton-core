@@ -88,13 +88,16 @@ def target_options(cfg: dict, root: str, entry: dict | None = None) -> dict:
     entry の "keep_ext" / "keep_folders" があればそれが優先。"""
     entry = entry or {}
     profiles = cfg.get("profiles") or {}
-    name = entry.get("profile") or ("desktop" if os.path.basename(os.path.normpath(root)).lower() == "desktop" else "default")
+    base = os.path.basename(os.path.normpath(root)).lower()
+    name = entry.get("profile") or ("desktop" if base == "desktop" else
+                                    "documents" if base in ("documents", "my documents", "ドキュメント") else "default")
     if name not in profiles:
         raise llm.ProviderError(tr("api.profile_undefined", name=name, root=root))
     prof = profiles[name]
     return {"profile": name,
             "keep_ext": list(entry.get("keep_ext", prof.get("keep_ext", []))),
-            "keep_folders": bool(entry.get("keep_folders", prof.get("keep_folders", False)))}
+            "keep_folders": bool(entry.get("keep_folders", prof.get("keep_folders", False))),
+            "exclude_folders": list(entry.get("exclude_folders", prof.get("exclude_folders", [])))}
 
 
 def resolve_targets(cfg: dict, targets=None) -> list[dict]:
@@ -328,6 +331,7 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
         progress(tr("api.scanning", root=root))
         items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root),
                                  keep_ext=options["keep_ext"], keep_folders=options["keep_folders"],
+                                 exclude_folders=options.get("exclude_folders", []),
                                  detectors=detect.load(cfg))
         progress(tr("api.nfiles", n=len(items)))
         progress(tr("api.extracting"))

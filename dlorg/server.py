@@ -506,7 +506,8 @@ def openapi_spec() -> dict:
                                                              "ok": {"type": "boolean"}, "reason": {"type": "string"}}}}},
                 "Target": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["path"], "properties": {
                     "path": {"type": "string"}, "profile": {"type": "string"},
-                    "keep_ext": {"type": "array", "items": {"type": "string"}}, "keep_folders": {"type": "boolean"}}}]},
+                    "keep_ext": {"type": "array", "items": {"type": "string"}}, "keep_folders": {"type": "boolean"},
+                    "exclude_folders": {"type": "array", "items": {"type": "string"}}}}]},
                 "PlanRequest": {"type": "object", "properties": {
                     "targets": {"type": "array", "items": ref("Target"), "description": "省略すると config の targets（既定: ダウンロード）。`target`（1つ）でも可"},
                     "model": {"type": "string", "description": "省略すると config の先頭のモデル。`mock` は LLM なし"},
