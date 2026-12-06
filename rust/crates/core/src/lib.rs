@@ -7,6 +7,7 @@
 //! いまの範囲：走査 → ルール → 問い合わせ（Mock）→ 確定 → 計画（[`plan::plan_folder`]）。LLM は [`engine::Classifier`]
 //! として差し込む。まだ無い物は [`plan::plan_folder_with`] の説明を参照（本物の LLM・PDF/Office/zip の本文・進捗と中断など）。
 
+pub mod apply;
 pub mod ask;
 pub mod config;
 pub mod engine;
@@ -29,6 +30,8 @@ pub enum Error {
     Config(String),
     /// クラウドへの送信が確認されていない（何も送っていない）。
     ConsentRequired(String),
+    /// 入力（計画 JSON・ログ CSV）が読めない・形が違う。
+    Input(String),
 }
 
 impl std::fmt::Display for Error {
@@ -36,7 +39,7 @@ impl std::fmt::Display for Error {
         match self {
             Error::NotImplemented(what) => write!(f, "not implemented yet: {what}"),
             Error::Config(msg) => write!(f, "config: {msg}"),
-            Error::ConsentRequired(msg) => f.write_str(msg),
+            Error::ConsentRequired(msg) | Error::Input(msg) => f.write_str(msg),
         }
     }
 }

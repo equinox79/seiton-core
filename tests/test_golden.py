@@ -16,8 +16,9 @@ CASES = sorted(glob.glob(os.path.join(CASES_DIR, "*.json")))
 
 def test_rules_vectors_are_up_to_date():
     """tests/golden/rules.json（ルール関数ごとの入出力。Rust 版の正解）が、いまの Python 版の出力と同じ。"""
-    from tests.golden import gen_llm, gen_rules
-    for gen, cmd in ((gen_rules.render_all, "gen_rules"), (gen_llm.render, "gen_llm")):
+    from tests.golden import gen_apply, gen_llm, gen_rules
+    for gen, cmd in ((gen_rules.render_all, "gen_rules"), (gen_llm.render, "gen_llm"),
+                     (gen_apply.render, "gen_apply")):
         for path, text in gen().items():
             assert os.path.exists(path), path
             with open(path, encoding="utf-8") as f:
