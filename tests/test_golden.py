@@ -14,6 +14,13 @@ from tests.golden.util import CASES_DIR, run_case
 CASES = sorted(glob.glob(os.path.join(CASES_DIR, "*.json")))
 
 
+def test_rules_vectors_are_up_to_date():
+    """tests/golden/rules.json（ルール関数ごとの入出力。Rust 版の正解）が、いまの Python 版の出力と同じ。"""
+    from tests.golden import gen_rules
+    with open(gen_rules.PATH, encoding="utf-8") as f:
+        assert f.read() == gen_rules.render(), "python -m tests.golden.gen_rules で書き直し、差分をレビューしてください"
+
+
 def test_there_are_golden_cases():
     assert CASES, "tests/golden/cases/ が空です（python -m tests.golden.generate）"
 

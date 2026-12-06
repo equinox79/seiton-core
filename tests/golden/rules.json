@@ -1,0 +1,1236 @@
+{
+ "_about": "tests/golden/gen_rules.py が Python 版から作る。手で書き換えない。",
+ "date_from_name": [
+  {
+   "name": "20240105_請求書.pdf",
+   "date": "2024-01-05",
+   "rest": "_請求書.pdf"
+  },
+  {
+   "name": "2024-01-05 請求書.pdf",
+   "date": "2024-01-05",
+   "rest": " 請求書.pdf"
+  },
+  {
+   "name": "2024_01_05_x.pdf",
+   "date": "2024-01-05",
+   "rest": "_x.pdf"
+  },
+  {
+   "name": "2024.1.5メモ.txt",
+   "date": "2024-01-05",
+   "rest": "メモ.txt"
+  },
+  {
+   "name": "2024年1月5日の案内.pdf",
+   "date": "2024-01-05",
+   "rest": "日の案内.pdf"
+  },
+  {
+   "name": "2024年01月05日.pdf",
+   "date": "2024-01-05",
+   "rest": "日.pdf"
+  },
+  {
+   "name": "20240105.pdf",
+   "date": "2024-01-05",
+   "rest": ".pdf"
+  },
+  {
+   "name": "2024115_x",
+   "date": "2024-11-05",
+   "rest": "_x"
+  },
+  {
+   "name": "202401_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024-13-05_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024-02-32_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024-00-10_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "19990101_old.txt",
+   "date": "1999-01-01",
+   "rest": "_old.txt"
+  },
+  {
+   "name": "18990101_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024010_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "20240105123456_x",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "20240105-1.txt",
+   "date": "2024-01-05",
+   "rest": "-1.txt"
+  },
+  {
+   "name": "2024,01,05",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024-01,05",
+   "date": "2024-01-05",
+   "rest": ""
+  },
+  {
+   "name": "2024-01-05",
+   "date": "2024-01-05",
+   "rest": ""
+  },
+  {
+   "name": "2024-01-5",
+   "date": "2024-01-05",
+   "rest": ""
+  },
+  {
+   "name": "2024-1-05_a",
+   "date": "2024-01-05",
+   "rest": "_a"
+  },
+  {
+   "name": "20240-1-05",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "24.01.05_議事録.txt",
+   "date": "2024-01-05",
+   "rest": "_議事録.txt"
+  },
+  {
+   "name": "24.1.5 メモ",
+   "date": "2024-01-05",
+   "rest": " メモ"
+  },
+  {
+   "name": "24.1.123",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "99.12.31_x",
+   "date": "2099-12-31",
+   "rest": "_x"
+  },
+  {
+   "name": "240105_メモ.txt",
+   "date": "2024-01-05",
+   "rest": "_メモ.txt"
+  },
+  {
+   "name": "240105 メモ.txt",
+   "date": "2024-01-05",
+   "rest": " メモ.txt"
+  },
+  {
+   "name": "240105-メモ",
+   "date": "2024-01-05",
+   "rest": "-メモ"
+  },
+  {
+   "name": "240105.txt",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "240105メモ.txt",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "250230_x",
+   "date": "2025-02-30",
+   "rest": "_x"
+  },
+  {
+   "name": "130105_x",
+   "date": "2013-01-05",
+   "rest": "_x"
+  },
+  {
+   "name": "２０２４０１０５_全角.txt",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "２０２４年１月５日.pdf",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024-01-05～2024-01-07_合宿.pdf",
+   "date": "2024-01-05",
+   "rest": "～2024-01-07_合宿.pdf"
+  },
+  {
+   "name": "x_20240105.pdf",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "2024-01",
+   "date": null,
+   "rest": null
+  },
+  {
+   "name": "20241231x",
+   "date": "2024-12-31",
+   "rest": "x"
+  },
+  {
+   "name": "2024-12-31x",
+   "date": "2024-12-31",
+   "rest": "x"
+  },
+  {
+   "name": "2024_1231",
+   "date": "2024-12-31",
+   "rest": ""
+  },
+  {
+   "name": "2024.0105",
+   "date": "2024-01-05",
+   "rest": ""
+  },
+  {
+   "name": "1999年12月31日",
+   "date": "1999-12-31",
+   "rest": "日"
+  },
+  {
+   "name": "2000-01-01　全角空白.txt",
+   "date": "2000-01-01",
+   "rest": "　全角空白.txt"
+  }
+ ],
+ "sanitize": [
+  {
+   "name": "a/b:c*d?e\"f<g>h|i.txt",
+   "ext": ".txt",
+   "out": "a_b_c_d_e_f_g_h_i"
+  },
+  {
+   "name": "name.PDF",
+   "ext": ".pdf",
+   "out": "name"
+  },
+  {
+   "name": "  . name . ",
+   "ext": "",
+   "out": "name"
+  },
+  {
+   "name": "a   b",
+   "ext": "",
+   "out": "a   b"
+  },
+  {
+   "name": "a__b___c",
+   "ext": "",
+   "out": "a_b_c"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "ext": "",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "name": "日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語",
+   "ext": "",
+   "out": "日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語"
+  },
+  {
+   "name": "a\tb\nc\rd",
+   "ext": "",
+   "out": "a_b_c_d"
+  },
+  {
+   "name": "report.txt",
+   "ext": ".TXT",
+   "out": "report"
+  },
+  {
+   "name": "...",
+   "ext": "",
+   "out": ""
+  },
+  {
+   "name": "a.txt.txt",
+   "ext": ".txt",
+   "out": "a.txt"
+  },
+  {
+   "name": "..hidden",
+   "ext": "",
+   "out": "hidden"
+  },
+  {
+   "name": "end.",
+   "ext": "",
+   "out": "end"
+  },
+  {
+   "name": "ファイル：名前？.docx",
+   "ext": ".docx",
+   "out": "ファイル：名前？"
+  },
+  {
+   "name": "",
+   "ext": ".txt",
+   "out": ""
+  },
+  {
+   "name": ".txt",
+   "ext": ".txt",
+   "out": ""
+  }
+ ],
+ "normalize_name": [
+  {
+   "name": "report (1).pdf",
+   "existing": [],
+   "new_name": "report.pdf",
+   "why": [
+    "copy_suffix"
+   ]
+  },
+  {
+   "name": "report (1).pdf",
+   "existing": [
+    "report.pdf"
+   ],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "report (12).pdf",
+   "existing": [],
+   "new_name": "report.pdf",
+   "why": [
+    "copy_suffix"
+   ]
+  },
+  {
+   "name": "report (1234).pdf",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "report(1).pdf",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "report (1)",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "a (1).b (2).txt",
+   "existing": [],
+   "new_name": "a (1).b.txt",
+   "why": [
+    "copy_suffix"
+   ]
+  },
+  {
+   "name": "a (1).b.c",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "a (1) (2).txt",
+   "existing": [],
+   "new_name": "a (1).txt",
+   "why": [
+    "copy_suffix"
+   ]
+  },
+  {
+   "name": "20200517_ハンドリング練習.pds",
+   "existing": [],
+   "new_name": "2020-05-17_ハンドリング練習.pds",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "2020-05-17 memo.txt",
+   "existing": [],
+   "new_name": "2020-05-17_memo.txt",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "2020-05-17_memo.txt",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "2020-05-17",
+   "existing": [],
+   "new_name": "2020-05-17_",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "2020-05-17.txt",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "2020-05-17～2020-05-18_合宿.pdf",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "240105 メモ.txt",
+   "existing": [],
+   "new_name": "2024-01-05_メモ.txt",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "20240105-メモ.txt",
+   "existing": [],
+   "new_name": "2024-01-05_メモ.txt",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "12345678-1234-1234-1234-123456789abc_議事録.md",
+   "existing": [],
+   "new_name": "議事録.md",
+   "why": [
+    "notion"
+   ]
+  },
+  {
+   "name": "12345678-1234-1234-1234-123456789ABC_議事録.md",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "12345678-1234-1234-1234-123456789abc_",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "12345678-1234-1234-1234-123456789abc_20240105 x (1).txt",
+   "existing": [],
+   "new_name": "2024-01-05_x.txt",
+   "why": [
+    "notion",
+    "copy_suffix",
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "普通の名前.txt",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "download (3).txt",
+   "existing": [],
+   "new_name": "download.txt",
+   "why": [
+    "copy_suffix"
+   ]
+  },
+  {
+   "name": "download (3).txt",
+   "existing": [
+    "download.txt"
+   ],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "",
+   "existing": [],
+   "new_name": null,
+   "why": []
+  },
+  {
+   "name": "2024年1月5日 議事録.docx",
+   "existing": [],
+   "new_name": "2024-01-05_日 議事録.docx",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "2024-01-05__x.txt",
+   "existing": [],
+   "new_name": "2024-01-05_x.txt",
+   "why": [
+    "date_prefix"
+   ]
+  },
+  {
+   "name": "2024-01-05 - x.txt",
+   "existing": [],
+   "new_name": "2024-01-05_x.txt",
+   "why": [
+    "date_prefix"
+   ]
+  }
+ ],
+ "luhn_ok": [
+  {
+   "digits": "4111111111111111",
+   "out": true
+  },
+  {
+   "digits": "4111111111111112",
+   "out": false
+  },
+  {
+   "digits": "0",
+   "out": true
+  },
+  {
+   "digits": "00",
+   "out": true
+  },
+  {
+   "digits": "79927398713",
+   "out": true
+  },
+  {
+   "digits": "5500005555555559",
+   "out": true
+  },
+  {
+   "digits": "378282246310005",
+   "out": true
+  },
+  {
+   "digits": "１２３４",
+   "out": false
+  },
+  {
+   "digits": "4111１11111111111",
+   "out": true
+  }
+ ],
+ "has_card_number": [
+  {
+   "text": "カード 4111 1111 1111 1111 です",
+   "out": false
+  },
+  {
+   "text": "4111-1111-1111-1111",
+   "out": false
+  },
+  {
+   "text": "4111111111111111",
+   "out": false
+  },
+  {
+   "text": "4111111111111112",
+   "out": false
+  },
+  {
+   "text": "no digits",
+   "out": false
+  },
+  {
+   "text": "1234567890123456",
+   "out": false
+  },
+  {
+   "text": "3782 822463 10005",
+   "out": true
+  },
+  {
+   "text": "x4111111111111111",
+   "out": false
+  },
+  {
+   "text": "4111111111111111x",
+   "out": false
+  },
+  {
+   "text": "44111111111111111",
+   "out": false
+  },
+  {
+   "text": "4111 1111 1111 1111 1111",
+   "out": false
+  },
+  {
+   "text": "4111  1111 1111 1111",
+   "out": false
+  },
+  {
+   "text": "5500 0055 5555 5559 / 4111 1111 1111 1111",
+   "out": false
+  },
+  {
+   "text": "1111111111111111",
+   "out": false
+  },
+  {
+   "text": "4111 1111 1111 111",
+   "out": false
+  },
+  {
+   "text": "541234567890123456789",
+   "out": false
+  },
+  {
+   "text": "ID 4111-1111-1111-1111-",
+   "out": false
+  },
+  {
+   "text": "電話 03-1234-5678 番号 090-1234-5678",
+   "out": false
+  },
+  {
+   "text": "４１１１１１１１１１１１１１１１",
+   "out": false
+  },
+  {
+   "text": "a 5500005555555559 b 4111111111111111",
+   "out": false
+  },
+  {
+   "text": "",
+   "out": false
+  },
+  {
+   "text": "4012 8888 8888 1881",
+   "out": true
+  },
+  {
+   "text": "4012-8888-8888-1881",
+   "out": true
+  },
+  {
+   "text": "4012888888881881",
+   "out": true
+  },
+  {
+   "text": "6011111111111117",
+   "out": true
+  },
+  {
+   "text": "3530111333300000",
+   "out": true
+  },
+  {
+   "text": "x4012888888881881",
+   "out": true
+  },
+  {
+   "text": "4012888888881881x",
+   "out": true
+  },
+  {
+   "text": "04012888888881881",
+   "out": false
+  },
+  {
+   "text": "4012888888881882",
+   "out": false
+  },
+  {
+   "text": "ID 4012-8888-8888-1881-",
+   "out": true
+  },
+  {
+   "text": "1234 4012888888881881",
+   "out": true
+  },
+  {
+   "text": "4012 8888 8888 1881 1234",
+   "out": true
+  },
+  {
+   "text": "4012888888881881 4012888888881881",
+   "out": true
+  },
+  {
+   "text": "4012888888881881\n4012888888881881",
+   "out": true
+  },
+  {
+   "text": "番号は 4012 8888 8888 1881 です",
+   "out": true
+  },
+  {
+   "text": "4012  8888 8888 1881",
+   "out": false
+  },
+  {
+   "text": "4012 8888-8888 1881",
+   "out": true
+  },
+  {
+   "text": "378282246310005",
+   "out": true
+  },
+  {
+   "text": "3782 8224 6310 005",
+   "out": true
+  },
+  {
+   "text": "40128888888818",
+   "out": false
+  },
+  {
+   "text": "4012888888881881 1",
+   "out": false
+  },
+  {
+   "text": "4012 8888 8888 1881-1",
+   "out": false
+  },
+  {
+   "text": "4012888888881881-",
+   "out": true
+  },
+  {
+   "text": "(4012888888881881)",
+   "out": true
+  }
+ ],
+ "year_from_name": [
+  {
+   "name": "20240105_x",
+   "year": "2024"
+  },
+  {
+   "name": "report 2023.pdf",
+   "year": "2023"
+  },
+  {
+   "name": "report_2019_final.pdf",
+   "year": "2019"
+  },
+  {
+   "name": "report2023.pdf",
+   "year": "2023"
+  },
+  {
+   "name": "report 20233.pdf",
+   "year": null
+  },
+  {
+   "name": "契約書 令和5年.pdf",
+   "year": "2023"
+  },
+  {
+   "name": "令和 6年度",
+   "year": "2024"
+  },
+  {
+   "name": "令和6",
+   "year": "2024"
+  },
+  {
+   "name": "令和",
+   "year": null
+  },
+  {
+   "name": "令和x",
+   "year": null
+  },
+  {
+   "name": "no year.txt",
+   "year": null
+  },
+  {
+   "name": "1999 memo",
+   "year": null
+  },
+  {
+   "name": "2030 plan",
+   "year": null
+  },
+  {
+   "name": "2009 plan",
+   "year": null
+  },
+  {
+   "name": "請求 2021-3月",
+   "year": "2021"
+  },
+  {
+   "name": "x2024",
+   "year": "2024"
+  },
+  {
+   "name": "２０２４年の記録",
+   "year": null
+  },
+  {
+   "name": "令和１２年",
+   "year": "2030"
+  }
+ ],
+ "category": [
+  {
+   "ext": ".7z",
+   "category": "archive"
+  },
+  {
+   "ext": ".aac",
+   "category": "audio"
+  },
+  {
+   "ext": ".apk",
+   "category": "installer"
+  },
+  {
+   "ext": ".appx",
+   "category": "installer"
+  },
+  {
+   "ext": ".appxbundle",
+   "category": "installer"
+  },
+  {
+   "ext": ".arw",
+   "category": "raw"
+  },
+  {
+   "ext": ".avi",
+   "category": "video"
+  },
+  {
+   "ext": ".avif",
+   "category": "image"
+  },
+  {
+   "ext": ".bat",
+   "category": "code"
+  },
+  {
+   "ext": ".bmp",
+   "category": "image"
+  },
+  {
+   "ext": ".bz2",
+   "category": "archive"
+  },
+  {
+   "ext": ".cab",
+   "category": "archive"
+  },
+  {
+   "ext": ".cr3",
+   "category": "raw"
+  },
+  {
+   "ext": ".crdownload",
+   "category": "partial"
+  },
+  {
+   "ext": ".css",
+   "category": "code"
+  },
+  {
+   "ext": ".csv",
+   "category": "office"
+  },
+  {
+   "ext": ".dmg",
+   "category": "installer"
+  },
+  {
+   "ext": ".dng",
+   "category": "raw"
+  },
+  {
+   "ext": ".doc",
+   "category": "office"
+  },
+  {
+   "ext": ".docx",
+   "category": "office"
+  },
+  {
+   "ext": ".download",
+   "category": "partial"
+  },
+  {
+   "ext": ".eml",
+   "category": "text"
+  },
+  {
+   "ext": ".exe",
+   "category": "installer"
+  },
+  {
+   "ext": ".flac",
+   "category": "audio"
+  },
+  {
+   "ext": ".gif",
+   "category": "image"
+  },
+  {
+   "ext": ".gz",
+   "category": "archive"
+  },
+  {
+   "ext": ".heic",
+   "category": "image"
+  },
+  {
+   "ext": ".htm",
+   "category": "text"
+  },
+  {
+   "ext": ".html",
+   "category": "text"
+  },
+  {
+   "ext": ".ics",
+   "category": "text"
+  },
+  {
+   "ext": ".img",
+   "category": "disk_image"
+  },
+  {
+   "ext": ".iso",
+   "category": "disk_image"
+  },
+  {
+   "ext": ".jfif",
+   "category": "image"
+  },
+  {
+   "ext": ".jpeg",
+   "category": "image"
+  },
+  {
+   "ext": ".jpg",
+   "category": "image"
+  },
+  {
+   "ext": ".js",
+   "category": "code"
+  },
+  {
+   "ext": ".json",
+   "category": "text"
+  },
+  {
+   "ext": ".log",
+   "category": "text"
+  },
+  {
+   "ext": ".lzh",
+   "category": "archive"
+  },
+  {
+   "ext": ".m4a",
+   "category": "audio"
+  },
+  {
+   "ext": ".m4v",
+   "category": "video"
+  },
+  {
+   "ext": ".md",
+   "category": "text"
+  },
+  {
+   "ext": ".mhtml",
+   "category": "text"
+  },
+  {
+   "ext": ".mkv",
+   "category": "video"
+  },
+  {
+   "ext": ".mov",
+   "category": "video"
+  },
+  {
+   "ext": ".mp3",
+   "category": "audio"
+  },
+  {
+   "ext": ".mp4",
+   "category": "video"
+  },
+  {
+   "ext": ".msi",
+   "category": "installer"
+  },
+  {
+   "ext": ".msix",
+   "category": "installer"
+  },
+  {
+   "ext": ".mts",
+   "category": "video"
+  },
+  {
+   "ext": ".nef",
+   "category": "raw"
+  },
+  {
+   "ext": ".ods",
+   "category": "office"
+  },
+  {
+   "ext": ".odt",
+   "category": "office"
+  },
+  {
+   "ext": ".ogg",
+   "category": "audio"
+  },
+  {
+   "ext": ".otf",
+   "category": "font"
+  },
+  {
+   "ext": ".ova",
+   "category": "disk_image"
+  },
+  {
+   "ext": ".part",
+   "category": "partial"
+  },
+  {
+   "ext": ".partial",
+   "category": "partial"
+  },
+  {
+   "ext": ".pdf",
+   "category": "pdf"
+  },
+  {
+   "ext": ".pkg",
+   "category": "installer"
+  },
+  {
+   "ext": ".png",
+   "category": "image"
+  },
+  {
+   "ext": ".ppt",
+   "category": "office"
+  },
+  {
+   "ext": ".pptx",
+   "category": "office"
+  },
+  {
+   "ext": ".ps1",
+   "category": "code"
+  },
+  {
+   "ext": ".py",
+   "category": "code"
+  },
+  {
+   "ext": ".raf",
+   "category": "raw"
+  },
+  {
+   "ext": ".rar",
+   "category": "archive"
+  },
+  {
+   "ext": ".reg",
+   "category": "code"
+  },
+  {
+   "ext": ".rtf",
+   "category": "office"
+  },
+  {
+   "ext": ".sh",
+   "category": "code"
+  },
+  {
+   "ext": ".tar",
+   "category": "archive"
+  },
+  {
+   "ext": ".tgz",
+   "category": "archive"
+  },
+  {
+   "ext": ".tif",
+   "category": "image"
+  },
+  {
+   "ext": ".tiff",
+   "category": "image"
+  },
+  {
+   "ext": ".tmp",
+   "category": "partial"
+  },
+  {
+   "ext": ".ts",
+   "category": "code"
+  },
+  {
+   "ext": ".ttf",
+   "category": "font"
+  },
+  {
+   "ext": ".txt",
+   "category": "text"
+  },
+  {
+   "ext": ".vcf",
+   "category": "text"
+  },
+  {
+   "ext": ".vhd",
+   "category": "disk_image"
+  },
+  {
+   "ext": ".vhdx",
+   "category": "disk_image"
+  },
+  {
+   "ext": ".vmdk",
+   "category": "disk_image"
+  },
+  {
+   "ext": ".wav",
+   "category": "audio"
+  },
+  {
+   "ext": ".webm",
+   "category": "video"
+  },
+  {
+   "ext": ".webp",
+   "category": "image"
+  },
+  {
+   "ext": ".wmv",
+   "category": "video"
+  },
+  {
+   "ext": ".woff",
+   "category": "font"
+  },
+  {
+   "ext": ".woff2",
+   "category": "font"
+  },
+  {
+   "ext": ".xls",
+   "category": "office"
+  },
+  {
+   "ext": ".xlsm",
+   "category": "office"
+  },
+  {
+   "ext": ".xlsx",
+   "category": "office"
+  },
+  {
+   "ext": ".xml",
+   "category": "text"
+  },
+  {
+   "ext": ".xz",
+   "category": "archive"
+  },
+  {
+   "ext": ".yaml",
+   "category": "text"
+  },
+  {
+   "ext": ".yml",
+   "category": "text"
+  },
+  {
+   "ext": ".zip",
+   "category": "archive"
+  },
+  {
+   "ext": ".ダウンロード",
+   "category": "partial"
+  },
+  {
+   "ext": ".unknown",
+   "category": "other"
+  },
+  {
+   "ext": "",
+   "category": "other"
+  },
+  {
+   "ext": ".EXE",
+   "category": "installer"
+  },
+  {
+   "ext": ".PDF",
+   "category": "pdf"
+  },
+  {
+   "ext": ".txt.bak",
+   "category": "other"
+  },
+  {
+   "ext": ".ダウンロード",
+   "category": "partial"
+  }
+ ]
+}
