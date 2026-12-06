@@ -22,6 +22,7 @@ from .messages import tr
 MAX_BODY = 32 << 20          # 32 MiB（数万件の計画JSONでも十分）
 KEEP_JOBS = 50               # 終わったジョブを覚えておく数
 LOG_LINES = 500              # ジョブの進捗ログの上限（行）
+FINISHED = ("done", "error", "cancelled")
 LOG_NAME = re.compile(r"^apply_log_[0-9\-]+\.csv$")
 
 
@@ -42,11 +43,17 @@ class Job:
     def __init__(self, params):
         self.id = uuid.uuid4().hex[:12]
         self.params = params
-        self.status = "queued"                       # queued → running → done / error
+        self.status = "queued"                       # queued → running → done / error / cancelled
         self.created_at = time.time()
         self.started_at = self.finished_at = None
         self.lines, self.result, self.error = [], None, None
+        self.cancel = threading.Event()              # 立てると、次の1件の前で止まる（api.plan の cancel）
+        self.position = {"target_index": 0, "done": 0, "total": 0, "current": ""}
         self.lock = threading.Lock()
+
+    def set_position(self, target_index, done, total, current):
+        with self.lock:
+            self.position = {"target_index": target_index, "done": done, "total": total, "current": current}
 
     def log(self, *a):
         with self.lock:
@@ -57,7 +64,7 @@ class Job:
         with self.lock:
             d = {"job_id": self.id, "status": self.status, "targets": [t["path"] for t in self.params["targets"]],
                  "model": self.params["model"], "created_at": self.created_at,
-                 "started_at": self.started_at, "finished_at": self.finished_at}
+                 "started_at": self.started_at, "finished_at": self.finished_at, "position": dict(self.position)}
             if full:
                 d.update(progress=list(self.lines), result=self.result, error=self.error)
             elif self.error:
@@ -89,8 +96,19 @@ class Jobs:
         with self.lock:
             return list(self.jobs.values())
 
+    def cancel(self, job) -> bool:
+        """中断を頼む。待ち行列のものはすぐ「cancelled」に、実行中のものは次の1件の前で止まる。終わったものは False。"""
+        with job.lock:
+            if job.status in FINISHED:
+                return False
+            job.cancel.set()
+            if job.status == "queued":
+                job.status, job.finished_at = "cancelled", time.time()
+                job.result = {"exit_code": 0, "plans": [], "cancelled": True}
+        return True
+
     def _prune(self):
-        done = [j for j in self.jobs.values() if j.status in ("done", "error")]
+        done = [j for j in self.jobs.values() if j.status in FINISHED]
         for j in sorted(done, key=lambda j: j.finished_at or 0)[:max(0, len(done) - KEEP_JOBS)]:
             del self.jobs[j.id]
 
@@ -99,10 +117,13 @@ class Jobs:
             job = self.q.get()
             if job is None:
                 return
-            job.status, job.started_at = "running", time.time()
+            with job.lock:
+                if job.status != "queued":           # 待っているあいだに中断された
+                    continue
+                job.status, job.started_at = "running", time.time()
             try:
                 job.result = self.run(job)
-                job.status = "done"
+                job.status = "cancelled" if job.cancel.is_set() else "done"
             except llm.ProviderError as ex:
                 job.status, job.error = "error", {"code": 3, "message": str(ex)}
             except llm.ConsentRequired as ex:
@@ -151,14 +172,18 @@ class App:
     def _run_plan(self, job) -> dict:
         p, plans, code = job.params, [], 0
         confirm = lambda disclosure: p["allow_cloud"]               # 無人なので、問い合わせずに許可フラグだけで決める
-        for t in p["targets"]:
+        for index, t in enumerate(p["targets"]):
+            if job.cancel.is_set():
+                break
             job.log(tr("srv.target_log", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
             items, extra, meta = api.plan_items(t["path"], p["model"], cfg=self.cfg, out_dir=self.out_dir, images=p["images"],
-                                                limit=p["limit"], progress=job.log, confirm=confirm, options=t["options"])
+                                                limit=p["limit"], progress=job.log, confirm=confirm, options=t["options"],
+                                                on_progress=lambda d, n, c, i=index: job.set_position(i, d, n, c),
+                                                cancel=job.cancel)
             plans.append(api.to_plan(items, extra, meta))
             if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
                 code = 4                                            # LLM に接続できない（計画は出る）
-        return {"exit_code": code, "plans": plans}
+        return {"exit_code": code, "plans": plans, "cancelled": job.cancel.is_set()}
 
     # --- apply / undo ---
     def apply(self, body) -> dict:
@@ -171,6 +196,8 @@ class App:
             job = self.jobs.get(body["job_id"])
             if job is None:
                 raise HttpError(404, 3, tr("srv.job_missing", id=body["job_id"]))
+            if job.status == "cancelled":
+                raise HttpError(409, 3, tr("srv.job_cancelled"))
             if job.status != "done":
                 raise HttpError(409, 3, tr("srv.job_running", status=job.status))
             idx = body.get("index", 0)
@@ -354,6 +381,14 @@ class Handler(BaseHTTPRequestHandler):
             raise HttpError(404, 3, tr("srv.job_missing", id=mt.group(1)))
         return 200, job.to_dict()
 
+    def r_cancel(self, mt, q):
+        job = self.app.jobs.get(mt.group(1))
+        if job is None:
+            raise HttpError(404, 3, tr("srv.job_missing", id=mt.group(1)))
+        if not self.app.jobs.cancel(job):
+            raise HttpError(409, 3, tr("srv.job_finished", status=job.status))
+        return 202, job.to_dict(full=False)
+
     def r_apply(self, mt, q):
         return 200, self.app.apply(self._body())
 
@@ -370,6 +405,7 @@ ROUTES = [
     ("POST", r"/plan", "plan"),
     ("GET", r"/jobs", "jobs"),
     ("GET", r"/jobs/([0-9a-f]{12})", "job"),
+    ("POST", r"/jobs/([0-9a-f]{12})/cancel", "cancel"),
     ("POST", r"/apply", "apply"),
     ("POST", r"/undo", "undo"),
     ("POST", r"/shutdown", "shutdown"),
@@ -432,6 +468,12 @@ def openapi_spec() -> dict:
                 "summary": "ジョブの状態と結果", "operationId": "getJob",
                 "parameters": [{"name": "job_id", "in": "path", "required": True, "schema": {"type": "string"}}],
                 "responses": {"200": ok("状態（done なら result に計画）", ref("Job")), "401": err, "403": err, "404": err}}},
+            "/jobs/{job_id}/cancel": {"post": {
+                "summary": "実行中・待機中の plan ジョブを中断する", "operationId": "cancelJob",
+                "description": ("待機中のジョブはすぐ `cancelled` になる。実行中のジョブは、次の1件の前で止まり、そこまでの計画が `result.plans` に残る"
+                                "（未判定の分は `review`。`cancelled: true`）。止まるまで `GET /jobs/{job_id}` で確認する。終わったジョブは 409。"),
+                "parameters": [{"name": "job_id", "in": "path", "required": True, "schema": {"type": "string"}}],
+                "responses": {"202": ok("中断を受け付けた", ref("JobSummary")), "401": err, "403": err, "404": err, "409": err}}},
             "/apply": {"post": {
                 "summary": "計画を実行する（既定は dry-run。`execute: true` のときだけ移動する）", "operationId": "applyPlan",
                 "description": "計画は本文の `plan` か、完了したジョブの `job_id`（と `index`）で渡す。結果の形は schema/result.schema.json。",
@@ -472,7 +514,10 @@ def openapi_spec() -> dict:
                     "allow_cloud": {"type": "boolean", "default": False,
                                     "description": "クラウドのモデルへ送る内容を確認なしで許可する（機密は送られない）。無いとクラウドは code 5 で失敗する"}}},
                 "JobSummary": {"type": "object", "properties": {
-                    "job_id": {"type": "string"}, "status": {"type": "string", "enum": ["queued", "running", "done", "error"]},
+                    "job_id": {"type": "string"}, "status": {"type": "string", "enum": ["queued", "running", "done", "error", "cancelled"]},
+                    "position": {"type": "object", "description": "LLM の問い合わせの進み具合（実行中の対象と、その中の件数）",
+                                 "properties": {"target_index": {"type": "integer"}, "done": {"type": "integer"},
+                                                "total": {"type": "integer"}, "current": {"type": "string"}}},
                     "targets": {"type": "array", "items": {"type": "string"}}, "model": {"type": "string"},
                     "created_at": {"type": "number"}, "started_at": {"type": "number", "nullable": True},
                     "finished_at": {"type": "number", "nullable": True},
@@ -482,11 +527,12 @@ def openapi_spec() -> dict:
                     "progress": {"type": "array", "items": {"type": "string"}, "description": "進捗ログ（最大 500 行）"},
                     "result": {"type": "object", "nullable": True, "properties": {
                         "exit_code": {"type": "integer", "enum": [0, 4], "description": "4 = LLM に接続できなかった（計画は出る）"},
+                        "cancelled": {"type": "boolean", "description": "中断された（plans はそこまでの計画。未判定の分は review）"},
                         "plans": {"type": "array", "items": {"type": "object", "description": "schema/plan.schema.json"},
                                   "description": "対象の順の計画JSON"}}}}}]},
                 "ApplyRequest": {"type": "object", "properties": {
                     "plan": {"type": "object", "description": "計画JSON（schema/plan.schema.json）"},
-                    "job_id": {"type": "string", "description": "完了した plan ジョブ（`plan` の代わり）"},
+                    "job_id": {"type": "string", "description": "完了（done）した plan ジョブ（`plan` の代わり。中断したジョブは使えない）"},
                     "index": {"type": "integer", "default": 0, "description": "job_id の何番目の対象か"},
                     "execute": {"type": "boolean", "default": False, "description": "true のときだけ実際に移動する"}}},
                 "UndoRequest": {"type": "object", "required": ["log"], "properties": {

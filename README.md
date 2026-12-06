@@ -241,7 +241,8 @@ curl -H "Authorization: Bearer <token>" -d "{\"log\":\"apply_log_<日時>.csv\"}
 |---|---|
 | `GET /health[?model=]` | 動作確認。LLM に接続できるかも返す |
 | `POST /plan` | 計画を作るジョブを開始（202）。`targets`・`model`・`images`・`limit`・`allow_cloud`。ジョブは1本ずつ順に実行 |
-| `GET /jobs` / `GET /jobs/<id>` | ジョブの一覧／状態・進捗・結果（`result.plans` は対象の順の計画JSON、`result.exit_code` は 0 か 4） |
+| `GET /jobs` / `GET /jobs/<id>` | ジョブの一覧／状態・進捗・結果（`result.plans` は対象の順の計画JSON、`result.exit_code` は 0 か 4）。`position`（`target_index`・`done`・`total`・`current`）で LLM の進み具合が分かる。状態は `queued` / `running` / `done` / `error` / `cancelled` |
+| `POST /jobs/<id>/cancel` | 待機中のジョブはすぐ `cancelled`、実行中のものは次の1件の前で止まり、そこまでの計画が `result.plans` に残る（未判定の分は `review`、`cancelled: true`）。終わったジョブは 409。中断したジョブの `job_id` では `apply` できない（計画を直接渡す） |
 | `POST /apply` | `plan`（計画JSON）か `job_id`（＋`index`）で渡す。**`execute: true` のときだけ移動**（既定は dry-run） |
 | `POST /undo` | `log`（出力フォルダの `apply_log_*.csv`） |
 | `POST /shutdown` | 終了 |
@@ -296,6 +297,7 @@ python organize.py undo out\apply_log_<日時>.csv --json
 | 3 | 入力エラー（計画JSON・ログ・対象フォルダが読めない／形が不正）。`--json` のときは `{"error": {"code": 3, "message": "..."}}` を標準出力に出す |
 | 4 | LLM に接続できない（`plan`。問い合わせが全部失敗。計画JSONは出力され、`llm_errors` が `llm_targets` と同数になる） |
 | 5 | クラウドLLMへの送信が確認されていない（何も送っていない。対話端末で確認するか `--allow-cloud`） |
+| 130 | `plan` を Ctrl+C で中断した。1回目は、いまの1件が終わったら止まり、そこまでの計画（`cancelled: true`）を書き出す。2回目は即時に終了。未判定の分は `review` で、`apply` は動かさない |
 
 ### 互換性の約束（他のソフトが依存してよい範囲）
 - **`schema_version`**：計画（`plan`）と結果（`apply` / `undo`）は `1`、定期実行の記録（`run`）は `2`。読む側が対応していない版は **入力エラー（終了コード 3。`--json` では `error`、`serve` ではエラー応答）** になり、黙って解釈することはありません。

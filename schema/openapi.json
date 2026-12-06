@@ -162,6 +162,47 @@
     }
    }
   },
+  "/jobs/{job_id}/cancel": {
+   "post": {
+    "summary": "実行中・待機中の plan ジョブを中断する",
+    "operationId": "cancelJob",
+    "description": "待機中のジョブはすぐ `cancelled` になる。実行中のジョブは、次の1件の前で止まり、そこまでの計画が `result.plans` に残る（未判定の分は `review`。`cancelled: true`）。止まるまで `GET /jobs/{job_id}` で確認する。終わったジョブは 409。",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "中断を受け付けた",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobSummary"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/apply": {
    "post": {
     "summary": "計画を実行する（既定は dry-run。`execute: true` のときだけ移動する）",
@@ -463,8 +504,27 @@
        "queued",
        "running",
        "done",
-       "error"
+       "error",
+       "cancelled"
       ]
+     },
+     "position": {
+      "type": "object",
+      "description": "LLM の問い合わせの進み具合（実行中の対象と、その中の件数）",
+      "properties": {
+       "target_index": {
+        "type": "integer"
+       },
+       "done": {
+        "type": "integer"
+       },
+       "total": {
+        "type": "integer"
+       },
+       "current": {
+        "type": "string"
+       }
+      }
      },
      "targets": {
       "type": "array",
@@ -529,6 +589,10 @@
           ],
           "description": "4 = LLM に接続できなかった（計画は出る）"
          },
+         "cancelled": {
+          "type": "boolean",
+          "description": "中断された（plans はそこまでの計画。未判定の分は review）"
+         },
          "plans": {
           "type": "array",
           "items": {
@@ -552,7 +616,7 @@
      },
      "job_id": {
       "type": "string",
-      "description": "完了した plan ジョブ（`plan` の代わり）"
+      "description": "完了（done）した plan ジョブ（`plan` の代わり。中断したジョブは使えない）"
      },
      "index": {
       "type": "integer",

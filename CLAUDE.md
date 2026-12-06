@@ -45,7 +45,7 @@ python -m pytest -q                              # テスト
 | `dlorg/paths.py` | 置き場所の解決。公開データは `dlorg/data/`（`public()`）、個人用 `*.local.*` は `SEITON_HOME` → リポジトリ直下（clone 時）→ `%LOCALAPPDATA%\Seiton-core` の順に探す（`resolve()` / `local_file()`）。出力の既定は `out_dir()` |
 | `dlorg/messages.py` | CLI・API が人に見せるメッセージの日本語／英語カタログ（`tr()`）。新しい表示文は、ここにキーを足して日英両方を書く |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
-| `dlorg/api.py` の進捗・中断 | `plan(on_progress=, cancel=)`・`plan_iter()`。中断した計画は `cancelled: true`、未判定の分は `review`（apply は動かさない）。本体は `_plan_steps`（ジェネレータ）。CLI・`serve` からの中断は未対応 |
+| `dlorg/api.py` の進捗・中断 | `plan(on_progress=, cancel=)`・`plan_iter()`。中断した計画は `cancelled: true`、未判定の分は `review`（apply は動かさない）。本体は `_plan_steps`（ジェネレータ）。`serve` のジョブ中断と CLI の Ctrl+C（1回目＝いまの1件のあとで止める、2回目＝即時。終了コード 130）も対応済み |
 | `dlorg/extract.py` | 中身の取り出し（PDFの本文は pypdf。画像の縮小・PDF1ページ目のPNG化は pypdfium2 + Pillow（extras `images`）。PyMuPDF は任意で、入っていれば優先。Office XML、テキスト、zipの中身一覧）。無いライブラリの分は判定を省く |
 | `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、run の結果HTML、モデル比較HTML。見出し・ラベルは `messages.py` の `rp.*`（行のキー・判定の値 `判定`/`削除候補` などは内部名で日本語のまま） |
@@ -122,7 +122,7 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 ## 次のタスク（優先順）
 （1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。PyMuPDF（AGPL-3.0）は必須依存から外し、任意にした（#6。必須は pypdf＝BSD。pypdfium2・Pillow は extras `images`）。切り替えはユーザーが行う。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
-（4. `serve` は完了：`dlorg/server.py`（標準ライブラリのみ）。守り＝ループバックのみ・全リクエストにトークン・Host/Origin 検査・CORS なし・execute:true 明示・undo は出力フォルダの apply_log_*.csv のみ・クラウドは allow_cloud 明示。`schema/openapi.json` は `serve --print-openapi` で再生成（テストが最新か確認）。**ジョブのキャンセルと SSE/WebSocket は未実装**。Tauri からの実利用は未確認。）
+（4. `serve` は完了：`dlorg/server.py`（標準ライブラリのみ）。守り＝ループバックのみ・全リクエストにトークン・Host/Origin 検査・CORS なし・execute:true 明示・undo は出力フォルダの apply_log_*.csv のみ・クラウドは allow_cloud 明示。`schema/openapi.json` は `serve --print-openapi` で再生成（テストが最新か確認）。ジョブの中断（`POST /jobs/<id>/cancel`、状態 `cancelled`、`position` で進捗）は実装済み（#20）。**SSE/WebSocket は未実装**。Tauri からの実利用は未確認。）
 （6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）
 （5. 配布 は完了：`pip install .` と `dist\seiton.exe`。Tauri の sidecar での実利用は未確認。署名なしの exe はウイルス対策ソフトに誤検知されることがある。**作り置きの exe は配布しない方針**（ユーザーの決定。CI の exe ジョブはビルドと動作確認だけで成果物をアップロードしない。使う人が `build_exe.ps1` で作る。既定のビルドは PyMuPDF を含まない＝配布しても AGPL は及ばないが、配布するかは未決）。）
 （7. デスクトップ対応 は完了：`--target` 複数・`config.targets`・`profiles`。`api.resolve_targets` / `target_options`、`rules.scan(keep_ext, keep_folders)`。`run` の記録は schema_version 2（`targets` 配列）。実機のデスクトップでの確認は未了。）

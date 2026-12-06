@@ -144,7 +144,8 @@ On start, **the first line of stdout** is a JSON object with the connection info
 |---|---|
 | `GET /health[?model=]` | Liveness; also whether the LLM is reachable |
 | `POST /plan` | Start a plan job (202): `targets`, `model`, `images`, `limit`, `allow_cloud`. Jobs run one at a time, in order |
-| `GET /jobs`, `GET /jobs/<id>` | List jobs / status, progress, result (`result.plans` is one plan per target, `result.exit_code` is 0 or 4) |
+| `GET /jobs`, `GET /jobs/<id>` | List jobs / status, progress, result (`result.plans` is one plan per target, `result.exit_code` is 0 or 4). `position` (`target_index`, `done`, `total`, `current`) shows how far the LLM has got. Status is `queued` / `running` / `done` / `error` / `cancelled` |
+| `POST /jobs/<id>/cancel` | A queued job becomes `cancelled` at once; a running job stops before its next file and keeps the plan so far in `result.plans` (unjudged files are `review`, `cancelled: true`). 409 for a finished job. A cancelled job's `job_id` cannot be applied (pass the plan itself) |
 | `POST /apply` | Pass `plan` (plan JSON) or `job_id` (+ `index`). **Moves files only with `execute: true`** (dry run otherwise) |
 | `POST /undo` | `log` (an `apply_log_*.csv` in the output folder) |
 | `POST /shutdown` | Stop the server |
@@ -191,6 +192,7 @@ The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schem
 | 3 | Input or settings error (unreadable plan/log/folder, provider misconfigured). With `--json`, stdout gets `{"error": {"code": 3, "message": "..."}}` |
 | 4 | Could not reach the LLM (every query failed; the plan is still written) |
 | 5 | Sending to a cloud LLM was not confirmed (nothing was sent) |
+| 130 | `plan` was interrupted with Ctrl+C. The first press stops after the current file and writes the plan so far (`cancelled: true`); the second quits at once. Unjudged files are `review`, which `apply` leaves alone |
 
 ### Compatibility promise (what other software may rely on)
 - **`schema_version`**: `1` for plans and for `apply` / `undo` results, `2` for scheduled-run records (`run`). A version the reader does not support is an **input error (exit code 3; `error` under `--json`; an error response from `serve`)**; it is never interpreted silently.

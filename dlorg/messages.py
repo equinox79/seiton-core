@@ -280,6 +280,10 @@ JA = {
     "srv.target_log": "=== {label}（{path}／{profile}）===",
     "api.not_judged": "中断のため未判定（計画を作り直すと続きから）",
     "api.cancelled": "      中断しました（{done}/{total} 件まで）",
+    "srv.job_finished": "ジョブはもう終わっているため中断できません（{status}）",
+    "srv.job_cancelled": "ジョブは中断されました。そこまでの計画は result.plans にあります（未判定の分は review）。実行するときは plan を直接渡してください",
+    "cli.interrupt_wait": "中断します（いまの1件が終わるまで待ちます。もう一度 Ctrl+C で即時に終了）",
+    "cli.plan_cancelled": "中断しました。未判定の分は「要確認」にしてあり、apply は動かしません。同じ条件で作り直すと続きから進みます",
 }
 
 EN = {
@@ -547,6 +551,10 @@ EN = {
     "srv.target_log": "=== {label} ({path} / {profile}) ===",
     "api.not_judged": "Not judged because planning was cancelled (plan again to continue)",
     "api.cancelled": "      cancelled (after {done}/{total})",
+    "srv.job_finished": "The job has already finished and cannot be cancelled ({status})",
+    "srv.job_cancelled": "The job was cancelled. The plan so far is in result.plans (unjudged files are review). Pass the plan itself to apply it",
+    "cli.interrupt_wait": "Stopping after the current file (press Ctrl+C again to quit immediately)",
+    "cli.plan_cancelled": "Cancelled. Unjudged files are marked \"review\" and apply will not move them. Plan again with the same settings to continue",
     # --help の説明。波かっこを含むので format しない。日本語は organize.py の docstring が正本（ここには置かない）
     "cli.description": """Tidy a messy pile of files (Downloads by default, but any folder works). plan / compare change nothing; apply moves files only with --execute.
 The engine is dlorg/api.py; this is the small bundled CLI.
