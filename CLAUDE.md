@@ -39,6 +39,7 @@ python -m pytest -q                              # テスト
 |---|---|
 | `dlorg/api.py` | **公開API（他のソフトはここだけ使う）**：`plan` / `plan_items` / `to_plan` / `save_plan` / `load_plan` / `plan_moves` / `apply_plan` / `undo`、設定読み込み（`load_config`、`.local` の重ね合わせ）、LLM問い合わせとキャッシュ |
 | `dlorg/server.py` | `seiton serve`：ローカルHTTP API。plan はジョブ（1本ずつ順に実行）。`openapi_spec()` が定義の元（`schema/openapi.json` と一致させる） |
+| `dlorg/mcp_server.py` | `seiton mcp`：MCP サーバー（標準入出力。SDK は任意の extras `[mcp]`、mcp 2.x の `MCPServer`）。道具は **plan / explain / apply_plan の3つだけ**（生の操作は出さない・増やすなら #21 の方針を確認）。`Service`（SDK 不要・テストはここ）＋`build_server`。計画は plan_id でサーバーが保持（書き換え不可）、exclude は減らす方向だけ、実行は同じ exclude の dry-run 後のみ・使い捨て、`--read-only`、クラウドは起動時の `--allow-cloud`（呼び出し側は決められない）。道具の説明・エラーは英語固定。標準出力はプロトコル専用 |
 | `dlorg/runner.py` | 定期実行 `run`（対象ごとに計画。1つが失敗しても続け、終了コードは最大）：LLM の疎通確認（`Client.health()`）→ plan → dry-run → `out/latest.html`・`last_run.json`・`runs/<時刻>/`。ロック（`out/run.lock`）と古い結果の整理。例外は投げず記録に残す。`schema/run.schema.json` |
 | `register_task.ps1` | タスクスケジューラーへの登録／解除（`-DryRun` で表示だけ）。UTF-8 BOM 付き。**実行するのは `run` だけ** |
 | `organize.py` | 付属の簡易CLI（plan / compare / apply / undo）と採点。ロジックは持たず `api` を呼ぶ |
