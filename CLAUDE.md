@@ -45,6 +45,7 @@ python -m pytest -q                              # テスト
 | `dlorg/paths.py` | 置き場所の解決。公開データは `dlorg/data/`（`public()`）、個人用 `*.local.*` は `SEITON_HOME` → リポジトリ直下（clone 時）→ `%LOCALAPPDATA%\Seiton-core` の順に探す（`resolve()` / `local_file()`）。出力の既定は `out_dir()` |
 | `dlorg/messages.py` | CLI・API が人に見せるメッセージの日本語／英語カタログ（`tr()`）。新しい表示文は、ここにキーを足して日英両方を書く |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
+| `dlorg/api.py` の進捗・中断 | `plan(on_progress=, cancel=)`・`plan_iter()`。中断した計画は `cancelled: true`、未判定の分は `review`（apply は動かさない）。本体は `_plan_steps`（ジェネレータ）。CLI・`serve` からの中断は未対応 |
 | `dlorg/extract.py` | 中身の取り出し（PDFの本文は pypdf。画像の縮小・PDF1ページ目のPNG化は pypdfium2 + Pillow（extras `images`）。PyMuPDF は任意で、入っていれば優先。Office XML、テキスト、zipの中身一覧）。無いライブラリの分は判定を省く |
 | `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、run の結果HTML、モデル比較HTML。見出し・ラベルは `messages.py` の `rp.*`（行のキー・判定の値 `判定`/`削除候補` などは内部名で日本語のまま） |

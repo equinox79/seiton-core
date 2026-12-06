@@ -20,6 +20,8 @@
     "seconds": {"type": "number"},
     "llm_targets": {"type": "integer", "description": "LLMに問い合わせた件数（クラウドで送らなかったものは含まない）"},
     "llm_skipped": {"type": "integer", "description": "機密の可能性があり、クラウドLLMに送らなかった件数"},
+    "cancelled": {"type": "boolean", "description": "true なら計画の作成を途中で中断した。未判定の分は action が review になり、apply は動かさない"},
+    "llm_unfinished": {"type": "integer", "description": "中断で LLM に問い合わせなかった件数（cancelled のときだけ 0 以外）"},
     "llm_errors": {"type": "integer", "description": "そのうち失敗した件数。llm_targets と同数なら LLM に接続できていない（CLI の終了コード 4）"},
     "summary": {
       "type": "object",
