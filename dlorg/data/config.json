@@ -23,7 +23,7 @@
     "documents": {"keep_ext": [], "keep_folders": false, "exclude_folders": [
       "WindowsPowerShell", "PowerShell", "My Games", "Paradox Interactive", "Electronic Arts", "Wondershare",
       "ACD Systems", "Koei", "Visual Studio *", "Adobe", "Zoom", "Custom Office Templates", "Fax",
-      "Scanned Documents", "Outlook Files", "OneNote Notebooks", "Rockstar Games", "Ubisoft", "Square Enix"]}
+      "Scanned Documents", "Outlook Files", "OneNote Notebooks", "Rockstar Games", "Ubisoft", "Square Enix", "Universe Sandbox"]}
   },
   "schedule": {
     "keep_runs": 30,
