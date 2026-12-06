@@ -138,6 +138,9 @@ python organize.py plan --model claude --allow-cloud --json -   # 自動実行�
 ```
 削除の判断にはLLMを使わないので、クラウドを使っても削除候補はルールだけで決まります。
 
+### 拡張子で分からないファイルの種類（任意）
+拡張子なし・知らない拡張子のファイルは、既定では種類が「その他」になります。`config.local.json` に `"detectors": ["signature"]` と書くと、先頭のバイトから PDF・画像・zip などを見分けます（依存なし）。`"detectors": ["signature", "magika"]` なら、さらに [Magika](https://github.com/google/magika) でも調べます（`pip install seiton-core[magika]`。ONNX ランタイムが入って重いので、本体には入れていません）。先頭から順に試し、使えない検出器は知らせて飛ばします。拡張子で決まるファイルや拡張子そのものは変えません。`dlorg.detect.Detector`（`detect(path) -> ".png" など / None`）を満たせば、自分の検出器も `REGISTRY` に足せます。
+
 ### バックエンドを差し替える（Python から使う場合）
 判定器は `dlorg.llm.Judge`（Protocol）を満たせば何でも差し込めます。`health()`、`classify(name, mtime_date, cat, text, image_b64=None)`、`capabilities()` と、`name` / `label` / `spec` / `is_cloud` が要ります。`classify` は JSON が崩れても例外にせず、`theme` を「その他」に倒して `_json_ok=False` で返します。
 `capabilities()` は `Capabilities(structured_output, images, timeout_sec, repair_parse)` を返します。`structured_output` は、JSON の形をサーバー側でどこまで強制できるかです（`json_schema` / `tool` / `json_object` / `none`）。openai互換サーバーが `json_schema` を断ると `json_object`、それも断ると `none` に下がります。`none` でも、前後に文章が付いた出力から `{…}` を拾い直す修復パース（`parse_judgement`）で受けます。

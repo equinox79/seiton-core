@@ -101,6 +101,7 @@ JA = {
     "api.consent_required": "クラウドLLM（{provider} → {host}）への送信が確認されていません。"
                             "対話端末で実行して確認するか、内容を確かめたうえで --allow-cloud を付けてください",
     "api.scanning": "[1/4] 走査中: {root}",
+    "detect.skipped": "検出器 {name} は使えないので飛ばします（{why}）。必要なら extras を入れてください: pip install seiton-core[{name}]",
     "api.nfiles": "      {n} ファイル",
     "api.extracting": "[2/4] 本文の取り出し",
     "api.querying": "[3/4] LLM({model}) に問い合わせ: {n} 件",
@@ -396,6 +397,7 @@ EN = {
     "api.consent_required": "Sending to the cloud LLM ({provider} -> {host}) has not been confirmed. "
                             "Run in an interactive terminal to confirm, or review the contents and add --allow-cloud",
     "api.scanning": "[1/4] Scanning: {root}",
+    "detect.skipped": "Detector {name} is not available, skipping it ({why}). Install the extra if you want it: pip install seiton-core[{name}]",
     "api.nfiles": "      {n} file(s)",
     "api.extracting": "[2/4] Extracting text",
     "api.querying": "[3/4] Querying the LLM ({model}): {n} file(s)",

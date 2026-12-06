@@ -69,8 +69,9 @@ def sha256(path):
     return h.hexdigest()
 
 
-def scan(root: str, exclude=(), keep_ext=(), keep_folders=False) -> tuple[list[Item], dict]:
+def scan(root: str, exclude=(), keep_ext=(), keep_folders=False, detectors=()) -> tuple[list[Item], dict]:
     """exclude: 走査しないフォルダ（このツール自身など）。
+    detectors: 拡張子で種類が決まらない（"other" の）ファイルだけ、内容から種類を調べる（dlorg/detect.py）。拡張子はそのまま。
     keep_ext: この拡張子のファイルは計画に載せない（ショートカットなど。動かさない）。フォルダの中身としては数える。
     keep_folders: True なら対象直下のフォルダには入らない（フォルダごと触らない。デスクトップ向け）。"""
     items, dirs = [], {}
@@ -94,7 +95,11 @@ def scan(root: str, exclude=(), keep_ext=(), keep_folders=False) -> tuple[list[I
             rel = os.path.relpath(p, root)
             ext = os.path.splitext(fn)[1].lower()
             if ext not in keep:
-                items.append(Item(rel, fn, ext, EXT2CAT.get(ext, "other"), st.st_size, st.st_mtime,
+                cat = EXT2CAT.get(ext, "other")
+                if cat == "other" and detectors:
+                    from .detect import detect_ext
+                    cat = EXT2CAT.get(detect_ext(detectors, p) or "", "other")
+                items.append(Item(rel, fn, ext, cat, st.st_size, st.st_mtime,
                                   rel.count(os.sep), rel.split(os.sep)[0]))
             d = reld
             while d and d != ".":
