@@ -226,6 +226,7 @@ seiton gold-suggest --adopt --from gold.candidates.reviewed.jsonl   # 「正し�
 #   （ページを使わず eval\gold.candidates.local.jsonl を直接直して "confirmed": true にし、`seiton gold-suggest --adopt` でもよい）
 seiton compare --gold-only               # 採点し直す
 ```
+- 公開してよい合成サンプル（英語・35件・正解つき）は [`samples/`](samples/README.md) にあります。`seiton compare --target samples/en --gold samples/en/gold.jsonl --gold-only` で、個人のファイルなしに採点できます（`--gold` は正解データのパスを指定します）。ローカルモデルでの英語の採点結果もそこに表で載せています。
 - 確認用ページはブラウザの中だけで動き、何も外部へ送りません（画像は `file://` で表示します）。
 - 候補のモデルの提案（theme・date・title）は**たたき台**です。必ず人が見て直します。確認なしには正解データに入りません。
 - ローカルのモデルだけで動きます（クラウドは使えません）。機密の疑いのあるファイルは候補にしません。

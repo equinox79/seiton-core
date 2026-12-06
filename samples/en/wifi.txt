@@ -1,0 +1,4 @@
+Home wifi
+SSID: ExampleHome
+Password: correct-horse-battery-staple
+(do not share)

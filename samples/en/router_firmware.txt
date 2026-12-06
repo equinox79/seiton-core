@@ -1,0 +1,4 @@
+Router firmware release notes
+Version 3.2.1, released 2025-04-09
+Fixes: dropped wifi connections, DNS leak
+Known issue: guest network resets after reboot

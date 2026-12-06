@@ -1,0 +1,4 @@
+Pharmacy receipt
+Filled: 2025-03-18
+Item: allergy tablets, 30 count
+Refills remaining: 2

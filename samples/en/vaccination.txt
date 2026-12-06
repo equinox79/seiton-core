@@ -1,0 +1,4 @@
+Immunization record
+Tetanus booster administered 2025-01-30
+Next due: 2035-01
+Clinic: Westside Family Practice

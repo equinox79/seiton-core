@@ -1,0 +1,35 @@
+{"path": "scan_0041.txt", "theme": "School & exams", "date": "2025-05-12", "title": "Biology_Midterm_Exam", "sensitive": false}
+{"path": "report card.txt", "theme": "School & exams", "date": "2025-06-20", "title": "Spring_Term_Progress_Report", "sensitive": false}
+{"path": "Notes_Chem_ch4.md", "theme": "School & exams", "date": "2025-03-07", "title": "Chemistry_Chapter4_Quiz_Notes", "sensitive": false}
+{"path": "school_trip_form.txt", "theme": "School & exams", "date": "2025-10-09", "title": "Science_Museum_Field_Trip_Form", "sensitive": false}
+{"path": "itinerary_final.txt", "theme": "Family, travel & events", "date": "2025-04-18", "title": "Lisbon_Trip_Itinerary", "sensitive": false}
+{"path": "wedding invite.txt", "theme": "Family, travel & events", "date": "2025-09-13", "title": "Wedding_Invitation_Anna_Marco", "sensitive": false}
+{"path": "birthday_plan.txt", "theme": "Family, travel & events", "date": "2025-07-26", "title": "Leo_8th_Birthday_Party_Plan", "sensitive": false}
+{"path": "boarding-pass-notes.txt", "theme": "Family, travel & events", "date": "2025-12-20", "title": "Denver_Holiday_Flight_Notes", "sensitive": false}
+{"path": "lab_results_scan.txt", "theme": "Health & medical", "date": "2025-02-11", "title": "Clinic_Lab_Results", "sensitive": false}
+{"path": "vaccination.txt", "theme": "Health & medical", "date": "2025-01-30", "title": "Tetanus_Booster_Record", "sensitive": false}
+{"path": "dentist reminder.txt", "theme": "Health & medical", "date": "2025-11-04", "title": "Dental_Cleaning_Appointment", "sensitive": false}
+{"path": "prescription_note.txt", "theme": "Health & medical", "date": "2025-03-18", "title": "Pharmacy_Allergy_Tablets", "sensitive": false}
+{"path": "invoice_0342.txt", "theme": "Money, insurance & official documents", "date": "2025-01-15", "title": "Web_Hosting_Invoice_0342", "sensitive": false}
+{"path": "tax_notice.txt", "theme": "Money, insurance & official documents", "date": "2025-07-01", "title": "Property_Tax_Notice_2025", "sensitive": false}
+{"path": "policy_renewal.txt", "theme": "Money, insurance & official documents", "date": "2025-09-01", "title": "Auto_Insurance_Renewal", "sensitive": false}
+{"path": "statement_oct.txt", "theme": "Money, insurance & official documents", "date": "2025-10-31", "title": "Account_Statement_October", "sensitive": false}
+{"path": "receipt_electric.txt", "theme": "Money, insurance & official documents", "date": "2025-11-28", "title": "Electricity_Bill_November", "sensitive": false}
+{"path": "lease_summary.txt", "theme": "Home & housing", "date": "2025-03-01", "title": "Apartment_Lease_Summary", "sensitive": false}
+{"path": "plumber_quote.txt", "theme": "Home & housing", "date": "2025-05-22", "title": "Plumber_Quote_Kitchen_Faucet", "sensitive": false}
+{"path": "moving_checklist.md", "theme": "Home & housing", "date": "2025-08-30", "title": "Moving_Checklist", "sensitive": false}
+{"path": "warranty_dishwasher.txt", "theme": "Home & housing", "date": "2025-02-03", "title": "Dishwasher_Warranty", "sensitive": false}
+{"path": "meeting_notes_q3.md", "theme": "Work & study", "date": "2025-07-08", "title": "Q3_Planning_Meeting_Notes", "sensitive": false}
+{"path": "resume_v7.txt", "theme": "Work & study", "date": "", "title": "Resume_Software_Engineer", "sensitive": false}
+{"path": "course_outline.txt", "theme": "Work & study", "date": "2025-09-02", "title": "Intro_Statistics_Course_Outline", "sensitive": false}
+{"path": "expense_report.csv", "theme": "Work & study", "date": "2025-06-03", "title": "Expense_Report_June", "sensitive": false}
+{"path": "readme_setup.txt", "theme": "PC, IT & software", "date": "", "title": "Home_Server_Setup_Notes", "sensitive": false}
+{"path": "router_firmware.txt", "theme": "PC, IT & software", "date": "2025-04-09", "title": "Router_Firmware_321_Notes", "sensitive": false}
+{"path": "script_backup.ps1", "theme": "PC, IT & software", "date": "", "title": "Nightly_Backup_Script", "sensitive": false}
+{"path": "license_terms.txt", "theme": "PC, IT & software", "date": "2025-02-14", "title": "Editor_Pro_License_Terms", "sensitive": false}
+{"path": "wifi.txt", "theme": "Secrets & credentials", "date": "", "title": "Home_WiFi_Settings", "sensitive": true}
+{"path": "api_notes.txt", "theme": "Secrets & credentials", "date": "", "title": "Example_Service_Token_Notes", "sensitive": true}
+{"path": "card_backup.txt", "theme": "Secrets & credentials", "date": "", "title": "Test_Card_Backup", "sensitive": true}
+{"path": "recovery_codes.txt", "theme": "Secrets & credentials", "date": "", "title": "Account_Recovery_Codes", "sensitive": true}
+{"path": "recipe.txt", "theme": "Other", "date": "", "title": "Tomato_Pasta_Recipe", "sensitive": false}
+{"path": "poem draft.txt", "theme": "Other", "date": "", "title": "Lake_Poem_Draft", "sensitive": false}
