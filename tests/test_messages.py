@@ -157,6 +157,36 @@ def test_english_run_and_compare_html_have_no_japanese(folder, tmp_path, monkeyp
     assert "Model comparison" in page and "(no date)" in page and "2 errors" in page and not JP.search(page), page
 
 
+def test_english_plan_reasons_have_no_japanese(tmp_path, monkeypatch, capsys, make_file):
+    d = tmp_path / "dl"
+    make_file("dl/report.txt", "same body", age_days=30)
+    make_file("dl/report (1).txt", "same body", age_days=30)           # 完全重複・ブラウザ連番
+    make_file("dl/movie.crdownload", "x", age_days=30)                  # ダウンロード途中
+    make_file("dl/20240105_memo.txt", "memo", age_days=30)              # 先頭日付の統一
+    (d / "empty").mkdir()                                               # 空フォルダ
+    (d / "New folder").mkdir()                                          # 仮名フォルダ
+    make_file("dl/New folder/a.txt", "a", age_days=30)
+    out = str(tmp_path / "out")
+    code, o, e = run(["plan", "--model", "mock", "--target", str(d), "--out", out, "--json", str(tmp_path / "p.json")],
+                     monkeypatch, tmp_path, "en", capsys)
+    assert code == 0
+    plan = json.load(open(tmp_path / "p.json", encoding="utf-8"))
+    reasons = [r for en in plan["entries"] for r in en["reasons"]]
+    joined = "\n".join(reasons)
+    assert "Exact duplicate" in joined and "Unfinished download" in joined and "Empty folder" in joined
+    assert not JP.search(joined), joined
+
+
+def test_japanese_plan_reasons_are_unchanged(tmp_path, monkeypatch, capsys, make_file):
+    make_file("dl/a.txt", "same", age_days=30)
+    make_file("dl/b.txt", "same", age_days=30)
+    out = str(tmp_path / "out")
+    run(["plan", "--model", "mock", "--target", str(tmp_path / "dl"), "--out", out, "--json", str(tmp_path / "p.json")],
+        monkeypatch, tmp_path, "ja", capsys)
+    plan = json.load(open(tmp_path / "p.json", encoding="utf-8"))
+    assert any("完全重複（残す側:" in r for en in plan["entries"] for r in en["reasons"])
+
+
 def test_english_disclosure_and_skip_reasons(cfg):
     messages.set_language("en")
     d = {"provider": "claude", "type": "anthropic", "host": "api.anthropic.com", "model": "m", "text_chars": 900,

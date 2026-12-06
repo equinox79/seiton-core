@@ -101,7 +101,7 @@ def write_plan_html(rows, path, title, subtitle, roles=None):
              (tr("rp.card_review"), cnt("判定", "要確認"), ""), (tr("rp.card_rename"), renamed,
              tr("rp.card_rename_sub", llm=cnt("命名元", "LLM"), rule=cnt("命名元", "ルール"))),
              (tr("rp.card_sensitive"), cnt("テーマ", RL["sensitive"]),
-              tr("rp.card_sensitive_sub", n=sum(1 for r in rows if "個人情報を含む可能性" in r["理由"]))),
+              tr("rp.card_sensitive_sub", n=sum(1 for r in rows if tr("why.personal") in r["理由"]))),
              (tr("rp.card_other"), cnt("テーマ", RL["other"]), "")]
     card_html = "".join(f'<div class="card"><span>{html.escape(a)}</span><b>{b}</b><span>{html.escape(str(c))}</span></div>'
                         for a, b, c in cards)
