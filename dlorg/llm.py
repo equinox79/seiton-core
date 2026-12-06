@@ -12,7 +12,7 @@ from __future__ import annotations
 import ipaddress, json, os, re, time, urllib.parse, urllib.request, urllib.error
 
 from . import paths
-from .messages import tr
+from .messages import tr, tr_in
 from .rules import roles as rules_roles
 
 KINDS = ["文書", "書類の写真", "スクリーンショット", "写真", "その他"]
@@ -32,13 +32,13 @@ class LLMHTTPError(Exception):
         self.code, self.body = code, body
 
 
-def schema(themes, strict=False, kinds=None):
+def schema(themes, strict=False, kinds=None, lang=None):
     s = {
         "type": "object",
         "properties": {
             "theme": {"type": "string", "enum": themes},
-            "doc_date": {"type": "string", "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"},
-            "title": {"type": "string", "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"},
+            "doc_date": {"type": "string", "description": tr_in(lang, "prompt.sch_date")},
+            "title": {"type": "string", "description": tr_in(lang, "prompt.sch_title")},
             "kind": {"type": "string", "enum": list(kinds or KINDS)},
             "is_sensitive": {"type": "boolean"},
             "confidence": {"type": "number"},
@@ -65,14 +65,15 @@ def load_prompt(themes, public=False, lang=None):
     return sysmsg, shots
 
 
-def user_message(name, mtime_date, cat, text, has_image):
-    parts = [f"ファイル名: {name}", f"更新日: {mtime_date}", f"種類: {cat}"]
+def user_message(name, mtime_date, cat, text, has_image, lang=None):
+    """1件ぶんの問い合わせ文。枠組みの言葉は lang（テーマ・プロンプトと同じ言語）。ja は従来と同じ文面。"""
+    parts = [tr_in(lang, "prompt.name", v=name), tr_in(lang, "prompt.modified", v=mtime_date), tr_in(lang, "prompt.type", v=cat)]
     if text:
-        parts.append("本文（冒頭）:\n" + text)
+        parts.append(tr_in(lang, "prompt.body", v=text))
     elif has_image:
-        parts.append("本文: （テキストなし。添付画像を見て判断）")
+        parts.append(tr_in(lang, "prompt.no_text_image"))
     else:
-        parts.append("本文: （取得できず。ファイル名から判断）")
+        parts.append(tr_in(lang, "prompt.no_text"))
     return "\n".join(parts)
 
 
@@ -123,7 +124,8 @@ class Client:
         self.allow_images = bool(pcfg.get("allow_images", not cloud))   # 画像はクラウドでは別スイッチ（既定は送らない）
         self.public_prompts = cloud                # クラウドには個人用プロンプト・few-shot を送らない
         self.sysmsg, self.shots = load_prompt(self.themes, public=cloud, lang=cfg.get("language"))
-        self.schema = schema(self.themes, kinds=cfg.get("kinds"))
+        self.lang = cfg.get("language") or "ja"
+        self.schema = schema(self.themes, kinds=cfg.get("kinds"), lang=self.lang)
         self.key_env = pcfg.get("api_key_env", "")
         self.api_key = os.environ.get(self.key_env, "") if self.key_env else ""
         self.timeout = self.opts.get("timeout_sec", 180)
@@ -149,14 +151,14 @@ class Client:
         return True, ""
 
     def _shot_pairs(self):
-        return [(user_message(s["name"], s["mtime"], s["cat"], s["text"], False),
+        return [(user_message(s["name"], s["mtime"], s["cat"], s["text"], False, self.lang),
                  json.dumps(s["answer"], ensure_ascii=False)) for s in self.shots]
 
     def classify(self, name, mtime_date, cat, text, image_b64=None):
         if self.is_cloud and not self.consented:
             raise ConsentRequired(tr("llm.not_confirmed", name=self.name))
         t0 = time.time()
-        raw = self._call(user_message(name, mtime_date, cat, text, bool(image_b64)), image_b64)
+        raw = self._call(user_message(name, mtime_date, cat, text, bool(image_b64), self.lang), image_b64)
         return self._finish(raw, time.time() - t0)
 
     def _finish(self, raw, sec):
@@ -228,7 +230,7 @@ class OpenAICompat(Client):
     def __init__(self, name, pcfg, model, cfg, cloud, url):
         self.url = url.rstrip("/")
         super().__init__(name, pcfg, model, cfg, cloud)
-        self.schema = schema(self.themes, strict=True, kinds=self.cfg.get("kinds"))
+        self.schema = schema(self.themes, strict=True, kinds=self.cfg.get("kinds"), lang=self.lang)
         self._rf = ["json_schema", "json_object", None]    # まだ試していない／使える形式（先頭から）
 
     def health(self, timeout=3):
@@ -297,7 +299,7 @@ class Anthropic(Client):
             content = user_text
         msgs.append({"role": "user", "content": content})
         body = {"model": self.model, "max_tokens": 512, "system": self.sysmsg, "messages": msgs,
-                "tools": [{"name": "classify_file", "description": "ファイルの分類結果を返す", "input_schema": self.schema}],
+                "tools": [{"name": "classify_file", "description": tr_in(self.lang, "prompt.tool_desc"), "input_schema": self.schema}],
                 "tool_choice": {"type": "tool", "name": "classify_file"}}
         if "temperature" in self.pcfg:          # 既定は送らない（モデルによっては指定できないため）
             body["temperature"] = self.pcfg["temperature"]
