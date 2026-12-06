@@ -265,6 +265,18 @@ api.save_plan(plan, "plan.json")
 res = api.apply_plan(plan)                    # 既定は一覧だけ。api.apply_plan(plan, execute=True) で実行
 api.undo(res["log"])                          # execute=True のときのログを渡す
 ```
+進捗の表示と中断（GUI など）：
+```python
+import threading
+stop = threading.Event()                              # 別のスレッドから stop.set() で中断できる
+plan = api.plan(root, model="qwen3.5:4b", cancel=stop,
+                on_progress=lambda done, total, current: print(done, total, current))
+if plan["cancelled"]:                                 # 未判定の分（plan["llm_unfinished"] 件）は action が review。apply は動かさない
+    ...                                               # 同じ条件で api.plan をやり直すと、判定済みの分はキャッシュで済む
+for ev in api.plan_iter(root, model="qwen3.5:4b"):    # 1件ごとに結果を流す版
+    if ev["event"] == "progress": ...                 # {"done", "total", "current"}
+    else: plan = ev["plan"]                           # 最後に {"event": "done", "plan": ...}
+```
 Python以外から：子プロセスで呼び、標準出力のJSONを読みます。
 ```powershell
 python organize.py plan --json -                    # 計画JSONだけを標準出力へ（進捗は標準エラー）

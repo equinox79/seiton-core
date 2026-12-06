@@ -278,6 +278,8 @@ JA = {
     "srv.loopback_only": "serve は 127.0.0.1 などのループバックだけで待ち受けます（指定: {host}）",
     "srv.token_short": "トークンは16文字以上にしてください（推測されないように）",
     "srv.target_log": "=== {label}（{path}／{profile}）===",
+    "api.not_judged": "中断のため未判定（計画を作り直すと続きから）",
+    "api.cancelled": "      中断しました（{done}/{total} 件まで）",
 }
 
 EN = {
@@ -543,6 +545,8 @@ EN = {
     "srv.loopback_only": "serve listens only on loopback addresses such as 127.0.0.1 (given: {host})",
     "srv.token_short": "The token must be at least 16 characters (so it cannot be guessed)",
     "srv.target_log": "=== {label} ({path} / {profile}) ===",
+    "api.not_judged": "Not judged because planning was cancelled (plan again to continue)",
+    "api.cancelled": "      cancelled (after {done}/{total})",
     # --help の説明。波かっこを含むので format しない。日本語は organize.py の docstring が正本（ここには置かない）
     "cli.description": """Tidy a messy pile of files (Downloads by default, but any folder works). plan / compare change nothing; apply moves files only with --execute.
 The engine is dlorg/api.py; this is the small bundled CLI.

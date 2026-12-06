@@ -291,12 +291,29 @@ def ask(client, cache, cfg, root, it, text, use_images):
 
 # ---------- 計画 ----------
 def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=0,
-               prepared=None, progress=_noop, confirm=None, options=None):
+               prepared=None, progress=_noop, confirm=None, options=None, on_progress=None, cancel=None):
     """走査→ルール→LLM→確定。(items, extra, meta) を返す。レポート作成など内部用。
     prepared=(items, dirs, snippets) を渡すと走査と本文取り出しを省く（compare 用）。
     options は target_options() の結果（省略すると対象のフォルダ名から決める）。
     model は "qwen3.5:4b"（ollama）/ "lmstudio/モデル" / "claude" など（llm.resolve）。
-    クラウドのプロバイダは confirm(disclosure)->bool で「何が送られるか」の確認を取る（記録済みなら不要）。"""
+    クラウドのプロバイダは confirm(disclosure)->bool で「何が送られるか」の確認を取る（記録済みなら不要）。
+    on_progress(done, total, current): LLM に1件問い合わせるごとに呼ぶ（current = 対象からの相対パス）。
+    cancel: is_set() を持つもの（threading.Event など）。立てると、次の1件の前で止めて、そこまでの計画を返す
+    （未判定のものは「要確認」にするので、apply は動かさない。同じ条件で作り直せば、キャッシュで続きから進む）。"""
+    steps = _plan_steps(root, model, cfg=cfg, out_dir=out_dir, images=images, limit=limit, prepared=prepared,
+                        progress=progress, confirm=confirm, options=options, cancel=cancel)
+    while True:
+        try:
+            ev = next(steps)
+        except StopIteration as stop:
+            return stop.value
+        if on_progress:
+            on_progress(ev["done"], ev["total"], ev["current"])
+
+
+def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress, confirm, options, cancel):
+    """plan_items の本体。LLM に1件問い合わせるごとに {"done", "total", "current"} を yield し、
+    終わると (items, extra, meta) を return する（plan_items / plan_iter がこれを進める）。"""
     cfg = cfg or load_config()
     model = model or cfg["models"][0]
     out_dir = out_dir or paths.out_dir()
@@ -327,9 +344,15 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
         if images and not client.allow_images:
             progress(tr("api.no_images"))
     cache = Cache(client_cache_path(cfg, out_dir, client, model))
-    llm_errors = skipped = 0
+    llm_errors = skipped = done = 0
+    cancelled = False
     for k, it in enumerate(targets, 1):
+        if cancel is not None and cancel.is_set():
+            cancelled = True
+            progress(tr("api.cancelled", done=done, total=len(targets)))
+            break
         out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), images)
+        done = k
         if out and out.get("_skipped"):
             skipped += 1
             it.reasons.append(out["_skipped"])
@@ -340,12 +363,18 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
             it.reasons.append(tr("api.llm_error_reason", err=out["_error"][:80]))
         if k % 10 == 0 or k == len(targets):
             progress(f"      {k}/{len(targets)}")
+        yield {"done": k, "total": len(targets), "current": it.rel.replace("\\", "/")}
     rules.finalize(items, cfg)
+    unfinished = targets[done:] if cancelled else []
+    for it in unfinished:                              # 中断で未判定のもの：動かさない（apply は「要確認」を見送る）
+        it.verdict = "要確認"
+        it.reasons.append(tr("api.not_judged"))
     meta = {"root": root, "model": model, "provider": getattr(client, "name", "ollama"), "cloud": cloud,
             "profile": options["profile"], "language": cfg.get("language", "ja"), "roles": rules.roles(cfg),
             "prompt_version": prompt_version(cfg, getattr(client, "public_prompts", False)),
             "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
-            "llm_targets": len(targets) - skipped, "llm_errors": llm_errors, "llm_skipped": skipped}
+            "llm_targets": done - skipped, "llm_errors": llm_errors, "llm_skipped": skipped,
+            "cancelled": cancelled, "llm_unfinished": len(unfinished)}
     return items, extra, meta
 
 
@@ -395,12 +424,31 @@ def to_plan(items, extra, meta) -> dict:
 
 
 def plan(root=None, model=None, *, cfg=None, out_dir=None, images=False, limit=0, progress=_noop,
-         confirm=None) -> dict:
+         confirm=None, on_progress=None, cancel=None) -> dict:
     """対象フォルダの整理計画（dict）を返す。何も変更しない。
-    クラウドのプロバイダでは confirm(disclosure)->bool が必要（確認済みの記録があれば不要）。"""
+    クラウドのプロバイダでは confirm(disclosure)->bool が必要（確認済みの記録があれば不要）。
+    on_progress(done, total, current) と cancel（threading.Event など）は plan_items を参照。
+    中断した計画は meta の cancelled が true になり、未判定の分（llm_unfinished 件）は「要確認」になる。"""
     items, extra, meta = plan_items(root or default_target(), model, cfg=cfg, out_dir=out_dir,
-                                    images=images, limit=limit, progress=progress, confirm=confirm)
+                                    images=images, limit=limit, progress=progress, confirm=confirm,
+                                    on_progress=on_progress, cancel=cancel)
     return to_plan(items, extra, meta)
+
+
+def plan_iter(root=None, model=None, *, cfg=None, out_dir=None, images=False, limit=0, progress=_noop,
+              confirm=None, cancel=None):
+    """plan のジェネレータ版。1件判定が終わるごとに {"event": "progress", "done", "total", "current"} を流し、
+    最後に {"event": "done", "plan": 計画(dict)} を1つ流す。GUI が結果を順に描くときに使う。"""
+    steps = _plan_steps(root or default_target(), model, cfg=cfg, out_dir=out_dir, images=images, limit=limit,
+                        prepared=None, progress=progress, confirm=confirm, options=None, cancel=cancel)
+    while True:
+        try:
+            ev = next(steps)
+        except StopIteration as stop:
+            items, extra, meta = stop.value
+            yield {"event": "done", "plan": to_plan(items, extra, meta)}
+            return
+        yield {"event": "progress", **ev}
 
 
 def save_plan(plan_dict: dict, path: str) -> str:

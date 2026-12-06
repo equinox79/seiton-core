@@ -163,6 +163,18 @@ api.save_plan(plan, "plan.json")
 res = api.apply_plan(plan)                    # dry run; api.apply_plan(plan, execute=True) to move
 api.undo(res["log"])                          # pass the log of an execute=True run
 ```
+Progress and cancelling (for a GUI):
+```python
+import threading
+stop = threading.Event()                              # call stop.set() from another thread to cancel
+plan = api.plan(root, model="qwen3.5:4b", cancel=stop,
+                on_progress=lambda done, total, current: print(done, total, current))
+if plan["cancelled"]:                                 # the unjudged ones (plan["llm_unfinished"]) have action "review"; apply leaves them alone
+    ...                                               # planning again with the same settings reuses the cache for what is already judged
+for ev in api.plan_iter(root, model="qwen3.5:4b"):    # streaming version, one event per file
+    if ev["event"] == "progress": ...                 # {"done", "total", "current"}
+    else: plan = ev["plan"]                           # finally {"event": "done", "plan": ...}
+```
 From any language, run a child process and read the JSON on stdout (`--json`; human-readable progress goes to stderr):
 ```powershell
 seiton plan --json -
