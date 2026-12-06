@@ -1,5 +1,7 @@
 # Seiton-core — 雑多に置かれたファイルを整理整頓する（軽量LLM版）
 
+<p align="center"><img src="docs/images/eyecatch.webp" alt="Seiton-core：ダウンロードフォルダに散らかったファイル（IMG_0234.jpg、ダウンロード (1).pdf など）を、日付と内容に沿った名前とフォルダ（Documents / Photos / Invoices）に整理する" width="100%"></p>
+
 日本語 | [English](README.en.md)
 
 ダウンロード、デスクトップ、書類の置き場など、**雑多にファイルが置かれたフォルダ**を、ローカルのLLM（Ollama）で整理整頓します。フォルダごとの整理計画を作り、確認してから実行します（既定の対象はダウンロードで、`--target` や設定で好きなフォルダを指定できます）。
