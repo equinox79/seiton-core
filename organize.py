@@ -97,16 +97,33 @@ def cancel_on_ctrl_c():
         signal.signal(signal.SIGINT, old)
 
 
-def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None, cancel=None):
+def log_decisions(plan):
+    """--verbose：全ファイルの判定を1行ずつ（action・パス・移動先・ルールかLLMか・理由）。"""
+    files = [e for e in plan["entries"] if e["type"] == "file"]
+    log(tr("cli.v_decisions", n=len(files)))
+    for e in files:
+        dest = ""
+        if e["action"] == "keep":
+            dest = "  →  " + "/".join(x for x in (e["dest_dir"], e["new_name"] or os.path.basename(e["path"])) if x)
+        src = f" [{e['name_source']}]" if e["name_source"] else ""
+        why = " | " + "; ".join(e["reasons"]) if e["reasons"] else ""
+        log(f"  {e['action']:<16} {e['path']}{dest}{src}{why}")
+
+
+def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None, cancel=None, verbose=False):
     """HTML/CSV を書き、(HTMLのパス, meta, 計画dict) を返す。target は api.resolve_targets の1件。"""
     root = target["path"]
+    on_progress = (lambda done, total, current: log(tr("cli.v_progress", done=done, total=total, name=current))) if verbose else None
     items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images, limit=limit,
                                         prepared=prepared, progress=log, confirm=confirm, options=target["options"],
-                                        cancel=cancel)
+                                        on_progress=on_progress, cancel=cancel)
     base = os.path.join(out_dir, f"plan_{target['label']}_{safe(model)}")
     report.write_plan_outputs(items, extra, root, model, meta, base)
     log(tr("cli.plan_out", path=base + ".html"))
-    return base + ".html", meta, api.to_plan(items, extra, meta)
+    plan = api.to_plan(items, extra, meta)
+    if verbose:
+        log_decisions(plan)
+    return base + ".html", meta, plan
 
 
 def plan_json_path(path, label, multi):
@@ -262,6 +279,7 @@ def _run(args):
             p.add_argument("--model", default=cfg["models"][0], help=tr("help.run_model"))
             p.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
         elif name == "plan":
+            p.add_argument("-v", "--verbose", action="store_true", help=tr("help.verbose_plan"))
             p.add_argument("--model", default=cfg["models"][0],
                            help=tr("help.plan_model"))
             p.add_argument("--json", metavar="PATH",
@@ -294,6 +312,7 @@ def _run(args):
     pa = sub.add_parser("apply", help=tr("help.apply"))
     pa.add_argument("plan", help=tr("help.apply_plan"))
     pa.add_argument("--execute", action="store_true", help=tr("help.execute"))
+    pa.add_argument("-v", "--verbose", action="store_true", help=tr("help.verbose_apply"))
     pa.add_argument("--out", default=out_default)
     pa.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
     pu = sub.add_parser("undo", help=tr("help.undo"))
@@ -306,12 +325,14 @@ def _run(args):
             r = api.apply_plan(p, execute=a.execute, cfg=cfg, log_dir=a.out, progress=log)
         except (KeyError, TypeError) as ex:       # 必須項目の欠けた entries など
             raise CliError(EXIT_INPUT, tr("cli.plan_malformed", path=a.plan, err=f"{type(ex).__name__}: {ex}"))
-        for m in r["moves"][:50]:
+        shown_moves = len(r["moves"]) if a.verbose else 50
+        shown_skipped = len(r["skipped"]) if a.verbose else 30
+        for m in r["moves"][:shown_moves]:
             log(f"  {tr('cli.kind_quarantine') if m['kind'] == 'quarantine' else tr('cli.kind_move')}  {os.path.relpath(m['src'], p['root'])}  →  {os.path.relpath(m['dst'], p['root'])}")
-        if len(r["moves"]) > 50:
-            log(tr("cli.more", n=len(r["moves"]) - 50))
+        if len(r["moves"]) > shown_moves:
+            log(tr("cli.more", n=len(r["moves"]) - shown_moves))
         log(tr("cli.apply_summary", moves=len(r["moves"]), skipped=len(r["skipped"])))
-        for s in r["skipped"][:30]:
+        for s in r["skipped"][:shown_skipped]:
             log(tr("cli.skipped_line", path=s["path"], reason=s["reason"]))
         if a.execute:
             log(tr("cli.moved_summary", moved=r["moved"], failed=r["failed"], log=r["log"]))
@@ -416,7 +437,8 @@ def _run(args):
                     break
                 if multi:
                     log(tr("cli.target_header", label=t["label"], path=t["path"], profile=t["options"]["profile"]))
-                _, meta, plan = run_plan(cfg, t, a.model, a.out, a.images, a.limit, confirm=confirm, cancel=stop)
+                _, meta, plan = run_plan(cfg, t, a.model, a.out, a.images, a.limit, confirm=confirm, cancel=stop,
+                                          verbose=a.verbose)
                 plans.append(plan)
                 if a.json and a.json != "-":
                     dest = plan_json_path(a.json, t["label"], multi)

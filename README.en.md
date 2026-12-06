@@ -69,7 +69,9 @@ seiton plan --model mock                          # no LLM; keyword rules only (
 seiton plan --target "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop"   # several folders
 seiton plan --images                              # also show images / scanned PDFs to the model (slow)
 seiton plan --json plan.json                      # also save the plan JSON
+seiton plan --verbose                             # also show the file being judged, and every file's decision, destination and reasons
 seiton apply plan.json                            # dry run: list what would move
+seiton apply plan.json --verbose                  # list every move and skip (normally truncated at 50 / 30)
 seiton apply plan.json --execute                  # actually move (writes a log CSV)
 seiton undo out\apply_log_<time>.csv              # put everything back
 seiton compare --gold-only                        # score models against your ground truth

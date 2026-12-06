@@ -102,6 +102,10 @@ python organize.py plan --model qwen3.5:9b --target "%USERPROFILE%\Downloads" "%
 
 # Ollamaなしで動作確認（キーワード判定のみ）
 python organize.py plan --model mock
+
+# くわしく表示する（-v / --verbose）：判定中のファイルと、全ファイルの判定・移動先・理由
+python organize.py plan --model mock --verbose
+python organize.py apply plan.json --verbose        # 移動・見送りの一覧を省略せず全件（通常は50件／30件で省略）
 ```
 結果は `out\` に出ます。
 - `compare.html` … モデル比較（テーマ正解率・日付正解率・名前の近さ・機密の検出・速度）
