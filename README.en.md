@@ -9,7 +9,7 @@ Seiton-core tidies **any folder where files pile up without order**: Downloads, 
 - The engine is `dlorg/api.py`; other software should call only that. `organize.py` is a small bundled CLI.
 - **The LLM is never involved in deciding what to delete.** Delete candidates come from rules only (exact duplicates by SHA-256, partial downloads, stale installers, empty folders, and so on). Important documents are protected from deletion.
 
-> **Language note.** The file-classification side is fully switchable to English (themes, prompts, few-shot examples, keywords, folder names; see [Language](#language)). The CLI messages (progress, errors, `--help`, skip reasons, the cloud-send confirmation) follow the language too; the HTML reports and CSV headers follow it too. The reasons written into plans (the rule-based ones) follow it as well. Only the `serve` API error messages are currently **in Japanese**.
+> **Language note.** The file-classification side is fully switchable to English (themes, prompts, few-shot examples, keywords, folder names; see [Language](#language)). The CLI messages (progress, errors, `--help`, skip reasons, the cloud-send confirmation) follow the language too; the HTML reports and CSV headers follow it too. The reasons written into plans (the rule-based ones) follow it as well. The `message` of `serve` API errors follows the server's language too (the `code` is the same). Only the descriptions in the OpenAPI document (`/openapi.json`) are currently **in Japanese**.
 
 ## How it works
 | Part | What it does |
@@ -130,7 +130,7 @@ To add a language, copy `dlorg/data/locales/en/` to `dlorg/data/locales/<code>/`
 
 CLI messages come from `dlorg/messages.py` (add a dictionary there for a new language; a test checks that the keys and placeholders match). If you have a personal `config.local.json` (`themes`, ...), it takes precedence over the English data; to try English cleanly, point `SEITON_HOME` at an empty folder.
 
-**Not translated yet:** `serve` API error messages are Japanese.
+**Not translated yet:** the descriptions in the OpenAPI document (`/openapi.json`) are Japanese.
 
 ## Local HTTP API (`seiton serve`)
 An optional HTTP alternative to child processes, for apps that cannot call Python (Tauri, C#, ...).

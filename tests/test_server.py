@@ -258,6 +258,22 @@ def test_plan_request_errors_are_400_code_3(api_, folder, body, msg):
     assert api_.call("GET", "/jobs")[1]["jobs"] == []                                   # ジョブは作られない
 
 
+def test_error_messages_follow_the_language(api_, folder):
+    import re
+    from dlorg import messages
+    jp = re.compile(r"[ぁ-んァ-ヶ一-龥（）：]")
+    messages.set_language("en")                              # code は同じで、message だけ英語
+    cases = [("POST", "/plan", {"targets": [folder], "model": 5}),
+             ("POST", "/plan", {"targets": ["Z:\\nowhere\\x"], "model": "mock"}),
+             ("POST", "/apply", {}), ("POST", "/undo", {}), ("POST", "/undo", {"log": "apply_log_x.csv"}),
+             ("GET", "/jobs/nope", None), ("GET", "/nothing", None), ("DELETE", "/plan", None)]
+    for method, path, body in cases:
+        st, r = api_.call(method, path, body)
+        assert st >= 400 and r["error"]["code"] in (1, 3), (path, r)
+        assert not jp.search(r["error"]["message"]), r
+    assert "must be a string" in api_.call("POST", "/plan", {"targets": [folder], "model": 5})[1]["error"]["message"]
+
+
 def test_unknown_profile_is_400(api_, folder):
     st, r = api_.call("POST", "/plan", {"targets": [{"path": folder, "profile": "nope"}], "model": "mock"})
     assert st == 400 and "profiles.nope" in r["error"]["message"]
