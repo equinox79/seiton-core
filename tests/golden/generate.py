@@ -145,6 +145,85 @@ def en_samples():
             "files": files, "dirs": []}
 
 
+def _pdf(lines):
+    """1 ページの最小の PDF（Helvetica。ASCII のみ）。"""
+    esc = lambda s: s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    body = "BT /F1 12 Tf 72 720 Td 16 TL " + " T* ".join(f"({esc(l)}) Tj" for l in lines) + " ET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 4 0 R >> >> >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        f"<< /Length {len(body)} >>\nstream\n{body}\nendstream",
+    ]
+    out, offs = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out))
+        out += f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offs)
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+
+def _zip(entries):
+    """{名前: 中身} の zip（日時は固定。同じ入力なら同じバイト列）。"""
+    import io, zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in entries.items():
+            zi = zipfile.ZipInfo(name, date_time=(2024, 1, 1, 0, 0, 0))
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(zi, data if isinstance(data, bytes) else data.encode("utf-8"))
+    return buf.getvalue()
+
+
+def _bin(path, data, mtime):
+    return {"path": path, "base64": base64.b64encode(data).decode(), "mtime": mtime}
+
+
+def _docs_files(lang):
+    if lang == "ja":
+        t = {"docx": "議事録 2023-11-20 定例会議 決定事項 町内会 総会", "xlsx": ["見積書", "保険料", "契約"],
+             "slides": ["運動会 小学校", "体育館 開催日 2024-10-12"]}
+    else:
+        t = {"docx": "Meeting minutes 2023-11-20 annual meeting decisions attendees",
+             "xlsx": ["Invoice", "Insurance premium", "Contract"], "slides": ["School sports day", "Gym 2024-10-12"]}
+    W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    docx = _zip({"[Content_Types].xml": "<Types/>", "word/document.xml":
+                 f'<w:document {W}><w:body><w:p><w:r><w:t>{t["docx"]}</w:t></w:r></w:p></w:body></w:document>',
+                 "word/_rels/document.xml.rels": "<Relationships/>"})
+    xlsx = _zip({"xl/sharedStrings.xml": "<sst>" + "".join(f"<si><t>{s}</t></si>" for s in t["xlsx"]) + "</sst>",
+                 "xl/worksheets/sheet1.xml": "<worksheet/>"})
+    pptx = _zip({f"ppt/slides/slide{n}.xml": f"<p:sld><a:t>{s}</a:t></p:sld>"
+                 for n, s in ((1, t["slides"][0]), (2, t["slides"][1]), (10, "last"))})
+    names = [f"folder/file{n:02d}.txt" for n in range(45)] + ["empty_dir/"]
+    big = _zip({n: "x" for n in names})
+    small = _zip({"a.txt": "a", "b/c.txt": "c"})
+    return [_bin("download.docx", docx, _t(100)), _bin("budget.xlsx", xlsx, _t(100)),
+            _bin("slides.pptx", pptx, _t(100)), _bin("bundle.zip", big, _t(100)), _bin("small.zip", small, _t(100)),
+            _bin("broken.docx", b"not a zip", _t(100)), _bin("broken.zip", b"PK\x03\x04broken", _t(100)),
+            _bin("empty.docx", _zip({"other.xml": "x"}), _t(100))]
+
+
+def docs_ja():
+    files = _docs_files("ja") + [
+        _bin("無題.pdf", _pdf(["Meeting 2024-03-01 annual general meeting minutes attendees"]), _t(100)),
+        _bin("download.pdf", _pdf(["Invoice 2024-03-01", "Hospital medical fee insurance (paid) \\ total"]), _t(100))]
+    return {"name": "ja_docs", "language": "ja", "description": "日本語：Office・zip・PDF の本文取り出し（壊れたファイルを含む）",
+            "files": files, "dirs": []}
+
+
+def docs_en():
+    files = _docs_files("en") + [
+        _bin("scan0001.pdf", _pdf(["Invoice 2024-03-01", "Electric company amount due", "Page one line three"]), _t(100)),
+        _bin("download.pdf", _pdf(["Medical receipt 2024-02-14 hospital insurance"]), _t(100)),
+        _bin("broken.pdf", b"%PDF-1.4 this is not a pdf", _t(100))]
+    return {"name": "en_docs", "language": "en", "description": "英語：Office・zip・PDF の本文取り出し（壊れたファイルを含む）",
+            "files": files, "dirs": []}
+
+
 def _file(path, content, mtime):
     if content is None:                                                   # 中身を読まないバイナリ（拡張子だけで決まる）
         data = b"\x00\x01binary:" + path.encode("utf-8")                  # ファイルごとに内容を変える（意図しない重複を避ける）
@@ -152,7 +231,7 @@ def _file(path, content, mtime):
     return {"path": path, "text": content, "mtime": mtime}
 
 
-CASES = [ja_basic, ja_rules, en_rules, ja_documents, ja_desktop, en_samples]
+CASES = [ja_basic, ja_rules, en_rules, ja_documents, ja_desktop, docs_ja, docs_en, en_samples]
 
 
 def main(argv):

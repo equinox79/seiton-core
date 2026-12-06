@@ -32,8 +32,9 @@ def normalize(plan: dict) -> dict:
 
 def run_case(case: dict) -> dict:
     """case の入力から計画を作る。設定は同梱の公開データだけ（個人用 *.local.* と出力先は一時フォルダに隔離）。"""
-    from dlorg import api, messages
+    from dlorg import api, extract, messages
     keys = ("SEITON_HOME", "SEITON_LANGUAGE")
+    fitz, extract.fitz = extract.fitz, None        # PDF は pypdf で読む（PyMuPDF は任意で、入っている環境と無い環境で結果が揺れるため）
     # 注意：api.load_config() を引数なしで呼ぶと、SEITON_HOME を空にしても「リポジトリ直下の config.local.json」を読んで
     # しまう（個人のテーマが混ざる）。同梱の config.json のパスを渡すと、隣の .local 版だけを探す＝公開データだけになる。
     saved = {k: os.environ.get(k) for k in keys}
@@ -47,6 +48,7 @@ def run_case(case: dict) -> dict:
             cfg = api.load_config(public_config_path())
             plan = api.plan(root, case.get("model", "mock"), cfg=cfg, out_dir=os.path.join(home, "out"))
     finally:
+        extract.fitz = fitz
         for k, v in saved.items():
             if v is None:
                 os.environ.pop(k, None)

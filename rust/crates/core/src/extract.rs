@@ -1,7 +1,7 @@
 //! ファイルの中身（本文）の取り出し（`dlorg/extract.py` の `text_of`）。読み取りのみ。
 //!
-//! いまは **テキスト系**（.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml）だけ。
-//! PDF・Office（.docx など）・zip の中身は未対応で、空文字を返す（Python 版は本文／一覧を返す）。
+//! テキスト系（.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml）、PDF、Office XML（.docx .xlsx .pptx .xlsm）、
+//! zip の中身一覧。画像の縮小・スキャン PDF の画像化は未対応（#30）。
 
 use std::fs::File;
 use std::io::Read;
@@ -48,8 +48,99 @@ fn is_text_ext(ext: &str) -> bool {
     )
 }
 
+fn failed(kind: &str) -> String {
+    format!("(読み取り失敗: {kind})")
+}
+
+/// 不正なバイトを捨てて UTF-8 にする（Python の `decode("utf-8", "ignore")`）。
+fn utf8_ignore(raw: &[u8]) -> String {
+    raw.utf8_chunks().map(|c| c.valid()).collect()
+}
+
+/// PDF の先頭 2 ページの本文（pypdf と同じ範囲）。
+fn pdf_text(path: &Path, limit: usize) -> String {
+    let Ok(doc) = lopdf::Document::load(path) else {
+        return failed("PdfReadError");
+    };
+    let pages: Vec<String> = doc
+        .get_pages()
+        .keys()
+        .take(2)
+        .map(|&n| doc.extract_text(&[n]).unwrap_or_default())
+        .collect();
+    head_chars(&clean(&pages.join("\n")), limit)
+}
+
+/// zip の中身の一覧（先頭 40 件）。
+fn zip_list(path: &Path, limit: usize) -> String {
+    let Ok(f) = File::open(path) else {
+        return failed("OSError");
+    };
+    let Ok(mut z) = zip::ZipArchive::new(f) else {
+        return failed("BadZipFile");
+    };
+    let mut names = Vec::new();
+    for i in 0..z.len() {
+        if let Ok(e) = z.by_index_raw(i) {
+            if !e.name().ends_with('/') {
+                names.push(e.name().to_string());
+            }
+        }
+    }
+    let head = names
+        .iter()
+        .take(40)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n");
+    head_chars(
+        &format!("（zipの中身の一覧 {}件）\n{head}", names.len()),
+        limit,
+    )
+}
+
+/// Office（.docx .xlsx .pptx .xlsm）の本文：中の XML のタグを外したもの。
+fn office_text(path: &Path, limit: usize) -> String {
+    static PART: OnceLock<Regex> = OnceLock::new();
+    let part = PART.get_or_init(|| {
+        Regex::new(r"^(word/document|xl/sharedStrings|ppt/slides/slide\d+)\.xml").unwrap()
+    });
+    let Ok(f) = File::open(path) else {
+        return failed("OSError");
+    };
+    let Ok(mut z) = zip::ZipArchive::new(f) else {
+        return failed("BadZipFile");
+    };
+    let mut names: Vec<String> = z
+        .file_names()
+        .filter(|n| part.is_match(n).unwrap_or(false))
+        .map(String::from)
+        .collect();
+    names.sort();
+    let mut parts = Vec::new();
+    for n in names {
+        let mut raw = Vec::new();
+        if let Ok(mut e) = z.by_name(&n) {
+            if e.read_to_end(&mut raw).is_err() {
+                return failed("BadZipFile");
+            }
+        }
+        parts.push(utf8_ignore(&raw));
+    }
+    head_chars(&clean(&parts.join(" ")), limit)
+}
+
 /// 本文の先頭 `limit` 文字（整形済み）。取り出せない種類は空文字。壊れていれば `(読み取り失敗: …)`。
+///
+/// PDF は pypdf と同じ範囲（先頭 2 ページ）。Python 版は PyMuPDF が入っていればそちらを優先するので、
+/// その場合は文字の並びが少し違いうる（golden は pypdf で作る）。
 pub fn text_of(path: &Path, ext: &str, limit: usize) -> String {
+    match ext {
+        ".pdf" => return pdf_text(path, limit),
+        ".zip" => return zip_list(path, limit),
+        ".docx" | ".xlsx" | ".pptx" | ".xlsm" => return office_text(path, limit),
+        _ => {}
+    }
     if !is_text_ext(ext) {
         return String::new();
     }
@@ -66,7 +157,5 @@ pub fn text_of(path: &Path, ext: &str, limit: usize) -> String {
     if !bad {
         return head_chars(&clean(&s), limit);
     }
-    // Python の decode("utf-8", "ignore")：不正なバイトは捨てる。
-    let ignored: String = raw.utf8_chunks().map(|c| c.valid()).collect();
-    head_chars(&clean(&ignored), limit)
+    head_chars(&clean(&utf8_ignore(&raw)), limit)
 }
