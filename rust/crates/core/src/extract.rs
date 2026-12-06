@@ -1,7 +1,7 @@
 //! ファイルの中身（本文）の取り出し（`dlorg/extract.py` の `text_of`）。読み取りのみ。
 //!
 //! テキスト系（.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml）、PDF、Office XML（.docx .xlsx .pptx .xlsm）、
-//! zip の中身一覧。画像の縮小・スキャン PDF の画像化は未対応（#30）。
+//! zip の中身一覧、画像の縮小（[`image_b64`]）。スキャン PDF の 1 ページ目の画像化は未対応（PDF の描画が要る）。
 
 use std::fs::File;
 use std::io::Read;
@@ -50,6 +50,27 @@ fn is_text_ext(ext: &str) -> bool {
 
 fn failed(kind: &str) -> String {
     format!("(読み取り失敗: {kind})")
+}
+
+/// 画像を長辺 `px` に縮小して PNG（base64）にする（VRAM と時間の節約。縮小のみで拡大しない）。
+/// 読めない形式（HEIC など）は、元のファイルをそのまま base64 にする（6MB 未満のときだけ）。
+/// 縮小の補間が Python 版（Pillow / PyMuPDF）と違うので、ピクセルは一致しない。
+pub fn image_b64(path: &Path, px: u32) -> Option<String> {
+    use base64::Engine;
+    let b64 = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+    if let Ok(img) = image::open(path) {
+        let img = if img.width().max(img.height()) > px {
+            img.resize(px, px, image::imageops::FilterType::CatmullRom)
+        } else {
+            img
+        };
+        let mut buf = std::io::Cursor::new(Vec::new());
+        if img.write_to(&mut buf, image::ImageFormat::Png).is_ok() {
+            return Some(b64(buf.get_ref()));
+        }
+    }
+    let data = std::fs::read(path).ok()?;
+    (data.len() < 6_000_000).then(|| b64(&data))
 }
 
 /// 不正なバイトを捨てて UTF-8 にする（Python の `decode("utf-8", "ignore")`）。

@@ -48,7 +48,50 @@ pub enum Answer {
 
 /// LLM への問い合わせ。キャッシュ・クラウドの安全策・画像の取り出しは、この中（`api.ask` 相当）で行う。
 pub trait Classifier {
-    fn classify(&self, req: &Request) -> Answer;
+    /// 問い合わせを始める前に 1 度呼ぶ（対象は（項目, 本文）の組）。クラウドの送信確認など。
+    /// 確認が取れなければ [`crate::Error::ConsentRequired`] を返す（何も送らずに計画づくりを止める）。
+    fn prepare(&self, _targets: &[(&Item, &str)]) -> crate::Result<()> {
+        Ok(())
+    }
+
+    /// 1 件の問い合わせ。`Err` は計画づくりを止める（確認なしの送信など）。1 件の失敗は [`Answer::Error`]。
+    fn classify(&self, req: &Request) -> crate::Result<Answer>;
+
+    /// 計画の `prompt_version`（キャッシュ・同意の指紋に使う版）。
+    fn prompt_version(&self) -> Option<String> {
+        None
+    }
+
+    /// 外部（クラウド）に送るものか。
+    fn is_cloud(&self) -> bool {
+        false
+    }
+}
+
+impl Llm {
+    /// LLM の答え（辞書）から。足りない項目は空・偽・0。
+    pub fn from_value(v: &serde_json::Value) -> Llm {
+        let text = |k: &str| v[k].as_str().unwrap_or("").to_string();
+        let truthy = match &v["is_sensitive"] {
+            serde_json::Value::Bool(b) => *b,
+            serde_json::Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+            serde_json::Value::String(s) => !s.is_empty(),
+            _ => false,
+        };
+        let confidence = match &v["confidence"] {
+            serde_json::Value::Number(n) => n.as_f64().unwrap_or(0.0),
+            serde_json::Value::String(s) => s.trim().parse().unwrap_or(0.0),
+            _ => 0.0,
+        };
+        Llm {
+            theme: text("theme"),
+            doc_date: text("doc_date"),
+            title: text("title"),
+            kind: text("kind"),
+            is_sensitive: truthy,
+            confidence,
+        }
+    }
 }
 
 /// Ollama なしで動くダミー（キーワードで答える）。`dlorg/llm.py` の `Mock`。
@@ -57,8 +100,27 @@ pub struct Mock<'a> {
 }
 
 impl Classifier for Mock<'_> {
-    fn classify(&self, req: &Request) -> Answer {
-        Answer::Ok(self.mock(&req.item.name, req.item.cat, req.text))
+    fn classify(&self, req: &Request) -> crate::Result<Answer> {
+        Ok(Answer::Ok(self.mock(
+            &req.item.name,
+            req.item.cat,
+            req.text,
+        )))
+    }
+
+    fn prompt_version(&self) -> Option<String> {
+        let themes: Vec<String> = self.cfg.value["themes"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|t| t.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Some(crate::llm::prompt_version(
+            self.cfg,
+            &crate::llm::Prompts::bundled(self.cfg.lang(), &themes),
+        ))
     }
 }
 

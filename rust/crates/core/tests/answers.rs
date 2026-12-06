@@ -15,9 +15,9 @@ struct Script {
 }
 
 impl Classifier for Script {
-    fn classify(&self, req: &Request) -> Answer {
+    fn classify(&self, req: &Request) -> seiton_core::Result<Answer> {
         self.seen.borrow_mut().push(req.item.rel.clone());
-        self.answers.borrow_mut().remove(0)
+        Ok(self.answers.borrow_mut().remove(0))
     }
 }
 

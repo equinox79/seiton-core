@@ -1,24 +1,32 @@
-//! 理由の文言（`why.*`）が Python 版のカタログと同じ。正解は `tests/golden/messages.json`。
+//! メッセージ表（`src/messages.json`。Python 版のカタログから生成）の引き方と置換。
+//! 表の内容が Python 版と同じであることは、Python 側のテスト（`test_rules_vectors_are_up_to_date`）が見る。
 
-use std::fs;
-use std::path::Path;
-
-use seiton_core::messages::why;
-use serde_json::Value;
+use seiton_core::messages::{keys, msg, why};
 
 #[test]
-fn why_messages_match_python() {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/golden/messages.json");
-    let v: Value = serde_json::from_str(&fs::read_to_string(p).unwrap()).unwrap();
-    let mut n = 0;
-    for (lang, msgs) in v.as_object().unwrap() {
-        for (key, text) in msgs.as_object().unwrap() {
-            // 置換なしで引くと、`{名前}` はそのまま残る（Python のカタログと同じ形）。
-            assert_eq!(why(lang, key, &[]), text.as_str().unwrap(), "{lang} {key}");
-            n += 1;
+fn catalog_has_the_keys_the_pipeline_uses() {
+    for lang in ["ja", "en"] {
+        let k = keys(lang);
+        for need in [
+            "why.dup",
+            "why.join",
+            "why.placeholder_folder",
+            "api.not_judged",
+            "api.llm_error_reason",
+            "api.cloud_sensitive",
+            "prompt.name",
+            "prompt.tool_desc",
+            "llm.cloud_disabled",
+        ] {
+            assert!(k.iter().any(|x| x == need), "{lang}: {need} が無い");
+        }
+        assert!(k.len() > 60, "{lang}: 件数が少なすぎる {}", k.len());
+        // 引けない鍵は鍵のまま返る（表に無い鍵を黙って空にしない）。
+        for key in &k {
+            assert_ne!(msg(lang, key, &[]), "", "{lang} {key}");
         }
     }
-    assert!(n >= 34, "why.* の件数が少なすぎる: {n}");
+    assert_eq!(msg("ja", "no.such.key", &[]), "no.such.key");
 }
 
 #[test]
@@ -31,4 +39,6 @@ fn placeholders_are_replaced() {
         why("ja", "why.old_installer", &[("days", "90")]),
         "90日以上前のインストーラ（再入手可）"
     );
+    // ja 以外は英語。
+    assert_eq!(msg("fr", "why.empty_folder", &[]), "Empty folder");
 }

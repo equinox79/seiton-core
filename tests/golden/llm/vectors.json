@@ -1,0 +1,6962 @@
+{
+ "providers": {
+  "ollama": {
+   "type": "ollama"
+  },
+  "lmstudio": {
+   "type": "openai",
+   "base_url": "http://127.0.0.1:1234/v1",
+   "api_key_env": "LMSTUDIO_KEY",
+   "models": [
+    "local-model"
+   ],
+   "extra_body": {
+    "top_p": 0.5
+   }
+  },
+  "claude": {
+   "type": "anthropic",
+   "enabled": true,
+   "api_key_env": "ANTHROPIC_API_KEY",
+   "allow_images": true,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "temperature": 0.2
+  }
+ },
+ "env": {
+  "ANTHROPIC_API_KEY": "sk-test",
+  "LMSTUDIO_KEY": "lm-test"
+ },
+ "requests": [
+  {
+   "lang": "ja",
+   "spec": "qwen3.5:4b",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "image",
+      "",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: image\n本文: （テキストなし。添付画像を見て判断）",
+          "images": [
+           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          ]
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文: （取得できず。ファイル名から判断）"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "lmstudio/local-model",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "image",
+      "",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": [
+           {
+            "type": "text",
+            "text": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: image\n本文: （テキストなし。添付画像を見て判断）"
+           },
+           {
+            "type": "image_url",
+            "image_url": {
+             "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+            }
+           }
+          ]
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文: （取得できず。ファイル名から判断）"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "claude",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "ok"
+         },
+         {
+          "type": "tool_use",
+          "name": "classify_file",
+          "input": {
+           "theme": "健康・医療",
+           "doc_date": "2024-03-01",
+           "title": "診療明細",
+           "kind": "文書",
+           "is_sensitive": false,
+           "confidence": 0.9
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "ファイルの分類結果を返す",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "image",
+      "",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "ok"
+         },
+         {
+          "type": "tool_use",
+          "name": "classify_file",
+          "input": {
+           "theme": "健康・医療",
+           "doc_date": "2024-03-01",
+           "title": "診療明細",
+           "kind": "文書",
+           "is_sensitive": false,
+           "confidence": 0.9
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": [
+           {
+            "type": "image",
+            "source": {
+             "type": "base64",
+             "media_type": "image/png",
+             "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+            }
+           },
+           {
+            "type": "text",
+            "text": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: image\n本文: （テキストなし。添付画像を見て判断）"
+           }
+          ]
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "ファイルの分類結果を返す",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "ok"
+         },
+         {
+          "type": "tool_use",
+          "name": "classify_file",
+          "input": {
+           "theme": "健康・医療",
+           "doc_date": "2024-03-01",
+           "title": "診療明細",
+           "kind": "文書",
+           "is_sensitive": false,
+           "confidence": 0.9
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文: （取得できず。ファイル名から判断）"
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "ファイルの分類結果を返す",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "qwen3.5:4b",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "はい、結果です。{\"theme\": \"健康・医療\", \"doc_date\": \"\", \"title\": \"x\", \"kind\": \"文書\", \"is_sensitive\": true, \"confidence\": 0.4} 以上"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "",
+      "title": "x",
+      "kind": "文書",
+      "is_sensitive": true,
+      "confidence": 0.4,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"存在しないテーマ\", \"title\": \"t\"}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "title": "t",
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "JSON ではありません"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "[1, 2]"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": ""
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "lmstudio/local-model",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "はい、結果です。{\"theme\": \"健康・医療\", \"doc_date\": \"\", \"title\": \"x\", \"kind\": \"文書\", \"is_sensitive\": true, \"confidence\": 0.4} 以上"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "",
+      "title": "x",
+      "kind": "文書",
+      "is_sensitive": true,
+      "confidence": 0.4,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"存在しないテーマ\", \"title\": \"t\"}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "title": "t",
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "JSON ではありません"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "[1, 2]"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": ""
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "qwen3.5:4b",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "http_error": 400,
+       "body": "think not supported"
+      },
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      },
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "学校・受験",
+            "家族・旅行・行事",
+            "健康・医療",
+            "お金・保険・公的書類",
+            "住まい・管理組合",
+            "仕事・学習",
+            "PC・IT・ソフト",
+            "機密・認証情報",
+            "写真・画像",
+            "その他"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+          },
+          "title": {
+           "type": "string",
+           "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "文書",
+            "書類の写真",
+            "スクリーンショット",
+            "写真",
+            "その他"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "lmstudio/local-model",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "http_error": 400,
+       "body": "no schema"
+      },
+      {
+       "http_error": 422,
+       "body": "no object"
+      },
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      },
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_object"
+        },
+        "top_p": 0.5
+       }
+      },
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "temperature": 0,
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "健康・医療",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "ja",
+   "spec": "claude",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "download (3).pdf",
+      "2024-03-01",
+      "pdf",
+      "請求書 2024-03-01 保険料 契約\n担当 山田",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "hi"
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "ファイル名: download (3).pdf\n更新日: 2024-03-01\n種類: pdf\n本文（冒頭）:\n請求書 2024-03-01 保険料 契約\n担当 山田"
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "ファイルの分類結果を返す",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "学校・受験",
+              "家族・旅行・行事",
+              "健康・医療",
+              "お金・保険・公的書類",
+              "住まい・管理組合",
+              "仕事・学習",
+              "PC・IT・ソフト",
+              "機密・認証情報",
+              "写真・画像",
+              "その他"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+            },
+            "title": {
+             "type": "string",
+             "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "文書",
+              "書類の写真",
+              "スクリーンショット",
+              "写真",
+              "その他"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "その他",
+      "_json_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "qwen3.5:4b",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "image",
+      "",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: image\nContent: (no text; judge from the attached image)",
+          "images": [
+           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+          ]
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent: (could not be read; judge from the file name)"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "lmstudio/local-model",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "image",
+      "",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": [
+           {
+            "type": "text",
+            "text": "File name: scan0001.pdf\nModified: 2024-03-01\nType: image\nContent: (no text; judge from the attached image)"
+           },
+           {
+            "type": "image_url",
+            "image_url": {
+             "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+            }
+           }
+          ]
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent: (could not be read; judge from the file name)"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "claude",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "ok"
+         },
+         {
+          "type": "tool_use",
+          "name": "classify_file",
+          "input": {
+           "theme": "健康・医療",
+           "doc_date": "2024-03-01",
+           "title": "診療明細",
+           "kind": "文書",
+           "is_sensitive": false,
+           "confidence": 0.9
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "Return the classification of the file",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "image",
+      "",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "ok"
+         },
+         {
+          "type": "tool_use",
+          "name": "classify_file",
+          "input": {
+           "theme": "健康・医療",
+           "doc_date": "2024-03-01",
+           "title": "診療明細",
+           "kind": "文書",
+           "is_sensitive": false,
+           "confidence": 0.9
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": [
+           {
+            "type": "image",
+            "source": {
+             "type": "base64",
+             "media_type": "image/png",
+             "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+            }
+           },
+           {
+            "type": "text",
+            "text": "File name: scan0001.pdf\nModified: 2024-03-01\nType: image\nContent: (no text; judge from the attached image)"
+           }
+          ]
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "Return the classification of the file",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "ok"
+         },
+         {
+          "type": "tool_use",
+          "name": "classify_file",
+          "input": {
+           "theme": "健康・医療",
+           "doc_date": "2024-03-01",
+           "title": "診療明細",
+           "kind": "文書",
+           "is_sensitive": false,
+           "confidence": 0.9
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent: (could not be read; judge from the file name)"
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "Return the classification of the file",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "qwen3.5:4b",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "はい、結果です。{\"theme\": \"健康・医療\", \"doc_date\": \"\", \"title\": \"x\", \"kind\": \"文書\", \"is_sensitive\": true, \"confidence\": 0.4} 以上"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "",
+      "title": "x",
+      "kind": "文書",
+      "is_sensitive": true,
+      "confidence": 0.4,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"存在しないテーマ\", \"title\": \"t\"}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "title": "t",
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "JSON ではありません"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": "[1, 2]"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "message": {
+         "content": ""
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "lmstudio/local-model",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "はい、結果です。{\"theme\": \"健康・医療\", \"doc_date\": \"\", \"title\": \"x\", \"kind\": \"文書\", \"is_sensitive\": true, \"confidence\": 0.4} 以上"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "",
+      "title": "x",
+      "kind": "文書",
+      "is_sensitive": true,
+      "confidence": 0.4,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"存在しないテーマ\", \"title\": \"t\"}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "title": "t",
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "JSON ではありません"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "[1, 2]"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": ""
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "qwen3.5:4b",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "http_error": 400,
+       "body": "think not supported"
+      },
+      {
+       "ok": {
+        "message": {
+         "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+        }
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "think": false,
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      },
+      {
+       "url": "http://127.0.0.1:11434/api/chat",
+       "headers": {},
+       "body": {
+        "model": "qwen3.5:4b",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "stream": false,
+        "format": {
+         "type": "object",
+         "properties": {
+          "theme": {
+           "type": "string",
+           "enum": [
+            "School & exams",
+            "Family, travel & events",
+            "Health & medical",
+            "Money, insurance & official documents",
+            "Home & housing",
+            "Work & study",
+            "PC, IT & software",
+            "Secrets & credentials",
+            "Photos & images",
+            "Other"
+           ]
+          },
+          "doc_date": {
+           "type": "string",
+           "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+          },
+          "title": {
+           "type": "string",
+           "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "document",
+            "photo of a document",
+            "screenshot",
+            "photo",
+            "other"
+           ]
+          },
+          "is_sensitive": {
+           "type": "boolean"
+          },
+          "confidence": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "theme",
+          "doc_date",
+          "title",
+          "kind",
+          "is_sensitive",
+          "confidence"
+         ]
+        },
+        "options": {
+         "temperature": 0,
+         "num_ctx": 4096
+        }
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "lmstudio/local-model",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "http_error": 400,
+       "body": "no schema"
+      },
+      {
+       "http_error": 422,
+       "body": "no object"
+      },
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_schema",
+         "json_schema": {
+          "name": "classification",
+          "strict": true,
+          "schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "top_p": 0.5
+       }
+      },
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "response_format": {
+         "type": "json_object"
+        },
+        "top_p": 0.5
+       }
+      },
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    },
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "choices": [
+         {
+          "message": {
+           "content": "{\"theme\": \"健康・医療\", \"doc_date\": \"2024-03-01\", \"title\": \"診療明細\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+          }
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "http://127.0.0.1:1234/v1/chat/completions",
+       "headers": {
+        "Authorization": "Bearer lm-test"
+       },
+       "body": {
+        "model": "local-model",
+        "messages": [
+         {
+          "role": "system",
+          "content": "<SYSTEM>"
+         },
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "temperature": 0,
+        "top_p": 0.5
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "doc_date": "2024-03-01",
+      "title": "診療明細",
+      "kind": "文書",
+      "is_sensitive": false,
+      "confidence": 0.9,
+      "_json_ok": true
+     }
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "spec": "claude",
+   "patch": {},
+   "calls": [
+    {
+     "args": [
+      "scan0001.pdf",
+      "2024-03-01",
+      "pdf",
+      "Invoice 2024-03-01 insurance premium contract",
+      null
+     ],
+     "script": [
+      {
+       "ok": {
+        "content": [
+         {
+          "type": "text",
+          "text": "hi"
+         }
+        ]
+       }
+      }
+     ],
+     "requests": [
+      {
+       "url": "https://api.anthropic.com/v1/messages",
+       "headers": {
+        "x-api-key": "sk-test",
+        "anthropic-version": "2023-06-01"
+       },
+       "body": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 512,
+        "system": "<SYSTEM>",
+        "messages": [
+         {
+          "<SHOTS>": 16
+         },
+         {
+          "role": "user",
+          "content": "File name: scan0001.pdf\nModified: 2024-03-01\nType: pdf\nContent (beginning):\nInvoice 2024-03-01 insurance premium contract"
+         }
+        ],
+        "tools": [
+         {
+          "name": "classify_file",
+          "description": "Return the classification of the file",
+          "input_schema": {
+           "type": "object",
+           "properties": {
+            "theme": {
+             "type": "string",
+             "enum": [
+              "School & exams",
+              "Family, travel & events",
+              "Health & medical",
+              "Money, insurance & official documents",
+              "Home & housing",
+              "Work & study",
+              "PC, IT & software",
+              "Secrets & credentials",
+              "Photos & images",
+              "Other"
+             ]
+            },
+            "doc_date": {
+             "type": "string",
+             "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+            },
+            "title": {
+             "type": "string",
+             "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "document",
+              "photo of a document",
+              "screenshot",
+              "photo",
+              "other"
+             ]
+            },
+            "is_sensitive": {
+             "type": "boolean"
+            },
+            "confidence": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "theme",
+            "doc_date",
+            "title",
+            "kind",
+            "is_sensitive",
+            "confidence"
+           ]
+          }
+         }
+        ],
+        "tool_choice": {
+         "type": "tool",
+         "name": "classify_file"
+        },
+        "temperature": 0.2
+       }
+      }
+     ],
+     "result": {
+      "theme": "Other",
+      "_json_ok": false
+     }
+    }
+   ]
+  }
+ ],
+ "prompts": [
+  {
+   "lang": "ja",
+   "system": "あなたはWindowsの、雑多にファイルが置かれたフォルダ（ダウンロード・デスクトップ・書類置き場など）を整理する係です。\n1件のファイルについて、ファイル名・更新日・本文の冒頭（または画像）を見て、決められたJSONだけを返します。説明文は書きません。\n\n# 返す項目\n- theme: 次のどれか1つ → 学校・受験、家族・旅行・行事、健康・医療、お金・保険・公的書類、住まい・管理組合、仕事・学習、PC・IT・ソフト、機密・認証情報、写真・画像、その他\n- doc_date: 文書の中に書かれている日付のうち、書類の種類ごとに次の日を使う。YYYY-MM-DD、日が分からなければ YYYY-MM。\n  - 案内・要項・日程表（行事・大会・説明会・体験会など）→ **開催日**（期間なら初日）\n  - 請求書・領収書・見積書・明細・通知書・証明書・申込書・お知らせ → **発行日**（文書の右上などにある日付。入社日・支払期日・開催日ではない）\n  - 議事録・メモ・資料・分析 → **会議の日・書いた日**\n  - 本文に日付がなければ空文字 \"\"。**更新日（ダウンロードした日）を doc_date にしてはいけない。**\n  - 和暦は西暦に直す（令和N年 = 2018+N年。令和6年 = 2024年）。\n  - **本文に書かれていない日付を作らない。** 「来シーズン」「2027年度」のように年しか分からないなら、推測で月日を足さず空文字にする。\n- title: 新しいファイル名の「内容」部分。日本語で短く（40文字以内）、区切りは「_」。\n  - 形は「発行元や相手_内容_書類の種類」。例：Amazon_適格請求書、○○小学校_運動会_案内、○○市_粗大ごみ_収集日のお知らせ\n  - 日付・拡張子・「のコピー」「Ver1」などの版表記は入れない。\n  - パスワード、カード番号、マイナンバー、口座番号などの値は絶対に入れない。\n  - 中身が読めず判断できないときは、ファイル名から分かる範囲で短く付け、confidence を低くする。\n  - **本文に出てこない団体名・行事名・書類の種類を作らない。** 本文の言葉を使う。\n- kind: 文書 / 書類の写真 / スクリーンショット / 写真 / その他\n- is_sensitive: パスワード・リカバリーコード・カード番号・口座・保険証やマイナンバーの情報、給与や病歴などが含まれていれば true\n- confidence: 0〜1。自信の度合い。\n\n# テーマの目安\n- 学校・受験: 子どもの学校や大学受験、模試、志望理由書、保護者会、謝恩会\n- 家族・旅行・行事: 旅行、留学、家族の予定、レジャー、冠婚葬祭\n- 健康・医療: 病院、診療、薬、体調の記録\n- お金・保険・公的書類: 請求書・領収書・見積書・明細、保険、税金、公的な申請書や証明書\n- 住まい・管理組合: マンション管理組合、理事会、住宅設備、修繕、駐車場\n- 仕事・学習: 職務経歴、採用、仕事の資料、資格の勉強\n- PC・IT・ソフト: ソフト、ドライバ、マニュアル、設定、ログ、プログラム\n- 機密・認証情報: パスワードやリカバリーコードなど、それ自体が鍵になる情報（is_sensitive も true）\n- 写真・画像: 人物や風景の写真など、文書ではない画像\n- その他: どれにも当てはまらない\n",
+   "shots": [
+    [
+     "ファイル名: fdb5b770-035d-4db8-8fbc-255898a9555f_２０２６年６月_理事会.pdf\n更新日: 2026-06-12\n種類: pdf\n本文（冒頭）:\n２０２６年６月 理事会\n受付日 2026年6月13日 対応状況 対応中 担当 理事長\n議題・報告事項 管理 1. 火災報知器誤動作（報告）",
+     "{\"theme\": \"住まい・管理組合\", \"doc_date\": \"2026-06-13\", \"title\": \"理事会_議事メモ\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+    ],
+    [
+     "ファイル名: a1b2c3d4e5f60718293a4b5c6d7e8f90.pdf\n更新日: 2023-05-03\n種類: pdf\n本文（冒頭）:\n領収書 発行日 2023年5月1日 ○○電気株式会社 下記正に領収いたしました 合計 ¥3,300 品名 延長保証",
+     "{\"theme\": \"お金・保険・公的書類\", \"doc_date\": \"2023-05-01\", \"title\": \"○○電気_延長保証_領収書\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.85}"
+    ],
+    [
+     "ファイル名: memo.txt\n更新日: 2024-02-10\n種類: text\n本文（冒頭）:\n自宅Wi-Fi\nSSID: home-5g\nパスワード: ************\nルーター管理画面 192.168.1.1",
+     "{\"theme\": \"機密・認証情報\", \"doc_date\": \"\", \"title\": \"自宅WiFi_設定メモ\", \"kind\": \"文書\", \"is_sensitive\": true, \"confidence\": 0.9}"
+    ],
+    [
+     "ファイル名: Scan2024-01-10_101010.pdf\n更新日: 2024-01-10\n種類: pdf\n本文: （取得できず。ファイル名から判断）",
+     "{\"theme\": \"その他\", \"doc_date\": \"\", \"title\": \"スキャン文書_内容未確認\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.1}"
+    ],
+    [
+     "ファイル名: 2026.6.11　謝恩会出欠アンケート.pdf\n更新日: 2026-06-11\n種類: pdf\n本文（冒頭）:\n令和8年6月吉日 ○○高等学校 第3学年保護者 各位 卒業対策委員会 … 『出欠アンケート』へのご回答をお願いいたします",
+     "{\"theme\": \"学校・受験\", \"doc_date\": \"2026-06\", \"title\": \"○○高校_謝恩会出欠アンケート\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.85}"
+    ],
+    [
+     "ファイル名: J14211_TUF_B450M-PLUS_GAMING_UM_WEB.pdf\n更新日: 2026-07-01\n種類: pdf\n本文（冒頭）:\nTUF B450M-PLUS GAMING ユーザーマニュアル Motherboard",
+     "{\"theme\": \"PC・IT・ソフト\", \"doc_date\": \"\", \"title\": \"ASUS_TUF_B450M-PLUS_GAMING_マニュアル\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.9}"
+    ],
+    [
+     "ファイル名: kyoto-trip-ideas.pdf\n更新日: 2026-10-02\n種類: pdf\n本文（冒頭）:\nKYOTO TRIP 来年春の家族旅行プラン案 候補は3つ。嵐山コース、伏見稲荷コース、宇治コース。それぞれの移動時間と費用の目安",
+     "{\"theme\": \"家族・旅行・行事\", \"doc_date\": \"\", \"title\": \"京都家族旅行_プラン案\", \"kind\": \"文書\", \"is_sensitive\": false, \"confidence\": 0.85}"
+    ],
+    [
+     "ファイル名: notice_8f3a2c.pdf\n更新日: 2024-05-20\n種類: pdf\n本文（冒頭）:\n2024年5月15日 ○○株式会社 人事部 採用内定通知書 拝啓 … 入社日 2024年10月1日 勤務地 東京本社",
+     "{\"theme\": \"仕事・学習\", \"doc_date\": \"2024-05-15\", \"title\": \"○○株式会社_採用内定通知書\", \"kind\": \"文書\", \"is_sensitive\": true, \"confidence\": 0.85}"
+    ]
+   ]
+  },
+  {
+   "lang": "en",
+   "system": "You organize a messy Windows folder where a user's files pile up (Downloads, Desktop, an inbox, and the like).\nFor one file at a time, look at the file name, modified date, and the beginning of its text (or its image), and return only the JSON described below. Do not write any explanation.\n\n# Fields to return\n- theme: exactly one of → School & exams, Family, travel & events, Health & medical, Money, insurance & official documents, Home & housing, Work & study, PC, IT & software, Secrets & credentials, Photos & images, Other\n- doc_date: the date written inside the document, chosen by document type. YYYY-MM-DD, or YYYY-MM if the day is unknown.\n  - Notices, programs, schedules (events, tournaments, briefings, trial sessions) → **the event date** (the first day for a period)\n  - Invoices, receipts, quotations, statements, notices, certificates, applications → **the issue date** (usually near the top right; not a start date, due date, or event date)\n  - Minutes, memos, reports, analyses → **the meeting date or the date written**\n  - If the text has no date, use the empty string \"\". **Never use the modified date (the download date) as doc_date.**\n  - **Never invent a date that is not in the text.** If only a year is known (\"next season\", \"fiscal 2027\"), do not guess a month or day; use \"\".\n- title: the \"content\" part of the new file name. Short, in English (up to 40 characters), words joined with \"_\".\n  - Shape: \"issuer or counterparty_subject_document type\". Examples: Amazon_Tax_Invoice, Lincoln_Elementary_Sports_Day_Notice, City_Hall_Bulky_Waste_Pickup_Notice\n  - Do not include dates, the extension, or version marks such as \"copy\" or \"v2\".\n  - Never include values such as passwords, card numbers, social security numbers, or bank account numbers.\n  - If you cannot read the content, give a short title using only what the file name tells you, and set confidence low.\n  - **Do not invent organization names, event names, or document types that do not appear in the text.** Use the words of the text.\n- kind: document / photo of a document / screenshot / photo / other\n- is_sensitive: true if it contains passwords, recovery codes, card numbers, bank accounts, insurance or social security numbers, salary, medical history, and the like.\n- confidence: 0 to 1, how sure you are.\n\n# Guide to themes\n- School & exams: children's school, college entrance, practice tests, essays, parent meetings, graduation parties\n- Family, travel & events: trips, study abroad, family plans, leisure, weddings and funerals\n- Health & medical: hospitals, clinics, medicine, health records\n- Money, insurance & official documents: invoices, receipts, quotations, statements, insurance, taxes, official applications and certificates\n- Home & housing: condo/HOA management, meetings, home equipment, repairs, parking\n- Work & study: resume, hiring, work materials, studying for certifications\n- PC, IT & software: software, drivers, manuals, settings, logs, programs\n- Secrets & credentials: information that is itself a key, such as passwords and recovery codes (is_sensitive is also true)\n- Photos & images: photos of people or scenery; images that are not documents\n- Other: none of the above\n",
+   "shots": [
+    [
+     "File name: fdb5b770-035d-4db8-8fbc-255898a9555f_2026-06_board_meeting.pdf\nModified: 2026-06-12\nType: pdf\nContent (beginning):\nJune 2026 Board Meeting\nReceived: June 13, 2026 Status: In progress Owner: President\nAgenda and reports: Management 1. Fire alarm malfunction (report)",
+     "{\"theme\": \"Home & housing\", \"doc_date\": \"2026-06-13\", \"title\": \"HOA_Board_Meeting_Notes\", \"kind\": \"document\", \"is_sensitive\": false, \"confidence\": 0.9}"
+    ],
+    [
+     "File name: a1b2c3d4e5f60718293a4b5c6d7e8f90.pdf\nModified: 2023-05-03\nType: pdf\nContent (beginning):\nRECEIPT Date of issue: May 1, 2023 Example Electronics Inc. Received with thanks. Total $33.00 Item: extended warranty",
+     "{\"theme\": \"Money, insurance & official documents\", \"doc_date\": \"2023-05-01\", \"title\": \"Example_Electronics_Extended_Warranty_Receipt\", \"kind\": \"document\", \"is_sensitive\": false, \"confidence\": 0.85}"
+    ],
+    [
+     "File name: memo.txt\nModified: 2024-02-10\nType: text\nContent (beginning):\nHome Wi-Fi\nSSID: home-5g\nPassword: ************\nRouter admin page 192.168.1.1",
+     "{\"theme\": \"Secrets & credentials\", \"doc_date\": \"\", \"title\": \"Home_WiFi_Settings_Memo\", \"kind\": \"document\", \"is_sensitive\": true, \"confidence\": 0.9}"
+    ],
+    [
+     "File name: Scan2024-01-10_101010.pdf\nModified: 2024-01-10\nType: pdf\nContent: (could not be read; judge from the file name)",
+     "{\"theme\": \"Other\", \"doc_date\": \"\", \"title\": \"Scanned_Document_Unchecked\", \"kind\": \"document\", \"is_sensitive\": false, \"confidence\": 0.1}"
+    ],
+    [
+     "File name: 2026.6.11_graduation_party_rsvp.pdf\nModified: 2026-06-11\nType: pdf\nContent (beginning):\nJune 2026 To all parents of Example High School seniors, Graduation Committee ... Please respond to the RSVP survey",
+     "{\"theme\": \"School & exams\", \"doc_date\": \"2026-06\", \"title\": \"Example_High_School_Graduation_Party_RSVP\", \"kind\": \"document\", \"is_sensitive\": false, \"confidence\": 0.85}"
+    ],
+    [
+     "File name: J14211_TUF_B450M-PLUS_GAMING_UM_WEB.pdf\nModified: 2026-07-01\nType: pdf\nContent (beginning):\nTUF B450M-PLUS GAMING User Manual Motherboard",
+     "{\"theme\": \"PC, IT & software\", \"doc_date\": \"\", \"title\": \"ASUS_TUF_B450M-PLUS_GAMING_Manual\", \"kind\": \"document\", \"is_sensitive\": false, \"confidence\": 0.9}"
+    ],
+    [
+     "File name: kyoto-trip-ideas.pdf\nModified: 2026-10-02\nType: pdf\nContent (beginning):\nKYOTO TRIP Family trip plan ideas for next spring. Three candidates: Arashiyama, Fushimi Inari, Uji. Rough travel time and cost for each",
+     "{\"theme\": \"Family, travel & events\", \"doc_date\": \"\", \"title\": \"Kyoto_Family_Trip_Plan_Ideas\", \"kind\": \"document\", \"is_sensitive\": false, \"confidence\": 0.85}"
+    ],
+    [
+     "File name: notice_8f3a2c.pdf\nModified: 2024-05-20\nType: pdf\nContent (beginning):\nMay 15, 2024 Example Corp. Human Resources Offer of Employment Dear ... Start date: October 1, 2024 Location: Tokyo HQ",
+     "{\"theme\": \"Work & study\", \"doc_date\": \"2024-05-15\", \"title\": \"Example_Corp_Offer_Letter\", \"kind\": \"document\", \"is_sensitive\": true, \"confidence\": 0.85}"
+    ]
+   ]
+  }
+ ],
+ "parse": [
+  {
+   "raw": "{\"theme\": \"a\"}",
+   "dict": {
+    "theme": "a"
+   },
+   "ok": true
+  },
+  {
+   "raw": " {\"theme\": \"a\"} ",
+   "dict": {
+    "theme": "a"
+   },
+   "ok": true
+  },
+  {
+   "raw": "x {\"a\": 1} y {\"b\": 2} z",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "no json",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "[1]",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "3",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "null",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "{\"a\": ",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "前置き\n{\n \"a\": 1,\n \"b\": [1, 2]\n}\n後書き",
+   "dict": {
+    "a": 1,
+    "b": [
+     1,
+     2
+    ]
+   },
+   "ok": true
+  },
+  {
+   "raw": "{} {}",
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": "{\"a\": {\"b\": 1}} trailing {",
+   "dict": {
+    "a": {
+     "b": 1
+    }
+   },
+   "ok": true
+  },
+  {
+   "raw": {
+    "theme": "dict"
+   },
+   "dict": {
+    "theme": "dict"
+   },
+   "ok": true
+  },
+  {
+   "raw": null,
+   "dict": {},
+   "ok": false
+  },
+  {
+   "raw": 5,
+   "dict": {},
+   "ok": false
+  }
+ ],
+ "messages": [
+  {
+   "lang": "ja",
+   "args": [
+    "a.pdf",
+    "2024-01-02",
+    "pdf",
+    "本文",
+    false
+   ],
+   "out": "ファイル名: a.pdf\n更新日: 2024-01-02\n種類: pdf\n本文（冒頭）:\n本文"
+  },
+  {
+   "lang": "ja",
+   "args": [
+    "b.png",
+    "2024-01-02",
+    "image",
+    "",
+    true
+   ],
+   "out": "ファイル名: b.png\n更新日: 2024-01-02\n種類: image\n本文: （テキストなし。添付画像を見て判断）"
+  },
+  {
+   "lang": "ja",
+   "args": [
+    "c.txt",
+    "2024-01-02",
+    "text",
+    "",
+    false
+   ],
+   "out": "ファイル名: c.txt\n更新日: 2024-01-02\n種類: text\n本文: （取得できず。ファイル名から判断）"
+  },
+  {
+   "lang": "ja",
+   "args": [
+    "改行.txt",
+    "2024-01-02",
+    "text",
+    "a\nb",
+    false
+   ],
+   "out": "ファイル名: 改行.txt\n更新日: 2024-01-02\n種類: text\n本文（冒頭）:\na\nb"
+  },
+  {
+   "lang": "en",
+   "args": [
+    "a.pdf",
+    "2024-01-02",
+    "pdf",
+    "本文",
+    false
+   ],
+   "out": "File name: a.pdf\nModified: 2024-01-02\nType: pdf\nContent (beginning):\n本文"
+  },
+  {
+   "lang": "en",
+   "args": [
+    "b.png",
+    "2024-01-02",
+    "image",
+    "",
+    true
+   ],
+   "out": "File name: b.png\nModified: 2024-01-02\nType: image\nContent: (no text; judge from the attached image)"
+  },
+  {
+   "lang": "en",
+   "args": [
+    "c.txt",
+    "2024-01-02",
+    "text",
+    "",
+    false
+   ],
+   "out": "File name: c.txt\nModified: 2024-01-02\nType: text\nContent: (could not be read; judge from the file name)"
+  },
+  {
+   "lang": "en",
+   "args": [
+    "改行.txt",
+    "2024-01-02",
+    "text",
+    "a\nb",
+    false
+   ],
+   "out": "File name: 改行.txt\nModified: 2024-01-02\nType: text\nContent (beginning):\na\nb"
+  }
+ ],
+ "schema": [
+  {
+   "lang": "ja",
+   "strict": false,
+   "themes": [
+    "学校・受験",
+    "家族・旅行・行事",
+    "健康・医療",
+    "お金・保険・公的書類",
+    "住まい・管理組合",
+    "仕事・学習",
+    "PC・IT・ソフト",
+    "機密・認証情報",
+    "写真・画像",
+    "その他"
+   ],
+   "kinds": [
+    "文書",
+    "書類の写真",
+    "スクリーンショット",
+    "写真",
+    "その他"
+   ],
+   "out": {
+    "type": "object",
+    "properties": {
+     "theme": {
+      "type": "string",
+      "enum": [
+       "学校・受験",
+       "家族・旅行・行事",
+       "健康・医療",
+       "お金・保険・公的書類",
+       "住まい・管理組合",
+       "仕事・学習",
+       "PC・IT・ソフト",
+       "機密・認証情報",
+       "写真・画像",
+       "その他"
+      ]
+     },
+     "doc_date": {
+      "type": "string",
+      "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+     },
+     "title": {
+      "type": "string",
+      "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "文書",
+       "書類の写真",
+       "スクリーンショット",
+       "写真",
+       "その他"
+      ]
+     },
+     "is_sensitive": {
+      "type": "boolean"
+     },
+     "confidence": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme",
+     "doc_date",
+     "title",
+     "kind",
+     "is_sensitive",
+     "confidence"
+    ]
+   }
+  },
+  {
+   "lang": "ja",
+   "strict": true,
+   "themes": [
+    "学校・受験",
+    "家族・旅行・行事",
+    "健康・医療",
+    "お金・保険・公的書類",
+    "住まい・管理組合",
+    "仕事・学習",
+    "PC・IT・ソフト",
+    "機密・認証情報",
+    "写真・画像",
+    "その他"
+   ],
+   "kinds": [
+    "文書",
+    "書類の写真",
+    "スクリーンショット",
+    "写真",
+    "その他"
+   ],
+   "out": {
+    "type": "object",
+    "properties": {
+     "theme": {
+      "type": "string",
+      "enum": [
+       "学校・受験",
+       "家族・旅行・行事",
+       "健康・医療",
+       "お金・保険・公的書類",
+       "住まい・管理組合",
+       "仕事・学習",
+       "PC・IT・ソフト",
+       "機密・認証情報",
+       "写真・画像",
+       "その他"
+      ]
+     },
+     "doc_date": {
+      "type": "string",
+      "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+     },
+     "title": {
+      "type": "string",
+      "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "文書",
+       "書類の写真",
+       "スクリーンショット",
+       "写真",
+       "その他"
+      ]
+     },
+     "is_sensitive": {
+      "type": "boolean"
+     },
+     "confidence": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme",
+     "doc_date",
+     "title",
+     "kind",
+     "is_sensitive",
+     "confidence"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "lang": "en",
+   "strict": false,
+   "themes": [
+    "School & exams",
+    "Family, travel & events",
+    "Health & medical",
+    "Money, insurance & official documents",
+    "Home & housing",
+    "Work & study",
+    "PC, IT & software",
+    "Secrets & credentials",
+    "Photos & images",
+    "Other"
+   ],
+   "kinds": [
+    "document",
+    "photo of a document",
+    "screenshot",
+    "photo",
+    "other"
+   ],
+   "out": {
+    "type": "object",
+    "properties": {
+     "theme": {
+      "type": "string",
+      "enum": [
+       "School & exams",
+       "Family, travel & events",
+       "Health & medical",
+       "Money, insurance & official documents",
+       "Home & housing",
+       "Work & study",
+       "PC, IT & software",
+       "Secrets & credentials",
+       "Photos & images",
+       "Other"
+      ]
+     },
+     "doc_date": {
+      "type": "string",
+      "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+     },
+     "title": {
+      "type": "string",
+      "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "document",
+       "photo of a document",
+       "screenshot",
+       "photo",
+       "other"
+      ]
+     },
+     "is_sensitive": {
+      "type": "boolean"
+     },
+     "confidence": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme",
+     "doc_date",
+     "title",
+     "kind",
+     "is_sensitive",
+     "confidence"
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "strict": true,
+   "themes": [
+    "School & exams",
+    "Family, travel & events",
+    "Health & medical",
+    "Money, insurance & official documents",
+    "Home & housing",
+    "Work & study",
+    "PC, IT & software",
+    "Secrets & credentials",
+    "Photos & images",
+    "Other"
+   ],
+   "kinds": [
+    "document",
+    "photo of a document",
+    "screenshot",
+    "photo",
+    "other"
+   ],
+   "out": {
+    "type": "object",
+    "properties": {
+     "theme": {
+      "type": "string",
+      "enum": [
+       "School & exams",
+       "Family, travel & events",
+       "Health & medical",
+       "Money, insurance & official documents",
+       "Home & housing",
+       "Work & study",
+       "PC, IT & software",
+       "Secrets & credentials",
+       "Photos & images",
+       "Other"
+      ]
+     },
+     "doc_date": {
+      "type": "string",
+      "description": "Date written in the document, YYYY-MM-DD or YYYY-MM. Empty string if there is none"
+     },
+     "title": {
+      "type": "string",
+      "description": "Short name without the date or extension (40 characters or fewer, words separated by _)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "document",
+       "photo of a document",
+       "screenshot",
+       "photo",
+       "other"
+      ]
+     },
+     "is_sensitive": {
+      "type": "boolean"
+     },
+     "confidence": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme",
+     "doc_date",
+     "title",
+     "kind",
+     "is_sensitive",
+     "confidence"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "lang": "ja",
+   "strict": false,
+   "themes": [
+    "a"
+   ],
+   "kinds": null,
+   "out": {
+    "type": "object",
+    "properties": {
+     "theme": {
+      "type": "string",
+      "enum": [
+       "a"
+      ]
+     },
+     "doc_date": {
+      "type": "string",
+      "description": "文書に書かれた日付 YYYY-MM-DD / YYYY-MM。無ければ空文字"
+     },
+     "title": {
+      "type": "string",
+      "description": "日付と拡張子を含まない短い名前（40文字以内、区切りは _）"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "文書",
+       "書類の写真",
+       "スクリーンショット",
+       "写真",
+       "その他"
+      ]
+     },
+     "is_sensitive": {
+      "type": "boolean"
+     },
+     "confidence": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "theme",
+     "doc_date",
+     "title",
+     "kind",
+     "is_sensitive",
+     "confidence"
+    ]
+   }
+  }
+ ],
+ "dumps": [
+  {
+   "value": {
+    "a": 1,
+    "b": [
+     1,
+     2,
+     {
+      "c": null
+     }
+    ],
+    "d": "日本語\n\"q\"\\",
+    "e": 0.9,
+    "f": true,
+    "g": 1.0,
+    "h": {},
+    "i": []
+   },
+   "out": "{\"a\": 1, \"b\": [1, 2, {\"c\": null}], \"d\": \"日本語\\n\\\"q\\\"\\\\\", \"e\": 0.9, \"f\": true, \"g\": 1.0, \"h\": {}, \"i\": []}"
+  },
+  {
+   "value": [],
+   "out": "[]"
+  },
+  {
+   "value": {},
+   "out": "{}"
+  },
+  {
+   "value": "x",
+   "out": "\"x\""
+  },
+  {
+   "value": 3,
+   "out": "3"
+  },
+  {
+   "value": [
+    1,
+    [
+     2,
+     [
+      3
+     ]
+    ]
+   ],
+   "out": "[1, [2, [3]]]"
+  },
+  {
+   "value": {
+    "temperature": 0,
+    "num_ctx": 4096,
+    "timeout_sec": 180,
+    "text_chars": 900,
+    "image_px": 896
+   },
+   "out": "{\"temperature\": 0, \"num_ctx\": 4096, \"timeout_sec\": 180, \"text_chars\": 900, \"image_px\": 896}"
+  },
+  {
+   "value": "\u0001tab\t",
+   "out": "\"\\u0001tab\\t\""
+  },
+  {
+   "value": {
+    "k": "😀"
+   },
+   "out": "{\"k\": \"😀\"}"
+  }
+ ],
+ "prompt_version": [
+  {
+   "lang": "ja",
+   "version": "12f09f67"
+  },
+  {
+   "lang": "en",
+   "version": "ff699b9e"
+  }
+ ],
+ "resolve": [
+  {
+   "title": "ollama 既定",
+   "lang": "ja",
+   "patch": {},
+   "spec": "qwen3.5:4b",
+   "unset_env": [],
+   "out": {
+    "name": "ollama",
+    "model": "qwen3.5:4b",
+    "type": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "cloud": false,
+    "label": "qwen3.5:4b",
+    "spec": "qwen3.5:4b",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "ollama",
+     "type": "ollama",
+     "host": "127.0.0.1",
+     "model": "qwen3.5:4b",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "ollama モデル指定",
+   "lang": "ja",
+   "patch": {},
+   "spec": "gemma4:e4b",
+   "unset_env": [],
+   "out": {
+    "name": "ollama",
+    "model": "gemma4:e4b",
+    "type": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "cloud": false,
+    "label": "gemma4:e4b",
+    "spec": "gemma4:e4b",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "ollama",
+     "type": "ollama",
+     "host": "127.0.0.1",
+     "model": "gemma4:e4b",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "openai 互換",
+   "lang": "ja",
+   "patch": {},
+   "spec": "lmstudio/local-model",
+   "unset_env": [],
+   "out": {
+    "name": "lmstudio",
+    "model": "local-model",
+    "type": "openai",
+    "url": "http://127.0.0.1:1234/v1",
+    "cloud": false,
+    "label": "lmstudio_local-model",
+    "spec": "lmstudio/local-model",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "lmstudio",
+     "type": "openai",
+     "host": "127.0.0.1",
+     "model": "local-model",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "LMSTUDIO_KEY",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "プロバイダ名だけ（既定モデル）",
+   "lang": "ja",
+   "patch": {},
+   "spec": "claude",
+   "unset_env": [],
+   "out": {
+    "name": "claude",
+    "model": "claude-haiku-5-5",
+    "type": "anthropic",
+    "url": "https://api.anthropic.com",
+    "cloud": true,
+    "label": "claude_claude-haiku-5-5",
+    "spec": "claude/claude-haiku-5-5",
+    "allow_images": true,
+    "public_prompts": true,
+    "describe": {
+     "provider": "claude",
+     "type": "anthropic",
+     "host": "api.anthropic.com",
+     "model": "claude-haiku-5-5",
+     "cloud": true,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "ANTHROPIC_API_KEY",
+     "prompts": "公開用のみ"
+    },
+    "capabilities": {
+     "structured_output": "tool",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "プロバイダ名/モデル",
+   "lang": "en",
+   "patch": {},
+   "spec": "claude/claude-opus-5-5",
+   "unset_env": [],
+   "out": {
+    "name": "claude",
+    "model": "claude-opus-5-5",
+    "type": "anthropic",
+    "url": "https://api.anthropic.com",
+    "cloud": true,
+    "label": "claude_claude-opus-5-5",
+    "spec": "claude/claude-opus-5-5",
+    "allow_images": true,
+    "public_prompts": true,
+    "describe": {
+     "provider": "claude",
+     "type": "anthropic",
+     "host": "api.anthropic.com",
+     "model": "claude-opus-5-5",
+     "cloud": true,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "ANTHROPIC_API_KEY",
+     "prompts": "public only"
+    },
+    "capabilities": {
+     "structured_output": "tool",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "models が空",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "lmstudio": {
+      "models": []
+     }
+    }
+   },
+   "spec": "lmstudio",
+   "unset_env": [],
+   "out": {
+    "error": "プロバイダ lmstudio の既定モデルがありません。--model lmstudio/<モデル名> と指定してください"
+   }
+  },
+  {
+   "title": "クラウドが無効",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "claude": {
+      "enabled": false
+     }
+    }
+   },
+   "spec": "claude",
+   "unset_env": [],
+   "out": {
+    "error": "プロバイダ claude は外部（api.anthropic.com）へファイルの情報を送ります。使うには config.local.json の providers.claude.enabled を true にしてください"
+   }
+  },
+  {
+   "title": "クラウドが無効（英語）",
+   "lang": "en",
+   "patch": {
+    "providers": {
+     "claude": {
+      "enabled": false
+     }
+    }
+   },
+   "spec": "claude",
+   "unset_env": [],
+   "out": {
+    "error": "Provider claude sends file information outside this machine (api.anthropic.com). To use it, set providers.claude.enabled to true in config.local.json"
+   }
+  },
+  {
+   "title": "キーの環境変数が未設定",
+   "lang": "ja",
+   "patch": {},
+   "spec": "claude",
+   "unset_env": [
+    "ANTHROPIC_API_KEY"
+   ],
+   "out": {
+    "error": "環境変数 ANTHROPIC_API_KEY にAPIキーが設定されていません（providers.claude.api_key_env）"
+   }
+  },
+  {
+   "title": "設定に api_key",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "claude": {
+      "api_key": "x"
+     }
+    }
+   },
+   "spec": "claude",
+   "unset_env": [],
+   "out": {
+    "error": "providers.claude に api_key が書かれています。設定ファイルにキーを書かず、api_key_env に環境変数名を指定してください"
+   }
+  },
+  {
+   "title": "type が不正",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "weird": {
+      "type": "nope"
+     }
+    }
+   },
+   "spec": "weird/x",
+   "unset_env": [],
+   "out": {
+    "error": "providers.weird.type が不正です（'nope'。ollama / openai / anthropic のどれか）"
+   }
+  },
+  {
+   "title": "base_url なし",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "nourl": {
+      "type": "openai",
+      "models": [
+       "m"
+      ]
+     }
+    }
+   },
+   "spec": "nourl",
+   "unset_env": [],
+   "out": {
+    "error": "providers.nourl.base_url が必要です"
+   }
+  },
+  {
+   "title": "anthropic に api_key_env なし",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "claude": {
+      "api_key_env": ""
+     }
+    }
+   },
+   "spec": "claude",
+   "unset_env": [],
+   "out": {
+    "error": "providers.claude.api_key_env（APIキーを入れた環境変数名）が必要です"
+   }
+  },
+  {
+   "title": "外部の openai 互換（クラウド扱い・有効）",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "remote": {
+      "type": "openai",
+      "base_url": "https://api.example.com/v1",
+      "enabled": true,
+      "api_key_env": "LMSTUDIO_KEY",
+      "models": [
+       "m"
+      ]
+     }
+    }
+   },
+   "spec": "remote",
+   "unset_env": [],
+   "out": {
+    "name": "remote",
+    "model": "m",
+    "type": "openai",
+    "url": "https://api.example.com/v1",
+    "cloud": true,
+    "label": "remote_m",
+    "spec": "remote/m",
+    "allow_images": false,
+    "public_prompts": true,
+    "describe": {
+     "provider": "remote",
+     "type": "openai",
+     "host": "api.example.com",
+     "model": "m",
+     "cloud": true,
+     "allow_images": false,
+     "text_chars": 900,
+     "api_key_env": "LMSTUDIO_KEY",
+     "prompts": "公開用のみ"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": false,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "外部の openai 互換（無効）",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "remote": {
+      "type": "openai",
+      "base_url": "https://api.example.com/v1",
+      "models": [
+       "m"
+      ]
+     }
+    }
+   },
+   "spec": "remote",
+   "unset_env": [],
+   "out": {
+    "error": "プロバイダ remote は外部（api.example.com）へファイルの情報を送ります。使うには config.local.json の providers.remote.enabled を true にしてください"
+   }
+  },
+  {
+   "title": "localhost はローカル扱い",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "loc": {
+      "type": "openai",
+      "base_url": "http://localhost:8080/v1",
+      "models": [
+       "m"
+      ]
+     }
+    }
+   },
+   "spec": "loc",
+   "unset_env": [],
+   "out": {
+    "name": "loc",
+    "model": "m",
+    "type": "openai",
+    "url": "http://localhost:8080/v1",
+    "cloud": false,
+    "label": "loc_m",
+    "spec": "loc/m",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "loc",
+     "type": "openai",
+     "host": "localhost",
+     "model": "m",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "ホスト名がローカルでない（192.168…）",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "lan": {
+      "type": "openai",
+      "base_url": "http://192.168.1.5:8080/v1",
+      "models": [
+       "m"
+      ]
+     }
+    }
+   },
+   "spec": "lan",
+   "unset_env": [],
+   "out": {
+    "error": "プロバイダ lan は外部（192.168.1.5）へファイルの情報を送ります。使うには config.local.json の providers.lan.enabled を true にしてください"
+   }
+  },
+  {
+   "title": "::1 はローカル",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "v6": {
+      "type": "openai",
+      "base_url": "http://[::1]:8080/v1",
+      "models": [
+       "m"
+      ]
+     }
+    }
+   },
+   "spec": "v6",
+   "unset_env": [],
+   "out": {
+    "name": "v6",
+    "model": "m",
+    "type": "openai",
+    "url": "http://[::1]:8080/v1",
+    "cloud": false,
+    "label": "v6_m",
+    "spec": "v6/m",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "v6",
+     "type": "openai",
+     "host": "::1",
+     "model": "m",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "ollama_url を設定",
+   "lang": "ja",
+   "patch": {
+    "ollama_url": "http://127.0.0.1:9999/"
+   },
+   "spec": "qwen3.5:4b",
+   "unset_env": [],
+   "out": {
+    "name": "ollama",
+    "model": "qwen3.5:4b",
+    "type": "ollama",
+    "url": "http://127.0.0.1:9999",
+    "cloud": false,
+    "label": "qwen3.5:4b",
+    "spec": "qwen3.5:4b",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "ollama",
+     "type": "ollama",
+     "host": "127.0.0.1",
+     "model": "qwen3.5:4b",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  },
+  {
+   "title": "ollama をクラウドの URL にする",
+   "lang": "ja",
+   "patch": {
+    "providers": {
+     "ollama": {
+      "type": "ollama",
+      "url": "https://ollama.example.com"
+     }
+    }
+   },
+   "spec": "qwen3.5:4b",
+   "unset_env": [],
+   "out": {
+    "error": "プロバイダ ollama は外部（ollama.example.com）へファイルの情報を送ります。使うには config.local.json の providers.ollama.enabled を true にしてください"
+   }
+  },
+  {
+   "title": "モデル名に / を含む",
+   "lang": "ja",
+   "patch": {},
+   "spec": "org/model:7b",
+   "unset_env": [],
+   "out": {
+    "name": "ollama",
+    "model": "org/model:7b",
+    "type": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "cloud": false,
+    "label": "org/model:7b",
+    "spec": "org/model:7b",
+    "allow_images": true,
+    "public_prompts": false,
+    "describe": {
+     "provider": "ollama",
+     "type": "ollama",
+     "host": "127.0.0.1",
+     "model": "org/model:7b",
+     "cloud": false,
+     "allow_images": true,
+     "text_chars": 900,
+     "api_key_env": "",
+     "prompts": "個人用を含む（ローカルのみ）"
+    },
+    "capabilities": {
+     "structured_output": "json_schema",
+     "images": true,
+     "timeout_sec": 180,
+     "repair_parse": true
+    }
+   }
+  }
+ ],
+ "guard": [
+  {
+   "lang": "ja",
+   "theme": "機密・認証情報",
+   "text": "",
+   "out": "機密の可能性があるためクラウドLLMには送らない"
+  },
+  {
+   "lang": "ja",
+   "theme": "",
+   "text": "password: abc",
+   "out": "機密の可能性があるためクラウドLLMには送らない"
+  },
+  {
+   "lang": "ja",
+   "theme": "",
+   "text": "PASSWORD: abc",
+   "out": "機密の可能性があるためクラウドLLMには送らない"
+  },
+  {
+   "lang": "ja",
+   "theme": "",
+   "text": "カード 4012888888881881",
+   "out": "機密の可能性があるためクラウドLLMには送らない"
+  },
+  {
+   "lang": "ja",
+   "theme": "",
+   "text": "普通の本文",
+   "out": null
+  },
+  {
+   "lang": "ja",
+   "theme": "その他",
+   "text": "",
+   "out": null
+  },
+  {
+   "lang": "ja",
+   "theme": "",
+   "text": "",
+   "out": null
+  },
+  {
+   "lang": "en",
+   "theme": "Secrets & credentials",
+   "text": "",
+   "out": "Not sent to a cloud LLM because it may be sensitive"
+  },
+  {
+   "lang": "en",
+   "theme": "",
+   "text": "password: abc",
+   "out": "Not sent to a cloud LLM because it may be sensitive"
+  },
+  {
+   "lang": "en",
+   "theme": "",
+   "text": "PASSWORD: abc",
+   "out": "Not sent to a cloud LLM because it may be sensitive"
+  },
+  {
+   "lang": "en",
+   "theme": "",
+   "text": "カード 4012888888881881",
+   "out": "Not sent to a cloud LLM because it may be sensitive"
+  },
+  {
+   "lang": "en",
+   "theme": "",
+   "text": "普通の本文",
+   "out": null
+  },
+  {
+   "lang": "en",
+   "theme": "Other",
+   "text": "",
+   "out": null
+  },
+  {
+   "lang": "en",
+   "theme": "",
+   "text": "",
+   "out": null
+  }
+ ],
+ "consent": [
+  {
+   "d": {
+    "provider": "claude",
+    "type": "anthropic",
+    "host": "api.anthropic.com",
+    "model": "m",
+    "allow_images": false,
+    "text_chars": 900,
+    "prompts": "公開用のみ",
+    "files": 3
+   },
+   "fingerprint": "1c552b5f926b534a"
+  },
+  {
+   "d": {
+    "provider": "claude",
+    "type": "anthropic",
+    "host": "api.anthropic.com",
+    "model": "m",
+    "allow_images": true,
+    "text_chars": 900,
+    "prompts": "公開用のみ"
+   },
+   "fingerprint": "d9e9bd6b102f02fb"
+  },
+  {
+   "d": {
+    "provider": "x",
+    "type": "openai",
+    "host": "ホスト",
+    "model": null,
+    "allow_images": false,
+    "text_chars": 1,
+    "prompts": "p"
+   },
+   "fingerprint": "6fb63d146b341d09"
+  }
+ ],
+ "safe": [
+  {
+   "in": "qwen3.5:4b",
+   "out": "qwen3.5_4b"
+  },
+  {
+   "in": "claude_claude-haiku-5-5",
+   "out": "claude_claude-haiku-5-5"
+  },
+  {
+   "in": "lmstudio_org/model:7b",
+   "out": "lmstudio_org_model_7b"
+  },
+  {
+   "in": "日本語 モデル",
+   "out": "日本語_モデル"
+  },
+  {
+   "in": "a  b",
+   "out": "a_b"
+  },
+  {
+   "in": "..",
+   "out": ".."
+  },
+  {
+   "in": "x-y.z",
+   "out": "x-y.z"
+  }
+ ]
+}

@@ -270,6 +270,17 @@ pub fn plan_folder_ctl(
     }
     let empty = String::new();
     let lang = cfg.lang().to_string();
+    // クラウドは、何が送られるかの確認（同意）がここで取れなければ、何も送らずに止まる。
+    let pairs: Vec<(&Item, &str)> = targets
+        .iter()
+        .map(|&k| {
+            (
+                &items[k],
+                snippets.get(&items[k].rel).unwrap_or(&empty).as_str(),
+            )
+        })
+        .collect();
+    classifier.prepare(&pairs)?;
     let (mut done, mut skipped, mut errors, mut cancelled) = (0usize, 0u64, 0u64, false);
     for (n, &k) in targets.iter().enumerate() {
         if ctl.cancel.is_some_and(|c| c()) {
@@ -287,7 +298,7 @@ pub fn plan_folder_ctl(
                     item: it,
                     text,
                     use_images: options.images,
-                })
+                })?
             }
         };
         match answer {
@@ -406,8 +417,8 @@ pub fn plan_folder_ctl(
         profile: Some(profile),
         language: Some(cfg.lang().to_string()),
         roles: Some(roles),
-        cloud: Some(false),
-        prompt_version: None,
+        cloud: Some(classifier.is_cloud()),
+        prompt_version: classifier.prompt_version(),
         images: Some(options.images),
         limit: Some(options.limit as u64),
         seconds: Some((t0.elapsed().as_secs_f64() * 10.0).round() / 10.0),

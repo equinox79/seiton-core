@@ -78,6 +78,8 @@ EXTS = sorted(set(e for s in rules.CATS.values() for e in s)) + [".unknown", "",
 
 
 CONFIG_DIR = os.path.join(ROOT, "tests", "golden", "config")
+# Rust 版が include_str! で埋め込むメッセージ表（生成物。手で書き換えない）
+MESSAGES_PATH = os.path.join(ROOT, "rust", "crates", "core", "src", "messages.json")
 
 KT_JA = [  # (パス, 本文)
     ("請求書_2024.pdf", ""), ("病院の領収書.pdf", ""), ("sub/請求/x.txt", ""), ("TRIP_2024.pdf", ""), ("Flight.pdf", ""),
@@ -194,17 +196,16 @@ def render_all() -> dict:
     for lang in ("ja", "en"):
         out[os.path.join(CONFIG_DIR, f"{lang}.json")] = _dump(build_config(lang))
         out[os.path.join(CONFIG_DIR, f"{lang}.vectors.json")] = _dump(build_config_vectors(lang))
-    out[os.path.normpath(os.path.join(CONFIG_DIR, "..", "messages.json"))] = _dump(build_messages())
+    out[MESSAGES_PATH] = _dump(build_messages())
     return out
 
 
 def build_messages() -> dict:
-    """計画の reasons に入る文言（why.*）。言語 → {鍵: 文}。置換する {名前} は {名前} のまま。"""
-    from dlorg import messages
-    extra = ("api.not_judged", "api.llm_error_reason", "api.cloud_sensitive")
-    return {lang: {k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("why.") or k in extra}
-            for lang in ("ja", "en")}
-
+    """Rust 版が使うメッセージ表（言語 → {鍵: 文}）。理由（why.*・api.*）・問い合わせ文（prompt.*）・LLM の設定エラー（llm.*）。
+    置換する {名前} は {名前} のまま。言語ごとの欠けは日本語・英語で補った完成形（tr_in と同じ引き方）。"""
+    prefixes = ("why.", "api.", "prompt.", "llm.")
+    keys = sorted(k for k in set(messages.EN) | set(messages.JA) if k.startswith(prefixes))
+    return {lang: {k: messages.tr_in(lang, k) for k in keys} for lang in ("ja", "en")}
 
 def render() -> str:          # 互換：rules.json だけ
     return _dump(build())
