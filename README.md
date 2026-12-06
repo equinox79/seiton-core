@@ -70,6 +70,11 @@ seiton --version
 
 環境変数 `SEITON_HOME` を設定すると、どちらでも `SEITON_HOME\out` と `SEITON_HOME` 内の個人用ファイルが優先されます（他のソフトから呼ぶときに場所を固定できます）。`--out` を付ければ出力先だけ変えられます。
 
+- Linux / WSL / macOS で `pip install` した場合の出力先は `~/.local/share/seiton-core/out`（`XDG_DATA_HOME` があればその下）です。
+- `plan` の最後に、レポート（HTML・CSV）のパスと出力フォルダを表示します。見失ったときはここを見てください。
+- 出力には個人のファイル名が全件入ります。カレントフォルダや整理対象の中に出さないよう、既定は上の固定の場所です。
+- WSL の出力を Windows のブラウザで開くには、`\\wsl.localhost\<ディストリ名>\home\<ユーザー>\.local\share\seiton-core\out\` を開くか、`wslview <HTMLのパス>` を使います。
+
 ### exe にする（Tauri の sidecar などから呼ぶ）
 ```powershell
 .\build_exe.ps1            # dist\seiton.exe（1ファイル、約70MB）を自分の PC で作り、動作確認まで行う

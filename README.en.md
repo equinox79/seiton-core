@@ -61,6 +61,11 @@ A single-file `dist\seiton.exe` (about 70 MB, no Python needed) can be built on 
 
 **Where things live.** When you run from a git clone, output goes to `out\` in the repository and personal files (`*.local.*`) sit in the repository root. With `pip install` or the exe, both live under `%LOCALAPPDATA%\Seiton-core`. Setting the environment variable `SEITON_HOME` overrides both; `--out` overrides the output folder only.
 
+- On Linux / WSL / macOS with `pip install`, output goes to `~/.local/share/seiton-core/out` (under `XDG_DATA_HOME` if set).
+- `plan` ends by printing the report paths (HTML/CSV) and the output folder; check there if you lose track.
+- Output contains every file name from your folders, so the default is a fixed location rather than the current directory or the target folder.
+- To open WSL output in a Windows browser, browse to `\\wsl.localhost\<distro>\home\<user>\.local\share\seiton-core\out\` or use `wslview <html path>`.
+
 ## Usage
 After `pip install -e .` (or `pip install .`) you can type **`seiton ...`** instead of `python organize.py ...` everywhere below.
 ```powershell
