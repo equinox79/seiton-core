@@ -247,5 +247,52 @@
     "reasons": []
    }
   ]
- }
+ },
+ "progress": [
+  [
+   1,
+   9,
+   "broken.docx"
+  ],
+  [
+   2,
+   9,
+   "broken.zip"
+  ],
+  [
+   3,
+   9,
+   "bundle.zip"
+  ],
+  [
+   4,
+   9,
+   "download.docx"
+  ],
+  [
+   5,
+   9,
+   "download.pdf"
+  ],
+  [
+   6,
+   9,
+   "empty.docx"
+  ],
+  [
+   7,
+   9,
+   "slides.pptx"
+  ],
+  [
+   8,
+   9,
+   "small.zip"
+  ],
+  [
+   9,
+   9,
+   "無題.pdf"
+  ]
+ ]
 }

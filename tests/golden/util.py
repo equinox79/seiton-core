@@ -1,6 +1,6 @@
 """golden の入力を一時フォルダに作り、Python 版の mock で計画を出して、揺れる項目を除く。"""
 from __future__ import annotations
-import base64, json, os, tempfile
+import base64, json, os, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CASES_DIR = os.path.join(ROOT, "tests", "golden", "cases")
@@ -30,8 +30,9 @@ def normalize(plan: dict) -> dict:
     return {k: v for k, v in plan.items() if k not in VOLATILE}
 
 
-def run_case(case: dict) -> dict:
-    """case の入力から計画を作る。設定は同梱の公開データだけ（個人用 *.local.* と出力先は一時フォルダに隔離）。"""
+def run_case(case: dict, progress: list | None = None) -> dict:
+    """case の入力から計画を作る。設定は同梱の公開データだけ（個人用 *.local.* と出力先は一時フォルダに隔離）。
+    progress にリストを渡すと、進捗の通知 [done, total, current] が順に入る。"""
     from dlorg import api, extract, messages
     keys = ("SEITON_HOME", "SEITON_LANGUAGE")
     fitz, extract.fitz = extract.fitz, None        # PDF は pypdf で読む（PyMuPDF は任意で、入っている環境と無い環境で結果が揺れるため）
@@ -46,7 +47,17 @@ def run_case(case: dict) -> dict:
             os.makedirs(root)
             materialize(case, root)
             cfg = api.load_config(public_config_path())
-            plan = api.plan(root, case.get("model", "mock"), cfg=cfg, out_dir=os.path.join(home, "out"))
+            cancel = threading.Event()
+            after = case.get("cancel_after")           # この件数を判定したら中断する（中断の正解を作る）
+
+            def on_progress(done, total, current):
+                if progress is not None:
+                    progress.append([done, total, current])
+                if after is not None and done >= after:
+                    cancel.set()
+
+            plan = api.plan(root, case.get("model", "mock"), cfg=cfg, out_dir=os.path.join(home, "out"),
+                            on_progress=on_progress, cancel=cancel)
     finally:
         extract.fitz = fitz
         for k, v in saved.items():

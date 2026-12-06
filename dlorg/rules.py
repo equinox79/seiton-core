@@ -117,6 +117,8 @@ def scan(root: str, exclude=(), keep_ext=(), keep_folders=False, detectors=(), e
             while d and d != ".":
                 dirs[d] = dirs.get(d, 0) + 1
                 d = os.path.dirname(d)
+    # 並びはパス順に固定する（os.walk の順は OS・ファイルシステムで違う。進捗・中断・同点の判定が揺れないように）
+    items.sort(key=lambda i: i.rel.replace(os.sep, "/"))
     # 重複：サイズが同じものだけハッシュ
     by_size = collections.defaultdict(list)
     for it in items:

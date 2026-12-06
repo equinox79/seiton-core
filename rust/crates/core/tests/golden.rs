@@ -1,13 +1,15 @@
 //! 固定の正解データ（`tests/golden/cases/*.json`、Python 版の mock の計画）との適合テスト。
 //! 手順は `tests/golden/README.md`。
 
+use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 use base64::Engine;
-use seiton_core::plan::{plan_folder, Options};
-use seiton_core::Plan;
+use seiton_core::engine::Mock;
+use seiton_core::plan::{plan_folder_ctl, Control, Options, Progress};
+use seiton_core::{Config, Plan};
 use serde_json::Value;
 
 /// 実行のたびに変わる・実装ごとに違ってよい項目（`tests/golden/util.py` の `VOLATILE` と同じ）。
@@ -122,12 +124,39 @@ fn plan_matches_golden() {
             ..Default::default()
         };
         let dir = root;
-        let plan = plan_folder(&dir, &opts).unwrap_or_else(|e| panic!("{name}: {e}"));
+        // Python 版と同じく、cancel_after 件を判定したら中断する。進捗の通知は記録して、順序も照合する。
+        let cfg = Config::load(&opts.language, None).unwrap();
+        let after = case.get("cancel_after").and_then(Value::as_u64);
+        let seen = Cell::new(0usize);
+        let mut progress: Vec<Value> = Vec::new();
+        let mut on_progress = |p: &Progress| {
+            seen.set(p.done);
+            progress.push(serde_json::json!([p.done, p.total, p.current]));
+        };
+        let cancel = || after.is_some_and(|n| seen.get() as u64 >= n);
+        let plan = plan_folder_ctl(
+            &dir,
+            &opts,
+            &cfg,
+            &Mock { cfg: &cfg },
+            "mock",
+            "mock",
+            &mut Control {
+                on_progress: Some(&mut on_progress),
+                cancel: Some(&cancel),
+            },
+        )
+        .unwrap_or_else(|e| panic!("{name}: {e}"));
         let mut got = serde_json::to_value(&plan).unwrap();
         for v in VOLATILE {
             got.as_object_mut().unwrap().remove(v);
         }
         diff(&name, &got, &case["expected"]);
+        assert_eq!(
+            Value::Array(progress),
+            case["progress"],
+            "{name}: 進捗の通知"
+        );
     }
 }
 

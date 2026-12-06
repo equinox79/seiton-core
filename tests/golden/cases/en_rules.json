@@ -302,5 +302,17 @@
     ]
    }
   ]
- }
+ },
+ "progress": [
+  [
+   1,
+   2,
+   "download.txt"
+  ],
+  [
+   2,
+   2,
+   "untitled.txt"
+  ]
+ ]
 }

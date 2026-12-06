@@ -24,9 +24,31 @@ pub struct Llm {
     pub confidence: f64,
 }
 
-/// 1 件の問い合わせ。名前・更新日・種類・本文から答えを返す。
+/// 1 件の問い合わせの入力。
+pub struct Request<'a> {
+    pub root: &'a std::path::Path,
+    pub item: &'a Item,
+    /// 取り出した本文（無ければ空）。
+    pub text: &'a str,
+    /// 画像も見せてよいか（`--images`）。
+    pub use_images: bool,
+}
+
+/// 問い合わせの結果（Python 版の `api.ask` の戻り値）。
+#[derive(Debug, Clone)]
+pub enum Answer {
+    /// 答えが無い（画像を見せない設定の画像、など）。
+    None,
+    Ok(Llm),
+    /// 送らなかった（クラウドの安全策など）。理由が計画の `reasons` に入る。
+    Skipped(String),
+    /// 失敗した（接続・応答の形式など）。理由が計画の `reasons` に入る。
+    Error(String),
+}
+
+/// LLM への問い合わせ。キャッシュ・クラウドの安全策・画像の取り出しは、この中（`api.ask` 相当）で行う。
 pub trait Classifier {
-    fn classify(&self, name: &str, date: &str, cat: Category, text: &str) -> Option<Llm>;
+    fn classify(&self, req: &Request) -> Answer;
 }
 
 /// Ollama なしで動くダミー（キーワードで答える）。`dlorg/llm.py` の `Mock`。
@@ -35,7 +57,13 @@ pub struct Mock<'a> {
 }
 
 impl Classifier for Mock<'_> {
-    fn classify(&self, name: &str, _date: &str, cat: Category, text: &str) -> Option<Llm> {
+    fn classify(&self, req: &Request) -> Answer {
+        Answer::Ok(self.mock(&req.item.name, req.item.cat, req.text))
+    }
+}
+
+impl Mock<'_> {
+    fn mock(&self, name: &str, cat: Category, text: &str) -> Llm {
         let mut theme = keyword_theme(self.cfg, name, name, cat, text);
         if theme.is_empty() {
             theme = self.cfg.roles.other.clone();
@@ -55,7 +83,7 @@ impl Classifier for Mock<'_> {
         let ws = WS.get_or_init(|| Regex::new(r"\s+").unwrap());
         let joined = ws.replace_all(src.trim(), "_");
         let title: String = joined.chars().take(20).collect();
-        Some(Llm {
+        Llm {
             theme,
             doc_date,
             title: if title.is_empty() {
@@ -66,7 +94,7 @@ impl Classifier for Mock<'_> {
             kind: "文書".to_string(),
             is_sensitive: false,
             confidence: 0.3,
-        })
+        }
     }
 }
 

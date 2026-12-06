@@ -201,7 +201,8 @@ def render_all() -> dict:
 def build_messages() -> dict:
     """計画の reasons に入る文言（why.*）。言語 → {鍵: 文}。置換する {名前} は {名前} のまま。"""
     from dlorg import messages
-    return {lang: {k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("why.")}
+    extra = ("api.not_judged", "api.llm_error_reason", "api.cloud_sensitive")
+    return {lang: {k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("why.") or k in extra}
             for lang in ("ja", "en")}
 
 

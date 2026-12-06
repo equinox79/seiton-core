@@ -7,6 +7,8 @@
   {"name", "description", "language", "model": "mock",
    "files":  [{"path", "text" | "base64", "mtime"(UNIX秒)}],
    "dirs":   ["空フォルダの相対パス"],
+   "cancel_after": N（省略可。LLM に N 件問い合わせたところで中断する）,
+   "progress": [[done, total, current], ...]（進捗の通知。順序も一致を求める）,
    "root_name": "対象フォルダの名前（省略すると target。Desktop / Documents でプロファイルが変わる）",
    "expected": 計画JSON（下の normalize を通したもの）}
 注意：これは「Python 版がいまこう出す」の記録で、正しさの保証ではない（正しさは eval の gold で測る）。
@@ -90,6 +92,13 @@ def ja_rules():
     return {"name": "ja_rules", "language": "ja",
             "description": "日本語のルール網羅。ドライバ・保存ページ・展開済み zip・改名・保護テーマ・機密・LLM 改名と連番・箱の除外・仮名フォルダ・旧版",
             "files": [_file(p, c, m) for p, c, m in files], "dirs": ["empty1", "empty2/inner_empty"]}
+
+
+def ja_cancel():
+    c = ja_rules()
+    c.update(name="ja_cancel", cancel_after=2,
+             description="ja_rules を、LLM に 2 件問い合わせたところで中断する（cancelled・未判定は要確認・llm_unfinished）")
+    return c
 
 
 def en_rules():
@@ -231,7 +240,7 @@ def _file(path, content, mtime):
     return {"path": path, "text": content, "mtime": mtime}
 
 
-CASES = [ja_basic, ja_rules, en_rules, ja_documents, ja_desktop, docs_ja, docs_en, en_samples]
+CASES = [ja_basic, ja_rules, ja_cancel, en_rules, ja_documents, ja_desktop, docs_ja, docs_en, en_samples]
 
 
 def main(argv):
@@ -241,7 +250,9 @@ def main(argv):
     for make in CASES:
         case = make()
         case["model"] = "mock"
-        case["expected"] = run_case(case)
+        progress = []
+        case["expected"] = run_case(case, progress)
+        case["progress"] = progress
         path = os.path.join(CASES_DIR, case["name"] + ".json")
         text = json.dumps(case, ensure_ascii=False, indent=1) + "\n"
         if check:

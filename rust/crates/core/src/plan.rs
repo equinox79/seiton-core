@@ -6,8 +6,9 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
-use crate::engine::{apply_rules, finalize, local_date, Classifier, Mock};
+use crate::engine::{apply_rules, finalize, local_date, Answer, Classifier, Mock, Request};
 use crate::extract::text_of;
+use crate::messages::why;
 use crate::rules::Category;
 use crate::scan::{scan, Item, NameSource, ScanOptions, Scanned, Verdict};
 use crate::{Error, Result};
@@ -171,10 +172,26 @@ pub fn plan_folder(root: &Path, options: &Options) -> Result<Plan> {
     plan_folder_with(root, options, &cfg, &Mock { cfg: &cfg }, "mock", "mock")
 }
 
-/// [`plan_folder`] の LLM 差し替え版。走査 → ルール → 問い合わせ → 確定 → 計画、の順（`dlorg/api.py` の `_plan_steps` と `to_plan`）。
-///
-/// まだ無い物：進捗・中断、LLM の答えのキャッシュ、クラウドの安全策、PDF・Office・zip の本文取り出し、
-/// 画像の取り出し、`prompt_version`（出力しない）。
+/// 進み具合（LLM に 1 件問い合わせるごと）。`dlorg/api.py` の `on_progress(done, total, current)`。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Progress {
+    pub done: usize,
+    pub total: usize,
+    /// 対象からの相対パス（`/` 区切り）。
+    pub current: String,
+}
+
+/// 進捗の通知と中断の合図。
+#[derive(Default)]
+pub struct Control<'a> {
+    /// 1 件判定が終わるごとに呼ぶ。
+    pub on_progress: Option<&'a mut dyn FnMut(&Progress)>,
+    /// `true` を返すと、次の 1 件の前で止める。そこまでの計画を返し、未判定のものは「要確認」にする
+    /// （`cancelled: true`。同じ条件で作り直せば、キャッシュで続きから進む）。
+    pub cancel: Option<&'a dyn Fn() -> bool>,
+}
+
+/// [`plan_folder`] の LLM 差し替え版（進捗・中断なし）。[`plan_folder_ctl`] を参照。
 pub fn plan_folder_with(
     root: &Path,
     options: &Options,
@@ -182,6 +199,29 @@ pub fn plan_folder_with(
     classifier: &dyn Classifier,
     model: &str,
     provider: &str,
+) -> Result<Plan> {
+    plan_folder_ctl(
+        root,
+        options,
+        cfg,
+        classifier,
+        model,
+        provider,
+        &mut Control::default(),
+    )
+}
+
+/// 走査 → ルール → 問い合わせ → 確定 → 計画、の順（`dlorg/api.py` の `_plan_steps` と `to_plan`）。
+///
+/// まだ無い物：`prompt_version`（出力しない）、画像の取り出し（#30）、`detectors`。
+pub fn plan_folder_ctl(
+    root: &Path,
+    options: &Options,
+    cfg: &Config,
+    classifier: &dyn Classifier,
+    model: &str,
+    provider: &str,
+    ctl: &mut Control,
 ) -> Result<Plan> {
     let t0 = std::time::Instant::now();
     let root = std::path::absolute(root).map_err(|e| Error::Config(format!("root: {e}")))?;
@@ -229,16 +269,60 @@ pub fn plan_folder_with(
         targets.truncate(options.limit);
     }
     let empty = String::new();
-    for &k in &targets {
-        let it = &items[k];
-        if it.cat == Category::Image && !options.images {
-            continue;
+    let lang = cfg.lang().to_string();
+    let (mut done, mut skipped, mut errors, mut cancelled) = (0usize, 0u64, 0u64, false);
+    for (n, &k) in targets.iter().enumerate() {
+        if ctl.cancel.is_some_and(|c| c()) {
+            cancelled = true;
+            break;
         }
-        let text = snippets.get(&it.rel).unwrap_or(&empty);
-        let out = classifier.classify(&it.name, &local_date(it.mtime), it.cat, text);
-        items[k].llm = out;
+        let answer = {
+            let it = &items[k];
+            if it.cat == Category::Image && !options.images {
+                Answer::None
+            } else {
+                let text = snippets.get(&it.rel).unwrap_or(&empty);
+                classifier.classify(&Request {
+                    root: &root,
+                    item: it,
+                    text,
+                    use_images: options.images,
+                })
+            }
+        };
+        match answer {
+            Answer::None => {}
+            Answer::Ok(l) => items[k].llm = Some(l),
+            Answer::Skipped(why) => {
+                skipped += 1;
+                items[k].reasons.push(why);
+            }
+            Answer::Error(err) => {
+                errors += 1;
+                let err: String = err.chars().take(80).collect();
+                items[k]
+                    .reasons
+                    .push(why(&lang, "api.llm_error_reason", &[("err", &err)]));
+            }
+        }
+        done = n + 1;
+        if let Some(f) = ctl.on_progress.as_mut() {
+            f(&Progress {
+                done,
+                total: targets.len(),
+                current: items[k].rel.clone(),
+            });
+        }
     }
     finalize(cfg, &mut items);
+    // 中断で未判定のもの：動かさない（apply は「要確認」を見送る）。
+    let unfinished = if cancelled { targets.len() - done } else { 0 };
+    if cancelled {
+        for &k in &targets[done..] {
+            items[k].verdict = Verdict::Review;
+            items[k].reasons.push(why(&lang, "api.not_judged", &[]));
+        }
+    }
 
     let mut entries: Vec<Entry> = items
         .iter()
@@ -327,11 +411,11 @@ pub fn plan_folder_with(
         images: Some(options.images),
         limit: Some(options.limit as u64),
         seconds: Some((t0.elapsed().as_secs_f64() * 10.0).round() / 10.0),
-        llm_targets: Some(targets.len() as u64),
-        llm_skipped: Some(0),
-        cancelled: Some(false),
-        llm_unfinished: Some(0),
-        llm_errors: Some(0),
+        llm_targets: Some(done as u64 - skipped),
+        llm_skipped: Some(skipped),
+        cancelled: Some(cancelled),
+        llm_unfinished: Some(unfinished as u64),
+        llm_errors: Some(errors),
         summary,
         entries,
     })

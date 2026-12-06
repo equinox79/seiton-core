@@ -1,8 +1,23 @@
-//! 計画の `reasons` に入る文言（`dlorg/messages.py` の `why.*`）。日本語と英語。
+//! 計画の `reasons` に入る文言（`dlorg/messages.py` の `why.*` と、`api.*` のうち理由に入る 3 つ）。日本語と英語。
 //! 正解は `tests/golden/messages.json`（Python 版のカタログ。`tests/golden/gen_rules.py` が作る）。
 
 /// (鍵, 日本語, 英語)。置換する箇所は `{名前}`。
-pub(crate) const WHY: [(&str, &str, &str); 16] = [
+pub(crate) const WHY: [(&str, &str, &str); 19] = [
+    (
+        "api.not_judged",
+        "中断のため未判定（計画を作り直すと続きから）",
+        "Not judged because planning was cancelled (plan again to continue)",
+    ),
+    (
+        "api.llm_error_reason",
+        "LLMエラー: {err}",
+        "LLM error: {err}",
+    ),
+    (
+        "api.cloud_sensitive",
+        "機密の可能性があるためクラウドLLMには送らない",
+        "Not sent to a cloud LLM because it may be sensitive",
+    ),
     (
         "why.dup",
         "完全重複（残す側: {keep}）",
