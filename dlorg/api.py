@@ -327,6 +327,7 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
     t0 = time.time()
     options = options or target_options(cfg, root)
     client = llm.make_client(cfg, model)            # 設定の誤り（ProviderError）は走査の前に分かるように
+    template = dest_template(cfg, options["profile"])
     if prepared is None:
         progress(tr("api.scanning", root=root))
         items, dirs = rules.scan(root, exclude=paths.self_dirs() + _own_dirs(cfg, root),
@@ -382,14 +383,36 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
             "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
             "llm_targets": done - skipped, "llm_errors": llm_errors, "llm_skipped": skipped,
             "cancelled": cancelled, "llm_unfinished": len(unfinished)}
+    if template != DEST_TEMPLATE:                      # 既定と違うときだけ計画に書く（どの形で dest_dir を作ったか）
+        meta["dest_template"] = template
     return items, extra, meta
 
 
-def dest_dir(it) -> str:
-    """提案フォルダ（対象フォルダからの相対、区切りは /）。削除候補は空。"""
+DEST_TEMPLATE = "{year}/{theme}"
+_DEST_FIELDS = ("year", "theme", "category")
+
+
+def dest_template(cfg: dict, profile: str) -> str:
+    """移動先フォルダの形（整理済みフォルダの中、/ 区切り）。プロファイルの dest_template → apply.dest_template → 既定。
+    使える置き換え：{year} {theme} {category}。".." や絶対パス、知らない {名前} は設定の誤り（ProviderError）。"""
+    t = ((cfg.get("profiles") or {}).get(profile, {}).get("dest_template")
+         or (cfg.get("apply") or {}).get("dest_template") or DEST_TEMPLATE)
+    names = re.findall(r"\{([^{}]*)\}", t) if isinstance(t, str) else None
+    parts = t.split("/") if isinstance(t, str) else []
+    if (names is None or not t.strip("/") or any(n not in _DEST_FIELDS for n in names) or "\\" in t or ":" in t
+            or t.startswith("/") or any(p in (".", "..") for p in parts) or re.sub(r"\{[^{}]*\}", "", t).count("{")
+            or re.sub(r"\{[^{}]*\}", "", t).count("}")):
+        raise llm.ProviderError(tr("api.dest_template_bad", template=t, fields=" ".join("{%s}" % f for f in _DEST_FIELDS)))
+    return t
+
+
+def dest_dir(it, template: str = DEST_TEMPLATE) -> str:
+    """提案フォルダ（対象フォルダからの相対、区切りは /）。削除候補は空。対象の下のフォルダの中のものは、その最上位フォルダ名を足す。"""
     if it.verdict == "削除候補":
         return ""
-    return f"{it.year}/{it.theme}" if it.depth == 0 else f"{it.year}/{it.theme}/{it.top}"
+    vals = {"year": it.year, "theme": it.theme, "category": it.cat}
+    base = re.sub(r"\{(year|theme|category)\}", lambda m: str(vals[m.group(1)]).replace("/", "_").replace("\\", "_"), template)
+    return base if it.depth == 0 else f"{base}/{it.top}"
 
 
 def to_plan(items, extra, meta) -> dict:
@@ -406,7 +429,7 @@ def to_plan(items, extra, meta) -> dict:
             "action": ACTION[it.verdict],
             "theme": it.theme,
             "year": it.year,
-            "dest_dir": dest_dir(it).replace("\\", "/"),
+            "dest_dir": dest_dir(it, meta.get("dest_template") or DEST_TEMPLATE).replace("\\", "/"),
             "new_name": it.new_name or None,
             "name_source": SOURCE.get(it.name_source),
             "sensitive": it.theme == rules.roles({"roles": meta.get("roles")})["sensitive"] or bool((it.llm or {}).get("is_sensitive")),

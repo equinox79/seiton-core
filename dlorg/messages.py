@@ -140,6 +140,7 @@ JA = {
     "api.files_outside": "対象フォルダの外のファイルは指定できません: {path}",
     "api.files_missing": "ファイルが見つかりません: {path}",
     "api.files_dup": "同じファイルが 2 回指定されています: {path}",    # ---- runner.py ----
+    "api.dest_template_bad": "dest_template の形が正しくありません: {template}（使える置き換え: {fields}。/ 区切りの相対パスで、.. や \\ や : は使えません）",
     "runner.busy": "前回の実行がまだ続いている（out/run.lock）",
     "runner.sep": " ／ ",
     "runner.llm_down": "LLM が使えないため、何もせず終了します: {why}",
@@ -461,6 +462,7 @@ EN = {
     "api.files_outside": "Files outside the target folder cannot be used: {path}",
     "api.files_missing": "File not found: {path}",
     "api.files_dup": "The same file is listed twice: {path}",    "runner.busy": "The previous run is still in progress (out/run.lock)",
+    "api.dest_template_bad": "Invalid dest_template: {template} (allowed: {fields}; a relative path with /, no .., \\ or :)",
     "runner.sep": " / ",
     "runner.llm_down": "The LLM is not available, so nothing was done: {why}",
     "runner.no_folder": "Target folder not found: {root}",

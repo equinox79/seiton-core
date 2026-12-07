@@ -54,6 +54,9 @@ pub struct Plan {
     pub llm_unfinished: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub llm_errors: Option<u64>,
+    /// `dest_dir` の形。既定（`{year}/{theme}`）のときは無い。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dest_template: Option<String>,
     pub summary: Summary,
     pub entries: Vec<Entry>,
 }
@@ -229,6 +232,7 @@ pub fn plan_folder_ctl(
     let prof = cfg.value["profiles"]
         .get(&profile)
         .ok_or_else(|| Error::Config(format!("profile {profile:?} is not defined")))?;
+    let template = dest_template(cfg, &profile)?;
     let mut exclude: Vec<std::path::PathBuf> =
         cfg.box_names().iter().map(|n| root.join(n)).collect();
     exclude.extend(options.exclude.iter().cloned());
@@ -350,7 +354,7 @@ pub fn plan_folder_ctl(
                 action: action_of(it.verdict),
                 theme: Some(it.theme.clone()),
                 year: Some(it.year.clone()),
-                dest_dir: dest_dir(it),
+                dest_dir: dest_dir(it, &template),
                 new_name: (!it.new_name.is_empty()).then(|| it.new_name.clone()),
                 name_source: it.name_source.map(|s| {
                     match s {
@@ -427,6 +431,7 @@ pub fn plan_folder_ctl(
         cancelled: Some(cancelled),
         llm_unfinished: Some(unfinished as u64),
         llm_errors: Some(errors),
+        dest_template: (template != DEST_TEMPLATE).then_some(template),
         summary,
         entries,
     })
@@ -440,13 +445,66 @@ fn action_of(v: Verdict) -> Action {
     }
 }
 
-/// 提案フォルダ（対象からの相対、`/` 区切り）。削除候補は空。
-fn dest_dir(it: &Item) -> String {
+/// 移動先フォルダの既定の形。
+pub const DEST_TEMPLATE: &str = "{year}/{theme}";
+const DEST_FIELDS: [&str; 3] = ["year", "theme", "category"];
+
+/// 移動先フォルダの形（`api.dest_template`）：プロファイルの `dest_template` → `apply.dest_template` → 既定。
+/// 使える置き換えは `{year}` `{theme}` `{category}`。`..`・絶対パス・`\`・`:`・知らない名前は設定の誤り。
+pub fn dest_template(cfg: &Config, profile: &str) -> Result<String> {
+    let pick = |v: &serde_json::Value| v.as_str().filter(|s| !s.is_empty()).map(String::from);
+    let t = pick(&cfg.value["profiles"][profile]["dest_template"])
+        .or_else(|| pick(&cfg.value["apply"]["dest_template"]))
+        .unwrap_or_else(|| DEST_TEMPLATE.to_string());
+    let mut ok = !t.trim_matches('/').is_empty()
+        && !t.starts_with('/')
+        && !t.contains(['\\', ':'])
+        && !t.split('/').any(|p| p == "." || p == "..");
+    // {名前} を外したあとに { や } が残っていたら誤り。名前は決まったものだけ。
+    let mut rest = String::new();
+    let mut s = t.as_str();
+    while ok {
+        match s.find('{') {
+            None => {
+                rest.push_str(s);
+                break;
+            }
+            Some(i) => {
+                rest.push_str(&s[..i]);
+                match s[i + 1..].find(['{', '}']) {
+                    Some(j) if s.as_bytes()[i + 1 + j] == b'}' => {
+                        ok = DEST_FIELDS.contains(&&s[i + 1..i + 1 + j]);
+                        s = &s[i + 2 + j..];
+                    }
+                    _ => ok = false,
+                }
+            }
+        }
+    }
+    if !ok || rest.contains('}') {
+        let fields = DEST_FIELDS.map(|f| format!("{{{f}}}")).join(" ");
+        return Err(Error::Config(crate::messages::msg(
+            cfg.lang(),
+            "api.dest_template_bad",
+            &[("template", &t), ("fields", &fields)],
+        )));
+    }
+    Ok(t)
+}
+
+/// 提案フォルダ（対象からの相対、`/` 区切り）。削除候補は空。対象の下のフォルダの中のものは、その最上位フォルダ名を足す。
+fn dest_dir(it: &Item, template: &str) -> String {
     if it.verdict == Verdict::Delete {
-        String::new()
-    } else if it.depth == 0 {
-        format!("{}/{}", it.year, it.theme)
+        return String::new();
+    }
+    let clean = |s: &str| s.replace(['/', '\\'], "_");
+    let base = template
+        .replace("{year}", &clean(&it.year))
+        .replace("{theme}", &clean(&it.theme))
+        .replace("{category}", &clean(it.cat.as_str()));
+    if it.depth == 0 {
+        base
     } else {
-        format!("{}/{}/{}", it.year, it.theme, it.top)
+        format!("{base}/{}", it.top)
     }
 }
