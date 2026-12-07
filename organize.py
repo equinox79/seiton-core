@@ -33,7 +33,7 @@
 from __future__ import annotations
 import argparse, contextlib, copy, csv, datetime, difflib, json, os, re, signal, sys, threading, unicodedata
 
-from dlorg import api, rules, llm, report, paths, runner, goldsuggest, server
+from dlorg import api, rules, llm, report, paths, runner, goldsuggest, rulecheck, server
 from dlorg.messages import tr, language
 
 import dlorg
@@ -223,11 +223,35 @@ def _load_plan(path):
         raise CliError(EXIT_INPUT, tr("cli.plan_unreadable", path=path, ex=ex))
 
 
+def _show_rules_check(r, verbose):
+    """rules-check の人向けの表示。-v なしでは、当たったキーワードは上位だけ・一覧は先頭だけ。"""
+    log(tr("rc.summary", files=r["files"], **r["decided"]))
+    for t in r["themes"]:
+        log(tr("rc.theme", theme=t["theme"], path_files=t["path_files"], text_files=t["text_files"]))
+        hit = sorted((k for k in t["keywords"] if k["path_hits"] or k["text_hits"]),
+                     key=lambda k: -(k["path_hits"] + k["text_hits"]))
+        for k in hit if verbose else hit[:5]:
+            log(tr("rc.keyword", keyword=k["keyword"], path_hits=k["path_hits"], text_hits=k["text_hits"],
+                   examples=", ".join(k["examples"])))
+    n = None if verbose else 20
+    for key, rows, line in (("rc.unused", r["unused"], "rc.unused_line"),
+                            ("rc.overlaps", r["overlaps"], "rc.overlap_line"),
+                            ("rc.suggestions", r["suggestions"], "rc.suggestion_line")):
+        if not rows:
+            continue
+        log(tr(key, n=len(rows)))
+        for x in rows[:n]:
+            x = {k: ", ".join(v) if isinstance(v, list) else v for k, v in x.items()}
+            log(tr(line, **x))
+        if n is not None and len(rows) > n:
+            log(tr("cli.more", n=len(rows) - n))
+
+
 def _wants_json_on_stdout(args):
     """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
     if args[:1] in (["serve"], ["mcp"]):
         return True                       # serve は1行目に接続情報のJSON、mcp は標準出力がプロトコル専用。表示はすべて標準エラー
-    if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"]):
+    if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"], ["rules-check"]):
         return "--json" in args
     if args[:1] == ["plan"]:
         return any(a == "--json" and b == "-" for a, b in zip(args, args[1:])) or "--json=-" in args
@@ -300,6 +324,10 @@ def _run(args):
     pg.add_argument("--from", dest="from_path", metavar="FILE", help=tr("help.gs_from"))
     pg.add_argument("--review", action="store_true", help=tr("help.gs_review"))
     pg.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
+    pr = sub.add_parser("rules-check", help=tr("help.rc"))
+    pr.add_argument("--target", default=default_target(), help=tr("help.rc_target"))
+    pr.add_argument("-v", "--verbose", action="store_true", help=tr("help.verbose"))
+    pr.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
     ps = sub.add_parser("serve", help=tr("help.serve"))
     ps.add_argument("--host", default="127.0.0.1", help=tr("help.host"))
     ps.add_argument("--port", type=int, default=8765, help=tr("help.port"))
@@ -383,6 +411,15 @@ def _run(args):
         finally:
             httpd.server_close()
         log(tr("cli.stopped"))
+        return EXIT_OK
+    if a.cmd == "rules-check":
+        root = api._expand(a.target)
+        if not os.path.isdir(root):
+            raise CliError(EXIT_INPUT, tr("cli.folder_missing", path=root))
+        r = rulecheck.check(root, cfg, options=api.resolve_targets(cfg, [root])[0]["options"])
+        _show_rules_check(r, a.verbose)
+        if a.json:
+            emit_json({"command": "rules-check", **r})
         return EXIT_OK
     if a.cmd == "gold-suggest":
         if a.review:

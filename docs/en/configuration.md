@@ -14,6 +14,31 @@ Personal files use a `.local` name and are never committed or bundled, and they 
 
 Common things to change in `config.local.json`: `models` (the first is the default), `providers` ([models](models.md)), `themes` and `theme_keywords`, `targets` and `profiles` ([usage](usage.md#targets-and-profiles)), `apply`, `language` (below) and `detectors`.
 
+## Writing the keyword dictionary (guidelines and checking)
+`theme_keywords` maps a theme to a regular expression (keywords joined with `|`). The order of judgment:
+1. If the **file name or path** matches, that theme wins (**themes listed earlier win**).
+2. Otherwise the **text** (files directly in the target only): the theme with the most matches, but only with **two or more** matches (one is enough for the sensitive theme).
+3. If still undecided, the meaning is left to the LLM.
+
+Guidelines for a good dictionary:
+- **Match only what is certain** (precision first). A rule that files things wrongly is worse than no rule. Prefer words that never miss over broad ones.
+- **Split the work between rules and the LLM.** Rules are for what is certain (extensions, fixed sender names, exact words); leave judging meaning to the LLM.
+- **Use words that really appear in your folders** (e.g. the exact title of your electricity bill, not "invoice-like things").
+- **Start narrow and widen.** Begin with one theme and a few words; add more after seeing what they match.
+- **Score after adding.** Compare `compare --gold-only` with the previous numbers and revert if it drops ([evaluation](evaluation.md)).
+- Very short keywords match unrelated names easily; check their examples with the checker below.
+
+**Checking (`seiton rules-check`)**: applies the current dictionary to the files in a folder and shows the following, moving nothing and using no LLM.
+```powershell
+seiton rules-check                       # the default target (Downloads); change it with --target
+seiton rules-check -v                    # show everything
+seiton rules-check --json > check.json   # machine-readable (stdout is only JSON)
+```
+- Per theme, how many files are decided by path and by text; per keyword, its hits (path and text counts, with examples)
+- **Keywords that match no file** (check whether to remove them or whether they are written wrongly)
+- **Files whose path matches more than one theme** (the earlier theme wins; these depend on the order)
+- **Words common in the names of files the rules do not decide** (keyword candidates; only words in two or more files. Do not add them blindly; check that they should match)
+
 ## Language
 Set the language of the classification side in `config.local.json` or with an environment variable:
 ```json

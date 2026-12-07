@@ -22,6 +22,9 @@ python organize.py plan --model mock
 # くわしく表示する（-v / --verbose）：判定中のファイルと、全ファイルの判定・移動先・理由
 python organize.py plan --model mock --verbose
 python organize.py apply plan.json --verbose        # 移動・見送りの一覧を省略せず全件（通常は50件／30件で省略）
+
+# キーワード辞書の点検（当たり・使われていない語・候補の語。何も動かさない。設定 を参照）
+python organize.py rules-check
 ```
 結果は `out\` に出ます（場所は [インストール](install.md#置き場所) を参照）。
 - `plan_<対象フォルダ名>_<モデル>.html / .csv` … 全件の提案（判定・テーマ・年・提案フォルダ・提案名・理由）

@@ -17,6 +17,7 @@ seiton apply plan.json --verbose                  # list every move and skip (no
 seiton apply plan.json --execute                  # actually move (writes a log CSV)
 seiton undo out\apply_log_<time>.csv              # put everything back
 seiton compare --gold-only                        # score models against your ground truth (see evaluation.md)
+seiton rules-check                                # check the keyword dictionary against your files; moves nothing (see configuration.md)
 ```
 Output goes to `out\` (see [Where things live](install.md#where-things-live)):
 - `plan_<target>_<model>.html / .csv`: every proposal (decision, theme, year, destination, new name, reasons)
