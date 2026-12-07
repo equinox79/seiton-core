@@ -162,6 +162,38 @@ jobs:
             rust/target/aarch64-pc-windows-msvc/release/seiton.dll
             rust/target/aarch64-pc-windows-msvc/release/seiton-rs.exe
 
+  apple-helper:
+    # Apple Intelligence の補助コマンド seiton-fm（#31）。ランナーでは Apple Intelligence が使えないので、
+    # ビルドと、やりとりの形（--check・要求への答えが JSON であること）だけを確かめる。推論の確認は Mac の実機で。
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build seiton-fm
+        working-directory: rust/helpers/seiton-fm
+        run: |
+          swift --version
+          swift build -c release
+      - name: Check the protocol
+        working-directory: rust/helpers/seiton-fm
+        run: |
+          bin="$(swift build -c release --show-bin-path)/seiton-fm"
+          "$bin" --version | python3 -c 'import json,sys; assert json.load(sys.stdin)["version"] == 1'
+          "$bin" --check | tee check.json
+          python3 -c 'import json; d = json.load(open("check.json")); assert isinstance(d["available"], bool) and d["version"] == 1'
+          echo '{"version": 1, "instructions": "Classify.", "shots": [], "prompt": "File name: a.txt", "temperature": 0,
+                 "schema": {"type": "object", "properties": {"theme": {"type": "string", "enum": ["A", "B"]},
+                 "title": {"type": "string", "description": "t"}, "ok": {"type": "boolean"}, "c": {"type": "number"}},
+                 "required": ["theme", "title", "ok", "c"]}}' | "$bin" | tee answer.json
+          python3 -c 'import json; d = json.load(open("answer.json")); assert "content" in d or d["error"]["code"] in ("unavailable", "generation"), d'
+          if echo 'not json' | "$bin"; then echo "bad request must exit 2"; exit 1; fi
+      - name: Rust provider tests on macOS
+        working-directory: rust
+        run: cargo test --locked --test apple
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seiton-fm-macos-arm64
+          path: rust/helpers/seiton-fm/.build/release/seiton-fm
+
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。
     # CI ではビルドと動作確認だけ（成果物は上げない）。配布用の exe は release.yml（タグ v* の push）が Releases に添付する。

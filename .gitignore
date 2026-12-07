@@ -1,5 +1,6 @@
 out/
 rust/target/
+rust/helpers/*/.build/
 __pycache__/
 *.pyc
 

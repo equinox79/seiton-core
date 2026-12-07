@@ -141,7 +141,8 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 安全策は Python 版と同じ：apply は `execute: true` の明示だけ、クラウドは `allow_cloud` の明示と初回同意、機密は送らない、`api_key` の設定はエラー。
 - スキャン PDF の1ページ目（`--images`）は、描画せずに貼られた画像を取り出す（`extract::pdf_page_png_b64`。JPEG・Flate／圧縮なしの 8 ビット グレー/RGB/CMYK・1 ビット白黒。CCITT・JBIG2・JPX は `None`＝画像なしで判定）。Python 版の描画とはピクセルが一致しないので golden では照合しない。
 - ARM64：CI の `rust-arm64` ジョブが x64 ランナーでクロスビルドし（ring 用にランナーの LLVM の clang）、PE のマシン種別を確かめて成果物に上げる。手元には clang が無いのでビルドできない。
-- 未了：Apple Intelligence、ARM64 の実機確認、`release.yml` への組み込み（Release は Python 版の exe のまま）。
+- Apple Intelligence（#31）：`type: "apple"` のプロバイダ（Rust 版だけ。Python 版は未対応＝`bad_type`）。Swift 製の補助コマンド `rust/helpers/seiton-fm/`（Foundation Models。macOS 26・Apple Silicon）を1件ごとに起動し、標準入出力の JSON（版 1。形は同 README）でやりとりする。オンデバイスなのでクラウド扱いにしない・画像は渡さない・macOS 以外は `llm.apple_not_macos`（`make_client_on` で OS を差し替えてテスト）。few-shot は指示の後ろに例として並べ、文脈に入らなければ半分ずつ減らす。CI の `apple-helper` ジョブ（macos-26）はビルドとやりとりの形だけ。
+- 未了：Apple Intelligence の実機での推論・精度の確認、ARM64 の実機確認、`release.yml` への組み込み（Release は Python 版の exe のまま）。
 - ビルド：`cd rust; cargo test --locked`（CI の rust ジョブは fmt / clippy / DLL の呼び出し確認も行う）。F: の空きが少ないときは `CARGO_PROFILE_DEV_DEBUG=0` `CARGO_PROFILE_TEST_DEBUG=0` でデバッグ情報を切る（PDB エラー LNK1318 の原因は容量不足だった）。
 
 ## 作業時の注意

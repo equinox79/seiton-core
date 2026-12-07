@@ -196,6 +196,10 @@ JA = {
     "llm.key_env_required": "providers.{name}.api_key_env（APIキーを入れた環境変数名）が必要です",
     "llm.prompts_public": "公開用のみ",
     "llm.prompts_personal": "個人用を含む（ローカルのみ）",
+    # Apple Intelligence（Rust 版だけ。#31）
+    "llm.apple_not_macos": "プロバイダ {name}（Apple Intelligence）は macOS でだけ使えます",
+    "llm.apple_unavailable": "Apple Intelligence を使えません（{reason}）",
+    "llm.helper_failed": "補助コマンド {command} を実行できない: {err}",
     # ---- goldsuggest.py ----
     "gs.cloud_refused": "gold-suggest はローカルのモデルだけで使えます（個人のファイルをクラウドへ送らないため）",
     "gs.cannot_suggest": "      提案できず: {why}",
@@ -551,6 +555,10 @@ EN = {
     "llm.key_env_required": "providers.{name}.api_key_env (the name of the environment variable holding the API key) is required",
     "llm.prompts_public": "public only",
     "llm.prompts_personal": "includes personal prompts (local only)",
+    # Apple Intelligence (Rust port only, #31)
+    "llm.apple_not_macos": "Provider {name} (Apple Intelligence) is available only on macOS",
+    "llm.apple_unavailable": "Apple Intelligence is not available ({reason})",
+    "llm.helper_failed": "Cannot run the helper command {command}: {err}",
     "gs.cloud_refused": "gold-suggest works only with local models (so personal files are never sent to the cloud)",
     "gs.cannot_suggest": "      could not suggest: {why}",
     "gs.no_images": "images are not being viewed (setting)",

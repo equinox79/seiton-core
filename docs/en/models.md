@@ -33,6 +33,13 @@ With Ollama, the plain `--model qwen3.5:4b` (Ollama's own endpoint, which turns 
 
 **Not verified against real services:** LM Studio and llama.cpp servers, and Claude (cloud), have not been exercised against the real services (the tests substitute the network layer); whether LM Studio accepts `reasoning_effort` is also unknown. Check the `plan` output first when you use them.
 
+## Apple Intelligence (Rust port only, macOS)
+The Rust port can use Apple Intelligence (Foundation Models, the on-device model) through a provider with `type: "apple"`. It starts a small Swift helper, `seiton-fm` (`rust/helpers/seiton-fm/`), once per file and exchanges JSON over standard input and output. The build and setup steps are in [`rust/helpers/seiton-fm/README.md`](../../rust/helpers/seiton-fm/README.md) (in Japanese).
+- Inference stays on the device, so it is not treated as cloud (no consent prompt).
+- Only text is passed; images are never sent (`allow_images` is ignored).
+- On anything other than macOS it fails with a reason (exit code 3). The Python version does not support it.
+- **Not verified:** CI checks only the build and the message format. The results and accuracy on a real Mac have not been checked.
+
 ## Safeguards when files leave your machine
 A pile of loose files (Downloads and the like) holds personal data and credentials, so **any provider whose host is not loopback is treated as cloud**, with these limits:
 

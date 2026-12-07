@@ -32,6 +32,13 @@ Ollama を使うなら、思考を自動で切る `--model qwen3.5:4b`（Ollama 
 
 **未検証のもの：** LM Studio / llama.cpp の OpenAI互換サーバーと Claude（クラウド）は、実サービスでの動作確認をしていません（テストは通信を差し替えたものです）。LM Studio が `reasoning_effort` を受け付けるかも未確認です。使う場合は、まず `plan` の結果を確認してください。
 
+## Apple Intelligence（Rust 版だけ・macOS）
+Rust 版では、`type: "apple"` のプロバイダで Apple Intelligence（Foundation Models、オンデバイスのモデル）を使えます。Swift 製の補助コマンド `seiton-fm`（`rust/helpers/seiton-fm/`）を 1 件ごとに起動し、標準入出力の JSON でやりとりします。ビルドと設定の手順は [`rust/helpers/seiton-fm/README.md`](../rust/helpers/seiton-fm/README.md) にあります。
+- 端末の中で推論するので、クラウド扱いにしません（同意の確認は要りません）。
+- 文字だけを渡し、画像は渡しません（`allow_images` を書いても無効）。
+- macOS 以外では、理由を添えたエラーになります（終了コード 3）。Python 版は対応していません。
+- **未検証：** CI ではビルドとやりとりの形だけを確かめています。推論の結果と精度は、Mac の実機で確かめていません。
+
 ## クラウドに送るときの安全策
 雑多に置かれたファイル（ダウンロードなど）には個人情報・認証情報が含まれるため、`127.0.0.1` 以外へ送るプロバイダは**すべてクラウド扱い**で、次の制限がかかります。
 - **既定は無効。** `config.local.json` に `{"providers": {"claude": {"enabled": true}}}` を書いたときだけ使えます。

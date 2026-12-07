@@ -2,7 +2,8 @@
 //!
 //! プロバイダ：`ollama`（/api/chat。JSON は `format`＝スキーマで強制）／`openai`（OpenAI 互換の /chat/completions。
 //! `response_format` を json_schema → json_object → なし と落とす）／`anthropic`（Messages API。tool use を
-//! `tool_choice` で強制）。通信は [`Transport`] として差し込む（本物は [`UreqTransport`]。テストは差し替える）。
+//! `tool_choice` で強制）／`apple`（Apple Intelligence。Swift 製の補助コマンド `seiton-fm` を標準入出力の JSON で
+//! 呼ぶ。macOS だけ。オンデバイスなのでクラウド扱いにしない。画像は渡さない）。通信は [`Transport`] として差し込む（本物は [`UreqTransport`]。テストは差し替える）。
 //!
 //! 外部（ループバック以外）へ送るものは**クラウド扱い**：有効にしない限り作れず、確認（[`crate::ask`]）まで通信しない。
 //! 個人用のプロンプトは送らない（クラウドは同梱の公開プロンプトだけ）。APIキーは環境変数だけ（設定に書いてあればエラー）。
@@ -265,6 +266,83 @@ pub trait Transport {
         headers: &[(String, String)],
         timeout_secs: f64,
     ) -> Result<Value, LlmError>;
+
+    /// 補助コマンドを起動し、標準入力に JSON を 1 つ渡して、標準出力の JSON を 1 つ受け取る
+    /// （Apple Intelligence。同じPCの中のプロセスで、外へは送らない）。
+    fn run_command(
+        &self,
+        program: &str,
+        args: &[&str],
+        input: &Value,
+        timeout_secs: f64,
+    ) -> Result<Value, LlmError> {
+        run_command(program, args, input, timeout_secs)
+    }
+}
+
+/// [`Transport::run_command`] の本物。終了コードが 0 以外なら、標準エラーの先頭を添えて失敗にする。
+pub fn run_command(
+    program: &str,
+    args: &[&str],
+    input: &Value,
+    timeout_secs: f64,
+) -> Result<Value, LlmError> {
+    use std::io::{Read, Write};
+    use std::process::{Command, Stdio};
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| LlmError::Transport(e.to_string()))?;
+    let body = input.to_string();
+    let mut stdin = child.stdin.take();
+    let writer = std::thread::spawn(move || {
+        if let Some(s) = stdin.as_mut() {
+            let _ = s.write_all(body.as_bytes());
+        }
+    });
+    let mut out = child.stdout.take();
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(o) = out.as_mut() {
+            let _ = o.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let mut err = child.stderr.take();
+    let err_reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(e) = err.as_mut() {
+            let _ = e.take(300).read_to_end(&mut buf);
+            let _ = std::io::copy(e, &mut std::io::sink());
+        }
+        buf
+    });
+    let deadline = Instant::now() + Duration::from_secs_f64(timeout_secs);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s,
+            Ok(None) if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(LlmError::Transport("timed out".to_string()));
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(20)),
+            Err(e) => return Err(LlmError::Transport(e.to_string())),
+        }
+    };
+    let _ = writer.join();
+    let stdout = reader.join().unwrap_or_default();
+    let stderr = err_reader.join().unwrap_or_default();
+    if !status.success() {
+        return Err(LlmError::Transport(format!(
+            "{status}: {}",
+            String::from_utf8_lossy(&stderr).trim()
+        )));
+    }
+    serde_json::from_slice(&stdout).map_err(|e| LlmError::Transport(format!("invalid JSON: {e}")))
 }
 
 /// 本物の通信（`ureq`。https は rustls）。
@@ -346,6 +424,9 @@ pub enum Kind {
     Ollama,
     OpenAi,
     Anthropic,
+    /// Apple Intelligence（Foundation Models、オンデバイス）。Swift 製の補助コマンド（`seiton-fm`）を
+    /// 1 件ごとに起動し、標準入出力の JSON でやりとりする。macOS だけ。
+    Apple,
 }
 
 impl Kind {
@@ -354,9 +435,16 @@ impl Kind {
             Kind::Ollama => "ollama",
             Kind::OpenAi => "openai",
             Kind::Anthropic => "anthropic",
+            Kind::Apple => "apple",
         }
     }
 }
+
+/// Apple Intelligence の補助コマンドの既定の名前（PATH から探す）。
+pub const APPLE_HELPER: &str = "seiton-fm";
+
+/// 補助コマンドとのやりとりの版。
+pub const APPLE_PROTOCOL: u64 = 1;
 
 /// プロバイダの能力。
 #[derive(Debug, Clone, PartialEq)]
@@ -383,6 +471,8 @@ pub struct Client {
     pub lang: String,
     pub prompts: Prompts,
     pub key_env: String,
+    /// Apple Intelligence の補助コマンド（`providers.<名>.command`。既定は [`APPLE_HELPER`]）。
+    pub command: String,
     themes: Vec<String>,
     other_theme: String,
     schema: Value,
@@ -454,7 +544,13 @@ impl Client {
             url: url.trim_end_matches('/').to_string(),
             is_cloud: cloud,
             consented: Cell::new(!cloud),
-            allow_images: pcfg.get("allow_images").map_or(!cloud, truthy),
+            // オンデバイスのモデルは文字だけを受け取る（画像は渡さない）。
+            allow_images: kind != Kind::Apple && pcfg.get("allow_images").map_or(!cloud, truthy),
+            command: pcfg["command"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .unwrap_or(APPLE_HELPER)
+                .to_string(),
             public_prompts: cloud,
             schema: schema(&themes, kind == Kind::OpenAi, kinds.as_deref(), &lang),
             other_theme: cfg.roles.other.clone(),
@@ -510,7 +606,7 @@ impl Client {
     pub fn capabilities(&self) -> Capabilities {
         Capabilities {
             structured_output: match self.kind {
-                Kind::Ollama => "json_schema".to_string(),
+                Kind::Ollama | Kind::Apple => "json_schema".to_string(),
                 Kind::Anthropic => "tool".to_string(),
                 Kind::OpenAi => self.rf.borrow()[0].unwrap_or("none").to_string(),
             },
@@ -525,6 +621,30 @@ impl Client {
         let lang = &self.lang;
         match self.kind {
             Kind::Anthropic => (true, String::new()),
+            Kind::Apple => {
+                match self
+                    .transport
+                    .run_command(&self.command, &["--check"], &json!({}), timeout)
+                {
+                    Err(e) => (
+                        false,
+                        msg(
+                            lang,
+                            "llm.helper_failed",
+                            &[("command", &self.command), ("err", &e.to_string())],
+                        ),
+                    ),
+                    Ok(r) if r["available"] == true => (true, String::new()),
+                    Ok(r) => (
+                        false,
+                        msg(
+                            lang,
+                            "llm.apple_unavailable",
+                            &[("reason", r["reason"].as_str().unwrap_or("?"))],
+                        ),
+                    ),
+                }
+            }
             Kind::Ollama => {
                 match self
                     .transport
@@ -643,6 +763,7 @@ impl Client {
             Kind::Ollama => self.call_ollama(&um, image_b64)?,
             Kind::OpenAi => self.call_openai(&um, image_b64)?,
             Kind::Anthropic => self.call_anthropic(&um, image_b64)?,
+            Kind::Apple => self.call_apple(&um)?,
         };
         let (mut out, ok) = parse_judgement(&raw);
         let known = out
@@ -689,6 +810,52 @@ impl Client {
         };
         Ok(Value::String(
             res["message"]["content"].as_str().unwrap_or("").to_string(),
+        ))
+    }
+
+    /// 補助コマンドへの要求。few-shot は会話の組のまま渡し、どう組み込むかは補助コマンドが決める。
+    pub fn apple_request(&self, user_text: &str) -> Value {
+        let shots: Vec<Value> = self
+            .shot_pairs()
+            .into_iter()
+            .map(|(u, a)| json!({"user": u, "assistant": a}))
+            .collect();
+        json!({
+            "version": APPLE_PROTOCOL,
+            "instructions": self.prompts.system,
+            "shots": shots,
+            "prompt": user_text,
+            "schema": self.schema,
+            "temperature": self.opts.get("temperature").cloned().unwrap_or(json!(0)),
+        })
+    }
+
+    fn call_apple(&self, user_text: &str) -> Result<Value, LlmError> {
+        let res = self
+            .transport
+            .run_command(
+                &self.command,
+                &[],
+                &self.apple_request(user_text),
+                self.timeout,
+            )
+            .map_err(|e| {
+                LlmError::Transport(msg(
+                    &self.lang,
+                    "llm.helper_failed",
+                    &[("command", &self.command), ("err", &e.to_string())],
+                ))
+            })?;
+        if let Some(err) = res.get("error") {
+            let m = err["message"].as_str().unwrap_or("?");
+            return Err(LlmError::Transport(if err["code"] == "unavailable" {
+                msg(&self.lang, "llm.apple_unavailable", &[("reason", m)])
+            } else {
+                m.to_string()
+            }));
+        }
+        Ok(Value::String(
+            res["content"].as_str().unwrap_or("").to_string(),
         ))
     }
 
@@ -867,6 +1034,10 @@ pub fn resolve(cfg: &Config, spec: &str) -> Result<(String, Value, String), Prov
         if models.is_empty() && name == "ollama" {
             models = strings(&cfg.value["models"]);
         }
+        if models.is_empty() && pcfg["type"] == "apple" {
+            // Apple Intelligence のモデルは OS が持つ 1 つだけ（SystemLanguageModel.default）。
+            models = vec!["default".to_string()];
+        }
         match models.into_iter().next() {
             Some(m) => model = m,
             None => {
@@ -891,6 +1062,19 @@ pub fn make_client(
     transport: Box<dyn Transport>,
     prompts: Option<Prompts>,
 ) -> Result<Client, ProviderError> {
+    make_client_on(std::env::consts::OS, cfg, spec, env, transport, prompts)
+}
+
+/// [`make_client`] の OS を指定できる版（`os` は `std::env::consts::OS` の値。テストで macOS 以外から
+/// Apple Intelligence のクライアントを作るため）。
+pub fn make_client_on(
+    os: &str,
+    cfg: &Config,
+    spec: &str,
+    env: &dyn Fn(&str) -> Option<String>,
+    transport: Box<dyn Transport>,
+    prompts: Option<Prompts>,
+) -> Result<Client, ProviderError> {
     let lang = cfg.lang();
     let (name, pcfg, model) = resolve(cfg, spec)?;
     if pcfg.get("api_key").is_some() {
@@ -905,6 +1089,7 @@ pub fn make_client(
         "ollama" => Kind::Ollama,
         "openai" => Kind::OpenAi,
         "anthropic" => Kind::Anthropic,
+        "apple" => Kind::Apple,
         _ => {
             let shown = pcfg.get("type").map_or("None".to_string(), python_repr);
             return Err(ProviderError(msg(
@@ -914,6 +1099,19 @@ pub fn make_client(
             )));
         }
     };
+    if kind == Kind::Apple {
+        // オンデバイス：外へ送らない（クラウド扱いにしない）。APIキーも URL も使わない。
+        if os != "macos" {
+            return Err(ProviderError(msg(
+                lang,
+                "llm.apple_not_macos",
+                &[("name", &name)],
+            )));
+        }
+        return Ok(Client::new(
+            &name, kind, &pcfg, &model, cfg, false, "", env, transport, prompts,
+        ));
+    }
     let url = if kind == Kind::Ollama {
         pcfg["url"]
             .as_str()
