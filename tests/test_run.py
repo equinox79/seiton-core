@@ -3,7 +3,6 @@ LLM が止まっていたら何もしない／同時に2つ動かさない／結
 import copy
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -352,28 +351,6 @@ def test_cli_run_text_mode(folder, outd):
 
 
 # ---------- タスク登録スクリプト ----------
-def _task_count(shell):
-    r = subprocess.run([shell, "-NoProfile", "-Command",
-                        "(Get-ScheduledTask -TaskName 'Seiton-core' -ErrorAction SilentlyContinue | Measure-Object).Count"],
-                       capture_output=True, text=True)
-    return int(r.stdout.strip())
-
-
-@pytest.mark.skipif(os.name != "nt", reason="タスクスケジューラーは Windows")
-def test_register_task_script_dry_run_registers_nothing():
-    script = os.path.join(ROOT, "register_task.ps1")
-    with open(script, "rb") as f:
-        assert f.read(3) == b"\xef\xbb\xbf"                           # BOM（Windows PowerShell 5.1 で日本語が化けない）
-    shell = shutil.which("powershell") or shutil.which("pwsh")
-    before = _task_count(shell)
-    r = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-DryRun", "-At", "21:30"],
-                       capture_output=True, timeout=120)
-    out = r.stdout.decode("utf-8", "replace") + r.stdout.decode("cp932", "replace")
-    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
-    assert "[DryRun]" in out and "run --target" in out and "21:30" in out
-    assert _task_count(shell) == before                               # 登録も解除もしていない
-
-
 @pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell 5.1 の読み込み")
 def test_build_script_has_bom_too():
     with open(os.path.join(ROOT, "build_exe.ps1"), "rb") as f:

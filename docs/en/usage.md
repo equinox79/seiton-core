@@ -44,13 +44,23 @@ Output goes to `out\` (see [Where things live](install.md#where-things-live)):
 - With several targets, `plan --json -` prints an array (one plan per target); with one it prints an object.
 
 ## Scheduled runs
-**Scope**: deciding when to run (schedules, folder watching, at startup) belongs to the host application, not to the core. `seiton run` and `register_task.ps1` are accessories for people using the CLI on its own (the core API, `serve` and MCP have no scheduler).
+**Scope**: deciding when to run (schedules, folder watching, at startup) belongs to the host application, not to the core, and the core does not register schedules. `seiton run` is the entry point for people using the CLI on its own to call from their OS scheduler (the core API, `serve` and MCP have no scheduler).
 
 ```powershell
 seiton run                                  # plan -> dry run -> HTML report. Never moves files
-.\register_task.ps1 -DryRun                 # show what would be registered in Task Scheduler
-.\register_task.ps1                         # register a daily 09:00 task (-At, -Target, -Unregister)
+seiton run --target "%USERPROFILE%\Downloads" "%USERPROFILE%\Desktop"   # several targets in one report
 ```
+Registering it with the OS scheduler (daily at 09:00):
+```powershell
+# Windows (Task Scheduler); runs as the logged-on user
+schtasks /Create /TN Seiton-core /SC DAILY /ST 09:00 /TR "seiton run"
+schtasks /Delete /TN Seiton-core /F                # remove
+```
+```bash
+# macOS / Linux (one line in crontab -e)
+0 9 * * * /path/to/.venv/bin/seiton run
+```
+If `seiton` is not on the scheduler's PATH, use the absolute path of `seiton.exe` or of the virtual environment's `seiton`.
 - **It never moves files on its own.** `run` writes the plan and a dry-run list; you review the report and run `seiton apply "<plan>" --execute` yourself.
 - If the LLM is not running or another run is still in progress, it does nothing and records why (exit code 0).
 - Results are in `out\`: `latest.html`, `last_run.json` (`schema/run.schema.json`), `run_history.jsonl`, and `runs\<time>\` (the newest 30 are kept).

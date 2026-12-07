@@ -5,7 +5,7 @@
 ## 動作環境
 - **Windows**：本命。実機で使っていて、CI（テスト・配布物・exe）もここで通しています。
 - **Ubuntu / macOS**：CI でテストが通っています（Python 3.10・3.12）。実機での使い込みはまだです。個人用ファイルと出力は `~/.local/share/seiton-core` に置かれ、既定の対象は `~/Downloads` です。
-- Windows 専用のもの：`register_task.ps1`（タスクスケジューラー。他の OS では cron や launchd から `seiton run` を呼びます）、`build_exe.ps1` と `dist\seiton.exe`、確認ページを自動で開く動作、`desktop` プロファイルが守る `.lnk`。
+- Windows 専用のもの：`build_exe.ps1` と `dist\seiton.exe`、確認ページを自動で開く動作、`desktop` プロファイルが守る `.lnk`。
 - 本体は Python（3.10 以上）です。例は PowerShell 風ですが、`pip` と `seiton` のコマンドはどの OS でも同じです。
 
 ## 準備（初回だけ）
