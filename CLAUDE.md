@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト304件（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト401件（Rust 版の golden 照合を含む。ほかに skip 3）（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）と `register_task.ps1` も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で `pytest`（package / exe は Windows のみ）。
 
 ## 実行環境
@@ -62,7 +62,7 @@ python -m pytest -q                              # テスト
 
 ## 個人の中身は `*.local.*` に置く（git 管理外）
 **場所はリポジトリ直下のまま**（`dlorg/data/` には置かない。置くと wheel / exe に入りかねない。`test_no_personal_files_inside_the_package_data` が見張っている）。
-`config.local.json`（`themes` と `theme_keywords`。手元は趣味のテーマを1つ足した11種）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。
+`config.local.json`（`themes` と `theme_keywords`。手元は趣味のテーマを1つ足した11種）、`prompts/system.local.md`、`prompts/fewshot.local.jsonl`、`eval/gold.local.jsonl`。`documents` プロファイルの `exclude_folders` も手元で足している（`profiles.documents.exclude_folders`。**リストは上書きされるので、公開側の全件＋手元の分を書く**。公開側が増えたら手元にも反映する）。
 読み込みは `.local` 優先。`config.local.json` は**書いた項目だけ上書き**し、辞書は再帰的に重ねる。
 **キー順は「個人用のキー → 公開側の残り」**（`api._merge`）。`theme_keywords` は順序が優先順位なので、ここを崩すと採点が落ちる（過去に個人用の追加テーマが後ろに回って mock が 80.6%→77.8% に下がった）。
 **`*.local.*` と `out/` をコミットしない。**
@@ -121,7 +121,7 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 整理対象の既定は `~/Downloads`（Windows では `%USERPROFILE%\Downloads`）。走査時に自分自身のフォルダと `_整理済み`・`_to_delete` を除外する。
 
 ## 次のタスク（優先順）
-（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。PyMuPDF（AGPL-3.0）は必須依存から外し、任意にした（#6。必須は pypdf＝BSD。pypdfium2・Pillow は extras `images`）。切り替えはユーザーが行う。）
+（1. LICENSE と CI、2. JSON出力の整理、3. `providers` は完了。公開範囲は Private のまま。Public 前の点検は 2026-12-05 に実施：履歴・追跡ファイルに個人情報・秘密なし、CLAUDE.md は一般化済み。PyMuPDF（AGPL-3.0）は必須依存から外し、任意にした（#6。必須は pypdf＝BSD。pypdfium2・Pillow は extras `images`）。切り替えはユーザーが行う。**2026-12-07：履歴に残っていた個人のテーマ名を `git filter-repo` で置換し、master と v0.1.0 を force push 済み**（退避は手元の `%TEMP%\seiton-before-rewrite.bundle`。GitHub 上は古いコミットが SHA 指定でまだ取れるため、Public にする前にサポートへキャッシュ削除を依頼するか、新規リポジトリにする）。他の clone は `git fetch && git reset --hard origin/master` で合わせ直す。）
 3 の残り：実モデルでの確認（LM Studio / llama.cpp で `lmstudio/…`、Claude で `claude`）。`compare --gold-only --models claude` で採点し、qwen3.5:4b と比べる。クラウドで compare するときは、機密の正解データは送られず採点から外れる（`skipped`）。
 （4. `serve` は完了：`dlorg/server.py`（標準ライブラリのみ）。守り＝ループバックのみ・全リクエストにトークン・Host/Origin 検査・CORS なし・execute:true 明示・undo は出力フォルダの apply_log_*.csv のみ・クラウドは allow_cloud 明示。`schema/openapi.json` は `serve --print-openapi` で再生成（テストが最新か確認）。ジョブの中断（`POST /jobs/<id>/cancel`、状態 `cancelled`、`position` で進捗）は実装済み（#20）。**SSE/WebSocket は未実装**。Tauri からの実利用は未確認。）
 （6. 定期実行 は完了：**ユーザーと合意済みの方針＝レポートだけ。自動で `--execute` はしない**（CLAUDE.md の「dry-run を見せて合意を取る」を守る）。自動移動を入れるなら、上限件数・対象テーマ・undo ログの扱いを決めてから、明示のフラグで。登録スクリプトは作っただけで、この PC には未登録。）
