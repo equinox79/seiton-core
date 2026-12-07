@@ -74,6 +74,38 @@ fn local_overrides_come_first_like_python() {
 }
 
 #[test]
+fn extra_keywords_are_appended_without_changing_the_order() {
+    // learn.apply_extra と同じ：テーマの末尾に足す。順序（優先順位）は変えない。無いテーマの分は使わない。
+    let base = Config::bundled("ja").unwrap();
+    let local: Value = serde_json::json!({"theme_keywords_extra": {
+        "健康・医療": ["整骨院", "接骨"], "無いテーマ": ["x"]}});
+    let cfg = Config::load("ja", Some(&local)).unwrap();
+    assert_eq!(
+        cfg.theme_names().collect::<Vec<_>>(),
+        base.theme_names().collect::<Vec<_>>()
+    );
+    assert_eq!(
+        s(&cfg.value["theme_keywords"]["健康・医療"]),
+        format!(
+            "{}|整骨院|接骨",
+            s(&base.value["theme_keywords"]["健康・医療"])
+        )
+    );
+    assert_eq!(
+        keyword_theme(
+            &cfg,
+            "整骨院_2024.pdf",
+            "整骨院_2024.pdf",
+            Category::Pdf,
+            ""
+        ),
+        "健康・医療"
+    );
+    let bad: Value = serde_json::json!({"theme_keywords_extra": {"健康・医療": [1]}});
+    assert!(Config::load("ja", Some(&bad)).is_err());
+}
+
+#[test]
 fn keyword_theme_matches_python() {
     for lang in ["ja", "en"] {
         let cfg = Config::bundled(lang).unwrap();

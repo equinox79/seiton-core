@@ -44,6 +44,28 @@ seiton rules-check --json > check.json   # 機械可読（標準出力は JSON �
 - **パスが複数のテーマに当たるファイル**（上のテーマが勝っている。順番に頼っている箇所）
 - **ルールで決まらないファイルの名前によく出る語**（キーワードの候補。2件以上に出る語だけ。そのまま足さず、当たってよいかを確かめてから）
 
+**語だけを足す（`theme_keywords_extra`）**：`config.local.json` の `theme_keywords` にテーマを書くと、そのテーマが**先に**判定されるようになります（順序が変わる）。順序を変えずに語だけ足すときは、こちらを使います。
+```json
+{"theme_keywords_extra": {"健康・医療": ["整骨院", "接骨"]}}
+```
+各テーマの正規表現の末尾に `|整骨院|接骨` としてつなぎます（語は正規表現。辞書に無いテーマの分は使いません）。下の `learn --adopt` もここに書きます。
+
+## 訂正から学ぶ（seiton learn）
+提案への訂正を記録し、そこから**候補**を作ります。設定を黙って書き換えることはなく、人が確認したものだけを個人用の設定に書きます。
+```powershell
+# 1. 訂正を記録（計画の1行について、正しいテーマ・題・日付）。learn\corrections.local.jsonl に足す
+seiton learn --record out\plan.json --path "町内会_回覧板.pdf" --theme "住まい・管理組合" --title "回覧板"
+# 2. 候補を作る（learn\candidates.local.jsonl。confirmed: false）。--target は正解データのファイルがあるフォルダ
+seiton learn
+# 3. candidates を開いて、正しいものを "confirmed": true にする
+# 4. 取り込む（confirmed のものだけ）。そのあと compare --gold-only で採点して前と比べる
+seiton learn --adopt
+```
+- **キーワードの候補**：テーマを直したファイルの名前の語（もう辞書に当たる語・意味のない名前の語は除く。訂正どうしで行き先が食い違う語も除く）。正解データでルールだけの判定を足す前と比べ、**正解が減るもの（`broken`）は取り込みません**。取り込み先は `theme_keywords_extra`。
+- **few-shot の候補**：本文のある訂正を、LLM への問い合わせの例にします。取り込み先は `prompts/fewshot.local.jsonl`（無ければ同梱の例を写してから足します。プロンプトの版が変わり、LLM のキャッシュも切り替わります）。**正解データにあるファイルは入れません**（採点が甘くなるため）。
+- 機密（計画で `sensitive`、または訂正後のテーマが機密）は、本文を記録せず、few-shot の候補にもしません。記録・候補は個人用（`*.local.*`）で、git にも配布物にも入りません。
+- 他のソフトからは `api.record_correction(plan, path, {"theme": ...})` で記録できます（[他のソフトから使う](integration.md#python-から)）。
+
 ## 言語（日本語／英語）
 分類側（テーマ・プロンプト・few-shot・キーワード・フォルダ名）は、日本語（既定）と英語を切り替えられます。
 ```json

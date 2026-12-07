@@ -21,6 +21,8 @@ api.undo(res["log"])                          # execute=True のときのログ�
 ```
 選んだファイル（数件）だけを判定するときは `api.plan_files(root, files, model=...)` を使います（フォルダ全体を走査しない）。
 
+利用者が提案を直したら、`api.record_correction(plan, path, {"theme": ..., "title": ..., "doc_date": ...})` で記録できます（直した項目だけ。設定は書き換えません。候補づくりと取り込みは [訂正から学ぶ](configuration.md#訂正から学ぶseiton-learn)）。
+
 進捗の表示と中断（GUI など）：
 ```python
 import threading

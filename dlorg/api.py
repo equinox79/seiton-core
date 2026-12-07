@@ -9,7 +9,7 @@
 from __future__ import annotations
 import copy, datetime, functools, hashlib, json, os, re, time
 
-from . import detect, extract, llm, messages, paths, rules
+from . import detect, extract, learn, llm, messages, paths, rules
 from .messages import tr
 
 HERE = paths.ROOT                  # clone 時のリポジトリ直下（互換用の別名）
@@ -61,7 +61,8 @@ def load_config(path: str | None = None) -> dict:
         with open(os.path.join(ld, "config.json"), encoding="utf-8") as f:
             over = json.load(f)
         cfg = _merge({k: v for k, v in cfg.items() if k not in over or k not in REPLACED_BY_LOCALE}, over)
-    return _merge(cfg, local) if local else cfg
+    # theme_keywords_extra（訂正から取り込んだ語など。#19）はテーマの順を変えずに各テーマの末尾へ足す
+    return learn.apply_extra(_merge(cfg, local) if local else cfg)
 
 
 def default_target() -> str:
@@ -702,6 +703,17 @@ def undo(log_path: str, *, progress=_noop) -> dict:
         done += 1
     progress(tr("api.undone", done=done, total=len(rows)))
     return {"restored": done, "skipped": skipped}
+
+
+# ---------- 訂正から学ぶ（#19） ----------
+def record_correction(plan_dict: dict, path: str, after: dict, *, cfg: dict | None = None) -> dict:
+    """計画の1行（path）への人の訂正を記録する（learn/corrections.local.jsonl）。設定は書き換えない。
+    after は直した項目だけ：{"theme", "title", "doc_date"（YYYY-MM-DD）, "kind"}。テーマが一覧に無い・行が無いと ValueError。
+    記録した内容を返す。候補づくりと取り込みは `seiton learn` / `learn.suggest()` / `learn.adopt()`（人が確認したものだけ）。"""
+    cfg = cfg or load_config()
+    c = learn.correction(plan_dict, path, after, cfg=cfg)
+    learn.record(c)
+    return c
 
 
 def validate_plan(p) -> dict:

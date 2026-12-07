@@ -21,6 +21,8 @@ api.undo(res["log"])                          # pass the log of an execute=True 
 ```
 To judge only a few chosen files without scanning the folder, use `api.plan_files(root, files, model=...)`.
 
+When the user corrects a proposal, record it with `api.record_correction(plan, path, {"theme": ..., "title": ..., "doc_date": ...})` (only the fields that changed; settings are not touched. Building and adopting candidates: [learning from corrections](configuration.md#learning-from-corrections-seiton-learn)).
+
 Progress and cancelling (for a GUI):
 ```python
 import threading

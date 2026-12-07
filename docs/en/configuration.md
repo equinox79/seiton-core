@@ -39,6 +39,28 @@ seiton rules-check --json > check.json   # machine-readable (stdout is only JSON
 - **Files whose path matches more than one theme** (the earlier theme wins; these depend on the order)
 - **Words common in the names of files the rules do not decide** (keyword candidates; only words in two or more files. Do not add them blindly; check that they should match)
 
+**Adding words only (`theme_keywords_extra`)**: writing a theme into `theme_keywords` in `config.local.json` makes that theme be checked **first** (it changes the order). To add words without changing the order, use this instead:
+```json
+{"theme_keywords_extra": {"Health & medical": ["chiropractor", "physio"]}}
+```
+The words are appended to the end of each theme's regular expression as `|chiropractor|physio` (they are regular expressions; themes not in the dictionary are ignored). `learn --adopt` below writes here too.
+
+## Learning from corrections (seiton learn)
+Record corrections to proposals and build **candidates** from them. Settings are never changed silently; only what a person confirmed is written into your own settings.
+```powershell
+# 1. Record a correction (the right theme / title / date for one plan entry); appended to learn\corrections.local.jsonl
+seiton learn --record out\plan.json --path "neighborhood_circular.pdf" --theme "Home & housing" --title "circular"
+# 2. Build candidates (learn\candidates.local.jsonl, confirmed: false). --target is the folder holding the ground-truth files
+seiton learn
+# 3. Open the candidates and set "confirmed": true on the right ones
+# 4. Adopt (confirmed ones only), then score with compare --gold-only and compare with before
+seiton learn --adopt
+```
+- **Keyword candidates**: words in the names of files whose theme was corrected (words that already match the dictionary, meaningless-name words, and words that corrections send to different themes are left out). The rules-only judgment on the ground truth is compared before and after adding the word; **words that make answers wrong (`broken`) are not adopted**. They are written to `theme_keywords_extra`.
+- **Few-shot candidates**: corrections with text become examples in the LLM prompt, written to `prompts/fewshot.local.jsonl` (if it does not exist, the bundled examples are copied first; the prompt version changes, so the LLM cache switches too). **Files in the ground truth are never added** (that would inflate the score).
+- Sensitive files (marked `sensitive` in the plan, or corrected to the sensitive theme) have no text recorded and never become few-shot candidates. Records and candidates are personal (`*.local.*`) and never committed or bundled.
+- From other software, record with `api.record_correction(plan, path, {"theme": ...})` ([integration](integration.md#from-python)).
+
 ## Language
 Set the language of the classification side in `config.local.json` or with an environment variable:
 ```json

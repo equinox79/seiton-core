@@ -33,7 +33,7 @@
 from __future__ import annotations
 import argparse, contextlib, copy, csv, datetime, difflib, json, os, re, signal, sys, threading, unicodedata
 
-from dlorg import api, rules, llm, report, paths, runner, goldsuggest, rulecheck, server
+from dlorg import api, rules, llm, report, paths, runner, goldsuggest, learn, rulecheck, server
 from dlorg.messages import tr, language
 
 import dlorg
@@ -251,7 +251,7 @@ def _wants_json_on_stdout(args):
     """標準出力にJSONを出すか。apply / undo は --json、plan は --json -。"""
     if args[:1] in (["serve"], ["mcp"]):
         return True                       # serve は1行目に接続情報のJSON、mcp は標準出力がプロトコル専用。表示はすべて標準エラー
-    if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"], ["rules-check"]):
+    if args[:1] in (["apply"], ["undo"], ["run"], ["gold-suggest"], ["rules-check"], ["learn"]):
         return "--json" in args
     if args[:1] == ["plan"]:
         return any(a == "--json" and b == "-" for a, b in zip(args, args[1:])) or "--json=-" in args
@@ -328,6 +328,15 @@ def _run(args):
     pr.add_argument("--target", default=default_target(), help=tr("help.rc_target"))
     pr.add_argument("-v", "--verbose", action="store_true", help=tr("help.verbose"))
     pr.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
+    pl = sub.add_parser("learn", help=tr("help.learn"))
+    pl.add_argument("--target", default=default_target(), help=tr("help.learn_target"))
+    pl.add_argument("--adopt", action="store_true", help=tr("help.learn_adopt"))
+    pl.add_argument("--record", metavar="PLAN", help=tr("help.learn_record"))
+    pl.add_argument("--path", help=tr("help.learn_path"))
+    pl.add_argument("--theme", help=tr("help.learn_theme"))
+    pl.add_argument("--title", help=tr("help.learn_title"))
+    pl.add_argument("--date", help=tr("help.learn_date"))
+    pl.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
     ps = sub.add_parser("serve", help=tr("help.serve"))
     ps.add_argument("--host", default="127.0.0.1", help=tr("help.host"))
     ps.add_argument("--port", type=int, default=8765, help=tr("help.port"))
@@ -420,6 +429,36 @@ def _run(args):
         _show_rules_check(r, a.verbose)
         if a.json:
             emit_json({"command": "rules-check", **r})
+        return EXIT_OK
+    if a.cmd == "learn":
+        if a.record:
+            if not a.path:
+                raise CliError(EXIT_USAGE, tr("learn.nothing", fields="--path"))
+            try:
+                r = api.record_correction(_load_plan(a.record), a.path,
+                                          {"theme": a.theme, "title": a.title, "doc_date": a.date}, cfg=cfg)
+            except ValueError as ex:
+                raise CliError(EXIT_INPUT, str(ex))
+            log(tr("learn.recorded", path=r["path"], log=learn.corrections_path()))
+        elif a.adopt:
+            r = learn.adopt(cfg)
+            for x in r["rejected"]:
+                log(tr("learn.not_adopted", **x))
+            log(tr("learn.adopted", **r))
+        else:
+            root = api._expand(a.target)
+            r = learn.suggest(cfg, root if os.path.isdir(root) else None)
+            log(tr("learn.suggested", **r))
+            for c in r["candidates"]:
+                if c["type"] == "keyword":
+                    check = tr("learn.check", **c["check"]) if c.get("check") else ""
+                    log(tr("learn.keyword_line", theme=c["theme"], keyword=c["keyword"], check=check))
+                else:
+                    ans = c["example"]["answer"]
+                    log(tr("learn.fewshot_line", name=c["example"]["name"], theme=ans["theme"], title=ans["title"]))
+            log(tr("learn.hint", path=r["path"]))
+        if a.json:
+            emit_json({"schema_version": api.SCHEMA_VERSION, "command": "learn", **r})
         return EXIT_OK
     if a.cmd == "gold-suggest":
         if a.review:

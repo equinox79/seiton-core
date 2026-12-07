@@ -57,6 +57,36 @@ pub struct Config {
 }
 
 /// `api._merge`：`over` で `base` を上書きする。辞書は再帰的に重ねる。キー順は「over のキー → base の残り」。
+/// `theme_keywords_extra`（テーマ → 足す語の正規表現の並び。訂正から取り込んだ語など。#19）を、
+/// `theme_keywords` の各テーマの末尾に `|` でつなぐ。テーマの順（優先順位）は変えない。辞書に無いテーマの分は使わない
+/// （`learn.apply_extra`）。
+fn apply_extra(cfg: &mut Value) -> Result<()> {
+    let Some(extra) = cfg
+        .get("theme_keywords_extra")
+        .and_then(Value::as_object)
+        .cloned()
+    else {
+        return Ok(());
+    };
+    for (theme, words) in extra {
+        let bad = || Error::Config(format!("theme_keywords_extra[{theme}]"));
+        let words = words.as_array().ok_or_else(bad)?;
+        let Some(pat) = cfg["theme_keywords"].get_mut(&theme) else {
+            continue;
+        };
+        if words.is_empty() {
+            continue;
+        }
+        let mut p = pat.as_str().ok_or_else(bad)?.to_string();
+        for w in words {
+            p.push('|');
+            p.push_str(w.as_str().ok_or_else(bad)?);
+        }
+        *pat = Value::String(p);
+    }
+    Ok(())
+}
+
 pub fn merge(base: &Value, over: &Value) -> Value {
     let (Some(b), Some(o)) = (base.as_object(), over.as_object()) else {
         return over.clone();
@@ -115,6 +145,7 @@ impl Config {
         if let Some(local) = local {
             cfg = merge(&cfg, local);
         }
+        apply_extra(&mut cfg)?;
         Config::from_value(cfg)
     }
 
