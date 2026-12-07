@@ -140,7 +140,8 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - **合格条件は golden（`tests/golden/`）**：Python 版が出した計画・ルール関数の入出力・LLM への送信内容・apply/undo の結果と Rust 版が一致すること。Python 側の挙動を変えたら `python -m tests.golden.generate` / `gen_rules` / `gen_llm` / `gen_apply` で書き直して差分をレビュー（pytest が最新かを確認する）。golden は公開データだけ（個人用 `*.local.*` を混ぜない）。
 - 安全策は Python 版と同じ：apply は `execute: true` の明示だけ、クラウドは `allow_cloud` の明示と初回同意、機密は送らない、`api_key` の設定はエラー。
 - スキャン PDF の1ページ目（`--images`）は、描画せずに貼られた画像を取り出す（`extract::pdf_page_png_b64`。JPEG・Flate／圧縮なしの 8 ビット グレー/RGB/CMYK・1 ビット白黒。CCITT・JBIG2・JPX は `None`＝画像なしで判定）。Python 版の描画とはピクセルが一致しないので golden では照合しない。
-- 未了：Apple Intelligence、ARM64、`release.yml` への組み込み（Release は Python 版の exe のまま）。
+- ARM64：CI の `rust-arm64` ジョブが x64 ランナーでクロスビルドし（ring 用にランナーの LLVM の clang）、PE のマシン種別を確かめて成果物に上げる。手元には clang が無いのでビルドできない。
+- 未了：Apple Intelligence、ARM64 の実機確認、`release.yml` への組み込み（Release は Python 版の exe のまま）。
 - ビルド：`cd rust; cargo test --locked`（CI の rust ジョブは fmt / clippy / DLL の呼び出し確認も行う）。F: の空きが少ないときは `CARGO_PROFILE_DEV_DEBUG=0` `CARGO_PROFILE_TEST_DEBUG=0` でデバッグ情報を切る（PDB エラー LNK1318 の原因は容量不足だった）。
 
 ## 作業時の注意
