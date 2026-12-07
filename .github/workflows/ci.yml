@@ -88,23 +88,40 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP "seiton-smoke"
           New-Item -ItemType Directory $dir | Out-Null
           Set-Content (Join-Path $dir "a.txt") "hello"
+          Set-Content (Join-Path $dir "untitled.txt") "meeting notes"
+          Set-Content (Join-Path $dir "download.txt") "school letter"
           $dll = (Resolve-Path target\release\seiton.dll).Path
           Add-Type -TypeDefinition @"
-          using System; using System.Runtime.InteropServices;
+          using System; using System.Collections.Generic; using System.Runtime.InteropServices;
           public static class Seiton {
+            [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+            public delegate int ProgressFn(IntPtr ev, IntPtr user);
             [DllImport(@"$dll", CallingConvention = CallingConvention.Cdecl)]
             static extern IntPtr seiton_call([MarshalAs(UnmanagedType.LPUTF8Str)] string cmd, [MarshalAs(UnmanagedType.LPUTF8Str)] string req);
             [DllImport(@"$dll", CallingConvention = CallingConvention.Cdecl)]
+            static extern IntPtr seiton_call_ex([MarshalAs(UnmanagedType.LPUTF8Str)] string cmd, [MarshalAs(UnmanagedType.LPUTF8Str)] string req, ProgressFn cb, IntPtr user);
+            [DllImport(@"$dll", CallingConvention = CallingConvention.Cdecl)]
             static extern void seiton_free(IntPtr p);
-            public static string Call(string cmd, string req) {
-              IntPtr p = seiton_call(cmd, req);
-              try { return Marshal.PtrToStringUTF8(p); } finally { seiton_free(p); }
+            public static List<string> Events = new List<string>();
+            static string Take(IntPtr p) { try { return Marshal.PtrToStringUTF8(p); } finally { seiton_free(p); } }
+            public static string Call(string cmd, string req) { return Take(seiton_call(cmd, req)); }
+            public static string CallEx(string cmd, string req, int cancelAfter) {
+              Events.Clear();
+              ProgressFn cb = (ev, user) => { Events.Add(Marshal.PtrToStringUTF8(ev)); return Events.Count >= cancelAfter ? 1 : 0; };
+              string r = Take(seiton_call_ex(cmd, req, cb, IntPtr.Zero));
+              GC.KeepAlive(cb);
+              return r;
             }
           }
           "@
           $req = @{ target = $dir; model = "mock"; language = "en" } | ConvertTo-Json -Compress
           $plan = [Seiton]::Call("plan", $req) | ConvertFrom-Json
           if ($plan.schema_version -ne 1) { throw "DLL plan failed" }
+          $full = [Seiton]::CallEx("plan", $req, 1000) | ConvertFrom-Json
+          $n = [Seiton]::Events.Count
+          if ($full.cancelled -or $n -lt 2) { throw "DLL progress failed: $([Seiton]::Events -join ' ')" }
+          $cut = [Seiton]::CallEx("plan", $req, 1) | ConvertFrom-Json
+          if (-not $cut.cancelled -or [Seiton]::Events.Count -ne 1 -or $cut.llm_unfinished -ne ($n - 1)) { throw "DLL cancel failed" }
           $cli = & target\release\seiton-rs.exe plan --request $req | ConvertFrom-Json
           if ($cli.schema_version -ne 1) { throw "CLI plan failed" }
           Write-Host "DLL and CLI OK ($((Get-Item $dll).Length) bytes)"

@@ -130,10 +130,10 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 （9. 英語README・言語の設定化 は完了：`README.en.md`、`config.language`（環境変数 `SEITON_LANGUAGE`）、`config.roles`（コードが特別扱うテーマ名）、`config.kinds`、`unsure_title_pattern`、`dlorg/data/locales/<言語>/`。ロケールは `api.load_config` で重ねる（`theme_keywords` だけ置換、他は深く重ねる）。**CLI のメッセージは `dlorg/messages.py`（`tr("キー", 値=...)`。ja/en の辞書。言語は `load_config` が設定。キーと{置換名}の一致は `tests/test_messages.py` が確認。日本語の文言は変えない＝同意記録の指紋（`prompts` の文字列）と既存テストが依存）で英語対応済み（HTMLレポート・CSV見出しを含む）。計画の `reasons`（rules.py の `why.*`）と `serve` のエラー `message`（`srv.*`。言語はサーバーのグローバル設定。リクエストごとの切替は未対応）も対応済み。LLMへの問い合わせ文の枠組み（`prompt.*`。`tr_in(lang, ...)` でクライアントの `cfg["language"]` から選ぶ。ja は一字も変えない＝キャッシュ・同意の指紋。ja 以外は `prompt_version` に含める）と gold の確認ページ（`gr.*`）も対応済み。残り：OpenAPI の説明文は日本語固定**。英語の実モデルでの採点も未了。）
 
 ## Rust 版（`rust/`、issue #29・#30–#33。Python 版が基準）
-- 構成：`crates/core`（走査・ルール・本文取り出し・LLM プロバイダ・クラウドの安全策・apply/undo・`api`＝JSON 入出力）、`crates/ffi`（cdylib。C ABI は `seiton_call(command, request_json)` / `seiton_free`）、`crates/cli`（`seiton-rs`）。
+- 構成：`crates/core`（走査・ルール・本文取り出し・LLM プロバイダ・クラウドの安全策・apply/undo・`api`＝JSON 入出力）、`crates/ffi`（cdylib。C ABI は `seiton_call(command, request_json)` / `seiton_free`。進捗・中断つきは `seiton_call_ex(command, request_json, on_progress, user_data)`：plan で1件ごとに `{"done","total","current"}` を渡し、0 以外が返ると次の1件の前で止める＝`cancelled: true`。core 側は `api::call_ctl`）、`crates/cli`（`seiton-rs`）。
 - **合格条件は golden（`tests/golden/`）**：Python 版が出した計画・ルール関数の入出力・LLM への送信内容・apply/undo の結果と Rust 版が一致すること。Python 側の挙動を変えたら `python -m tests.golden.generate` / `gen_rules` / `gen_llm` / `gen_apply` で書き直して差分をレビュー（pytest が最新かを確認する）。golden は公開データだけ（個人用 `*.local.*` を混ぜない）。
 - 安全策は Python 版と同じ：apply は `execute: true` の明示だけ、クラウドは `allow_cloud` の明示と初回同意、機密は送らない、`api_key` の設定はエラー。
-- 未了：スキャン PDF の画像化、Apple Intelligence、ARM64、`release.yml` への組み込み（Release は Python 版の exe のまま）、進捗・中断の C ABI 公開。
+- 未了：スキャン PDF の画像化、Apple Intelligence、ARM64、`release.yml` への組み込み（Release は Python 版の exe のまま）。
 - ビルド：`cd rust; cargo test --locked`（CI の rust ジョブは fmt / clippy / DLL の呼び出し確認も行う）。F: の空きが少ないときは `CARGO_PROFILE_DEV_DEBUG=0` `CARGO_PROFILE_TEST_DEBUG=0` でデバッグ情報を切る（PDB エラー LNK1318 の原因は容量不足だった）。
 
 ## 作業時の注意

@@ -16,11 +16,18 @@ use crate::ask::Asker;
 use crate::config::Config;
 use crate::engine::Mock;
 use crate::llm::{make_client, UreqTransport};
-use crate::plan::{plan_folder_with, Options};
+use crate::plan::{plan_folder_ctl, Control, Options};
 use crate::Error;
 
 /// コマンドを実行する。`request` は JSON のオブジェクト（空文字は `{}`）。
 pub fn call(command: &str, request: &str) -> Value {
+    call_ctl(command, request, &mut Control::default())
+}
+
+/// [`call`] の進捗・中断つき版。`plan` のとき、LLM に 1 件問い合わせるごとに `ctl.on_progress` を呼び、
+/// `ctl.cancel` が `true` を返したら次の 1 件の前で止める（そこまでの計画を `cancelled: true` で返す。
+/// 未判定の分は `review` なので apply は動かさない）。他のコマンドでは `ctl` を使わない。
+pub fn call_ctl(command: &str, request: &str, ctl: &mut Control) -> Value {
     let req: Value = if request.trim().is_empty() {
         json!({})
     } else {
@@ -33,7 +40,7 @@ pub fn call(command: &str, request: &str) -> Value {
         return error(3, "request must be a JSON object".into());
     }
     let r = match command {
-        "plan" => plan(&req),
+        "plan" => plan(&req, ctl),
         "apply" => apply(&req),
         "undo" => undo(&req),
         "version" => Ok(json!({"version": env!("CARGO_PKG_VERSION")})),
@@ -83,7 +90,7 @@ fn now() -> f64 {
 
 /// `{"target": "...", "model": "qwen3.5:4b" | "mock" | "claude" ..., "language": "ja"|"en", "images": false,
 ///   "limit": 0, "out_dir": "out", "allow_cloud": false, "config": {…個人用の上書き…}}`
-fn plan(req: &Value) -> Result<Value, Fail> {
+fn plan(req: &Value, ctl: &mut Control) -> Result<Value, Fail> {
     let target = str_of(req, "target").ok_or((3, "target is required".to_string()))?;
     let lang = language(req);
     let cfg = Config::load(&lang, req.get("config").filter(|c| c.is_object())).map_err(fail)?;
@@ -103,7 +110,7 @@ fn plan(req: &Value) -> Result<Value, Fail> {
         .or_else(|| cfg.value["models"][0].as_str().map(String::from))
         .unwrap_or_else(|| "mock".into());
     let plan = if model == "mock" {
-        plan_folder_with(root, &opts, &cfg, &Mock { cfg: &cfg }, "mock", "mock")
+        plan_folder_ctl(root, &opts, &cfg, &Mock { cfg: &cfg }, "mock", "mock", ctl)
     } else {
         let client = make_client(
             &cfg,
@@ -116,7 +123,7 @@ fn plan(req: &Value) -> Result<Value, Fail> {
         let allow = req["allow_cloud"].as_bool().unwrap_or(false);
         let confirm: Option<crate::ask::Confirm> = allow.then(|| Box::new(|_: &Value| true) as _);
         let asker = Asker::new(&client, &cfg, &out_dir(req), opts.images, confirm);
-        plan_folder_with(root, &opts, &cfg, &asker, &client.model, &client.name)
+        plan_folder_ctl(root, &opts, &cfg, &asker, &client.model, &client.name, ctl)
     }
     .map_err(fail)?;
     serde_json::to_value(&plan).map_err(|e| (3, e.to_string()))
