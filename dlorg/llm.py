@@ -198,6 +198,11 @@ class Client:
                 "text_chars": self.opts.get("text_chars", 900), "api_key_env": self.key_env,
                 "prompts": tr("llm.prompts_public") if self.public_prompts else tr("llm.prompts_personal")}
 
+    def warm(self, timeout=120):
+        """モデルを読み込んでおく（初回の待ちを先に済ませる）→ (できたか, できない理由)。既定は何もしない
+        （クラウドは送信先へアクセスしない。OpenAI 互換は決まった手段が無い）。"""
+        return False, tr("llm.warm_unsupported", name=self.name)
+
     def health(self, timeout=3):
         """問い合わせの前の疎通確認 → (使えるか, 使えない理由)。定期実行で「止まっていたら何もしない」ために使う。
         既定は通信しない（クラウドは確認のために送信先へアクセスしない）。"""
@@ -238,6 +243,17 @@ class Ollama(Client):
     def _post(self, body):
         return _post_json(self.url + "/api/chat", body, {}, self.timeout)
 
+    def warm(self, timeout=120):
+        # 問い合わせ文なしの /api/generate は、モデルを読み込むだけ（keep_alive のあいだ載ったまま）
+        try:
+            _post_json(self.url + "/api/generate", {"model": self.model, "keep_alive": self.opts.get("keep_alive", "30m")},
+                       {}, timeout)
+        except Exception as e:
+            return False, tr("llm.ollama_down", url=self.url, err=type(e).__name__)
+        return True, ""
+
+    def _call(self, user_text, image_b64):
+        msgs = [{"role": "system", "content": self.sysmsg}]
     def health(self, timeout=3):
         try:
             res = _get_json(self.url + "/api/tags", {}, timeout)
@@ -371,6 +387,9 @@ class Mock:
         self.cfg = cfg
 
     def health(self, timeout=3):
+        return True, ""
+
+    def warm(self, timeout=120):
         return True, ""
 
     def capabilities(self) -> Capabilities:

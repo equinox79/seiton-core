@@ -166,8 +166,10 @@ On start, **the first line of stdout** is a JSON object with the connection info
 | `GET /health[?model=]` | Liveness; also whether the LLM is reachable |
 | `POST /plan` | Start a plan job (202): `targets`, `model`, `images`, `limit`, `allow_cloud`. Jobs run one at a time, in order |
 | `POST /classify` | Judge only the chosen files (up to 50) and return a plan right away (200, no job): `target`, `files` (paths relative to `target`), `model`, `images`, `allow_cloud`. The folder is not scanned, so duplicates and old versions are found only among the chosen files. Same sensitive/cloud safeguards as `plan`. From Python: `api.plan_files()` |
+| `POST /warmup` | Load the model ahead of time (Ollama), so the first judgement does not wait. Cloud and OpenAI-compatible providers do nothing (`ok: false`) |
 | `GET /jobs`, `GET /jobs/<id>` | List jobs / status, progress, result (`result.plans` is one plan per target, `result.exit_code` is 0 or 4). `position` (`target_index`, `done`, `total`, `current`) shows how far the LLM has got. Status is `queued` / `running` / `done` / `error` / `cancelled` |
 | `POST /jobs/<id>/cancel` | A queued job becomes `cancelled` at once; a running job stops before its next file and keeps the plan so far in `result.plans` (unjudged files are `review`, `cancelled: true`). 409 for a finished job. A cancelled job's `job_id` cannot be applied (pass the plan itself) |
+| `GET /jobs/<id>/events` | Server-Sent Events instead of polling: `progress` (per file) → `target` (a target's plan is ready; `summary`) → `end` (`status`). Resume with `Last-Event-ID`. Closes when the job ends |
 | `POST /apply` | Pass `plan` (plan JSON) or `job_id` (+ `index`). **Moves files only with `execute: true`** (dry run otherwise) |
 | `POST /undo` | `log` (an `apply_log_*.csv` in the output folder) |
 | `POST /shutdown` | Stop the server |

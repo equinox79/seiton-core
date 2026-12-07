@@ -103,7 +103,7 @@ def test_refuses_a_short_token(cfg, outd):
 
 def test_every_endpoint_needs_the_token(api_):
     for method, path in (("GET", "/health"), ("GET", "/openapi.json"), ("GET", "/jobs"), ("POST", "/plan"),
-                         ("POST", "/classify"), ("POST", "/apply"), ("POST", "/undo"), ("POST", "/shutdown"), ("GET", "/nope")):
+                         ("POST", "/classify"), ("POST", "/warmup"), ("GET", "/jobs/0123456789ab/events"), ("POST", "/apply"), ("POST", "/undo"), ("POST", "/shutdown"), ("GET", "/nope")):
         st, body = api_.call(method, path, {} if method == "POST" else None, token=False)
         assert st == 401 and body["error"]["code"] == 3, (method, path)
     st, _ = api_.call("GET", "/health", headers={"Authorization": "Bearer " + "x" * 32})
@@ -304,6 +304,77 @@ def test_queued_job_is_cancelled_without_running(api_, slow_inbox):
     assert api_.wait(first["job_id"])["status"] == "done"                        # 先のジョブは影響を受けない
     j = api_.call("GET", f"/jobs/{second['job_id']}")[1]
     assert j["status"] == "cancelled" and j["result"] == {"exit_code": 0, "plans": [], "cancelled": True}
+
+
+def _sse(api_, job_id, last_id=None):
+    """GET /jobs/<id>/events を最後まで読む → [(id, event, data)]。"""
+    h = {"Authorization": f"Bearer {api_.token}"}
+    if last_id is not None:
+        h["Last-Event-ID"] = str(last_id)
+    c = http.client.HTTPConnection("127.0.0.1", api_.port, timeout=30)
+    c.request("GET", f"/jobs/{job_id}/events", headers=h)
+    r = c.getresponse()
+    assert r.status == 200 and r.getheader("Content-Type").startswith("text/event-stream")
+    text = r.read().decode("utf-8")
+    c.close()
+    out = []
+    for block in text.split("\n\n"):
+        f = dict(line.split(": ", 1) for line in block.splitlines() if line and not line.startswith(":"))
+        if f:
+            out.append((int(f["id"]), f["event"], json.loads(f["data"])))
+    return out
+
+
+def test_events_stream_progress_then_target_then_end(api_, slow_inbox):
+    job = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    ev = _sse(api_, job["job_id"])                                     # 実行中から読み始め、終わると閉じる
+    kinds = [k for _, k, _ in ev]
+    assert kinds == ["progress"] * 6 + ["target", "end"]
+    assert [i for i, _, _ in ev] == list(range(8))
+    assert [d["done"] for _, k, d in ev if k == "progress"] == [1, 2, 3, 4, 5, 6]
+    assert ev[-2][2]["summary"]["total"] == 6 and ev[-1][2] == {"status": "done", "error": None}
+    again = _sse(api_, job["job_id"], last_id=5)                       # 終わったあとでも、続きから読める
+    assert [i for i, _, _ in again] == [6, 7]
+
+
+def test_events_of_cancelled_queued_job_and_unknown_job(api_, slow_inbox):
+    first = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    second = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    api_.call("POST", f"/jobs/{second['job_id']}/cancel")
+    assert [k for _, k, _ in _sse(api_, second["job_id"])] == ["end"]
+    api_.wait(first["job_id"])
+    st, e = api_.call("GET", "/jobs/0123456789ab/events")
+    assert st == 404 and e["error"]["code"] == 3
+    assert api_.call("GET", f"/jobs/{first['job_id']}/events", token=False)[0] == 401
+
+
+def test_open_event_stream_does_not_block_server_close(cfg, outd, slow_inbox):
+    httpd = start(cfg, outd)
+    api_ = Client(httpd)
+    first = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    second = api_.call("POST", "/plan", {"targets": [slow_inbox], "model": "mock"})[1]
+    got = []
+    t = threading.Thread(target=lambda: got.append(_sse(api_, second["job_id"])), daemon=True)
+    t.start()
+    time.sleep(0.2)
+    t0 = time.time()
+    httpd.shutdown()
+    httpd.server_close()
+    t.join(10)
+    assert time.time() - t0 < 10 and not t.is_alive()
+    assert first["job_id"] != second["job_id"]
+
+
+def test_warmup(api_, monkeypatch):
+    st, r = api_.call("POST", "/warmup", {"model": "mock"})
+    assert st == 200 and r["ok"] is True
+    seen = []
+    monkeypatch.setattr(llm, "_post_json", lambda url, body, *a, **k: seen.append((url, body)) or {})
+    st, r = api_.call("POST", "/warmup", {})                                     # 既定のモデル（Ollama）
+    assert st == 200 and r["ok"] is True and r["provider"] == "ollama"
+    assert seen[0][0].endswith("/api/generate") and "prompt" not in seen[0][1] and "messages" not in seen[0][1]
+    st, e = api_.call("POST", "/warmup", {"model": "claude"})                    # 有効でないクラウドは 400（送らない）
+    assert st == 400 and e["error"]["code"] == 3 and len(seen) == 1
 
 
 def test_cancel_unknown_job_is_404(api_):

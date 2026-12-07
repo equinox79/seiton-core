@@ -203,6 +203,113 @@
     }
    }
   },
+  "/jobs/{job_id}/events": {
+   "get": {
+    "summary": "ジョブの進み具合を Server-Sent Events で受け取る（ポーリングの代わり）",
+    "operationId": "jobEvents",
+    "description": "`text/event-stream`。最初のイベントから流し（`Last-Event-ID` があればその次から）、ジョブが終わると閉じる。イベント: `progress`（1件判定するごと。`target_index`・`done`・`total`・`current`）、`target`（対象1つの計画ができた。`summary`。計画そのものは `GET /jobs/{job_id}` の `result`）、`end`（`status`・`error`。最後に1回）。イベントが無いあいだは 15 秒ごとにコメント行（`: keep-alive`）。`id` は 0 からの通し番号。",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "Last-Event-ID",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "イベントの流れ",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/warmup": {
+   "post": {
+    "summary": "モデルを先に読み込んでおく（最初の判定の待ちを先に済ませる）",
+    "operationId": "warmup",
+    "description": "Ollama は問い合わせ文なしでモデルを読み込む（`llm.keep_alive`、既定 30m）。クラウドと OpenAI 互換は何もせず `ok: false`（クラウドへは送らない）。",
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "model": {
+          "type": "string",
+          "description": "省略すると config の先頭のモデル"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "結果",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "model": {
+           "type": "string"
+          },
+          "provider": {
+           "type": "string"
+          },
+          "ok": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "seconds": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/classify": {
    "post": {
     "summary": "選んだファイル（最大 50 件）だけを、その場で判定して計画を返す（ファイルは変更しない）",

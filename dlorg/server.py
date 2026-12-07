@@ -22,6 +22,7 @@ from .messages import tr
 MAX_BODY = 32 << 20          # 32 MiB（数万件の計画JSONでも十分）
 KEEP_JOBS = 50               # 終わったジョブを覚えておく数
 LOG_LINES = 500              # ジョブの進捗ログの上限（行）
+HEARTBEAT_SEC = 15           # SSE：イベントが無いあいだも、この間隔でコメント行を送る（切断の検出）
 FINISHED = ("done", "error", "cancelled")
 LOG_NAME = re.compile(r"^apply_log_[0-9\-]+\.csv$")
 
@@ -50,10 +51,31 @@ class Job:
         self.cancel = threading.Event()              # 立てると、次の1件の前で止まる（api.plan の cancel）
         self.position = {"target_index": 0, "done": 0, "total": 0, "current": ""}
         self.lock = threading.Lock()
+        self.changed = threading.Condition(self.lock)  # events が増えた・終わった（SSE が待つ）
+        self.events = []                             # SSE で流すもの（progress / target / end）。番号 = 添字
+
+    def _event(self, kind, data):
+        """lock を持った状態で呼ぶ。"""
+        self.events.append((kind, data))
+        self.changed.notify_all()
 
     def set_position(self, target_index, done, total, current):
         with self.lock:
             self.position = {"target_index": target_index, "done": done, "total": total, "current": current}
+            self._event("progress", dict(self.position))
+
+    def target_done(self, target_index, plan):
+        """対象 1 つぶんの計画ができた（SSE の target。計画そのものは GET /jobs/<id> の result で取る）。"""
+        with self.lock:
+            self._event("target", {"target_index": target_index, "root": plan["root"],
+                                   "cancelled": plan.get("cancelled", False), "summary": plan["summary"]})
+
+    def finish(self, status, error=None):
+        with self.lock:
+            self.status, self.finished_at = status, time.time()
+            if error is not None:
+                self.error = error
+            self._event("end", {"status": status, "error": self.error})
 
     def log(self, *a):
         with self.lock:
@@ -103,8 +125,9 @@ class Jobs:
                 return False
             job.cancel.set()
             if job.status == "queued":
-                job.status, job.finished_at = "cancelled", time.time()
                 job.result = {"exit_code": 0, "plans": [], "cancelled": True}
+                job.status, job.finished_at = "cancelled", time.time()
+                job._event("end", {"status": "cancelled", "error": None})
         return True
 
     def _prune(self):
@@ -123,14 +146,13 @@ class Jobs:
                 job.status, job.started_at = "running", time.time()
             try:
                 job.result = self.run(job)
-                job.status = "cancelled" if job.cancel.is_set() else "done"
+                job.finish("cancelled" if job.cancel.is_set() else "done")
             except llm.ProviderError as ex:
-                job.status, job.error = "error", {"code": 3, "message": str(ex)}
+                job.finish("error", {"code": 3, "message": str(ex)})
             except llm.ConsentRequired as ex:
-                job.status, job.error = "error", {"code": 5, "message": str(ex)}
+                job.finish("error", {"code": 5, "message": str(ex)})
             except Exception as ex:                  # 想定外。サーバーは落とさない
-                job.status, job.error = "error", {"code": 1, "message": f"{type(ex).__name__}: {ex}"}
-            job.finished_at = time.time()
+                job.finish("error", {"code": 1, "message": f"{type(ex).__name__}: {ex}"})
             with self.lock:
                 self._prune()
 
@@ -181,9 +203,21 @@ class App:
                                                 on_progress=lambda d, n, c, i=index: job.set_position(i, d, n, c),
                                                 cancel=job.cancel)
             plans.append(api.to_plan(items, extra, meta))
+            job.target_done(index, plans[-1])
             if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
                 code = 4                                            # LLM に接続できない（計画は出る）
         return {"exit_code": code, "plans": plans, "cancelled": job.cancel.is_set()}
+
+    # --- warmup（モデルを先に読み込む, #23） ---
+    def warmup(self, body) -> dict:
+        model = body.get("model") or self.cfg["models"][0]
+        if not isinstance(model, str):
+            raise bad(tr("srv.model_type"))
+        client = llm.make_client(self.cfg, model)                   # 設定ミスは 400（ProviderError）
+        t0 = time.time()
+        ok, why = client.warm(self.cfg.get("llm", {}).get("timeout_sec", 180)) if hasattr(client, "warm") else (False, "")
+        return {"model": model, "provider": getattr(client, "name", "ollama"), "ok": ok,
+                "reason": why or (tr("srv.warm_reason") if ok else ""), "seconds": round(time.time() - t0, 1)}
 
     # --- classify（選んだ数件だけ, #24） ---
     def classify(self, body) -> dict:
@@ -366,7 +400,10 @@ class Handler(BaseHTTPRequestHandler):
             if hit is None:
                 raise HttpError(405, 3, tr("srv.method", method=method))
             _, name, mt = hit
-            status, obj = getattr(self, "r_" + name)(mt, parse_qs(url.query))
+            res = getattr(self, "r_" + name)(mt, parse_qs(url.query))
+            if res is None:                           # 自分で応答を書いた（SSE）
+                return
+            status, obj = res
             self._send(status, obj)
             if name == "shutdown":                    # 応答を返し切ってから止める（先に止めると、応答が届かないことがある）
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
@@ -407,6 +444,42 @@ class Handler(BaseHTTPRequestHandler):
             raise HttpError(409, 3, tr("srv.job_finished", status=job.status))
         return 202, job.to_dict(full=False)
 
+    def r_events(self, mt, q):
+        """GET /jobs/<id>/events：Server-Sent Events。最初から（または Last-Event-ID の次から）流し、ジョブが終わったら閉じる。"""
+        job = self.app.jobs.get(mt.group(1))
+        if job is None:
+            raise HttpError(404, 3, tr("srv.job_missing", id=mt.group(1)))
+        try:
+            sent = max(0, int(self.headers.get("Last-Event-ID", "-1")) + 1)
+        except ValueError:
+            sent = 0
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        while True:
+            with job.lock:
+                if len(job.events) <= sent and job.status not in FINISHED and not self.app.jobs.stopping:
+                    job.changed.wait(HEARTBEAT_SEC)
+                new = job.events[sent:]
+                ended = job.status in FINISHED or self.app.jobs.stopping
+            chunk = "".join(f"id: {sent + k}\nevent: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                            for k, (kind, data) in enumerate(new)) or ": keep-alive\n\n"
+            sent += len(new)
+            try:
+                self.wfile.write(chunk.encode("utf-8"))
+                self.wfile.flush()
+            except OSError:                           # 呼び出し側が切った
+                return None
+            if ended and not new:
+                return None
+
+    def r_warmup(self, mt, q):
+        return 200, self.app.warmup(self._body())
+
     def r_classify(self, mt, q):
         return 200, self.app.classify(self._body())
 
@@ -427,6 +500,8 @@ ROUTES = [
     ("GET", r"/jobs", "jobs"),
     ("GET", r"/jobs/([0-9a-f]{12})", "job"),
     ("POST", r"/jobs/([0-9a-f]{12})/cancel", "cancel"),
+    ("GET", r"/jobs/([0-9a-f]{12})/events", "events"),
+    ("POST", r"/warmup", "warmup"),
     ("POST", r"/classify", "classify"),
     ("POST", r"/apply", "apply"),
     ("POST", r"/undo", "undo"),
@@ -449,6 +524,16 @@ def make_server(cfg, out_dir, *, host="127.0.0.1", port=0, token=None, max_body=
     httpd.max_body = max_body
     app.httpd = httpd
     httpd.app, httpd.token = app, token
+    close = httpd.server_close
+
+    def server_close():
+        # server_close は処理中のリクエストの完了を待つ。開いたままの SSE（待機中のジョブなど）を先に閉じさせる。
+        app.jobs.stopping = True
+        for job in app.jobs.all():
+            with job.lock:
+                job.changed.notify_all()
+        close()
+    httpd.server_close = server_close
     httpd.url = f"http://{host if host != 'localhost' else '127.0.0.1'}:{httpd.server_address[1]}"
     return httpd
 
@@ -496,6 +581,25 @@ def openapi_spec() -> dict:
                                 "（未判定の分は `review`。`cancelled: true`）。止まるまで `GET /jobs/{job_id}` で確認する。終わったジョブは 409。"),
                 "parameters": [{"name": "job_id", "in": "path", "required": True, "schema": {"type": "string"}}],
                 "responses": {"202": ok("中断を受け付けた", ref("JobSummary")), "401": err, "403": err, "404": err, "409": err}}},
+            "/jobs/{job_id}/events": {"get": {
+                "summary": "ジョブの進み具合を Server-Sent Events で受け取る（ポーリングの代わり）", "operationId": "jobEvents",
+                "description": ("`text/event-stream`。最初のイベントから流し（`Last-Event-ID` があればその次から）、ジョブが終わると閉じる。"
+                                "イベント: `progress`（1件判定するごと。`target_index`・`done`・`total`・`current`）、"
+                                "`target`（対象1つの計画ができた。`summary`。計画そのものは `GET /jobs/{job_id}` の `result`）、"
+                                "`end`（`status`・`error`。最後に1回）。イベントが無いあいだは 15 秒ごとにコメント行（`: keep-alive`）。"
+                                "`id` は 0 からの通し番号。"),
+                "parameters": [{"name": "job_id", "in": "path", "required": True, "schema": {"type": "string"}},
+                               {"name": "Last-Event-ID", "in": "header", "required": False, "schema": {"type": "string"}}],
+                "responses": {"200": {"description": "イベントの流れ", "content": {"text/event-stream": {"schema": {"type": "string"}}}},
+                              "401": err, "403": err, "404": err}}},
+            "/warmup": {"post": {
+                "summary": "モデルを先に読み込んでおく（最初の判定の待ちを先に済ませる）", "operationId": "warmup",
+                "description": "Ollama は問い合わせ文なしでモデルを読み込む（`llm.keep_alive`、既定 30m）。クラウドと OpenAI 互換は何もせず `ok: false`（クラウドへは送らない）。",
+                "requestBody": {"required": False, "content": {"application/json": {"schema": {"type": "object", "properties": {
+                    "model": {"type": "string", "description": "省略すると config の先頭のモデル"}}}}}},
+                "responses": {"200": ok("結果", {"type": "object", "properties": {
+                    "model": {"type": "string"}, "provider": {"type": "string"}, "ok": {"type": "boolean"},
+                    "reason": {"type": "string"}, "seconds": {"type": "number"}}}), "400": err, "401": err, "403": err}}},
             "/classify": {"post": {
                 "summary": "選んだファイル（最大 50 件）だけを、その場で判定して計画を返す（ファイルは変更しない）", "operationId": "classifyFiles",
                 "description": "フォルダ全体を走査しない軽い入口（ファイラーで選んだ数件・プレビューの 1 件など）。ジョブにせず、その場で返す。重複・旧版の判定は選んだ中だけで行う。機密・クラウドの安全策は plan と同じ。",
