@@ -15,7 +15,22 @@
 出力のJSON強制は型ごとに変わります（Ollama=`format`、OpenAI互換=`response_format`、Claude=tool use）。OpenAI互換サーバーが `response_format` に対応していなければ、自動で弱い形式に落とします。
 llama.cpp や vLLM を使うときは、`providers` に `{"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["モデル名"]}` のような項目を足します。
 
-**未検証のもの：** LM Studio / llama.cpp などの OpenAI互換サーバーと Claude（クラウド）は、実サービスでの動作確認をしていません（テストは通信を差し替えたものです）。使う場合は、まず `plan` の結果を確認してください。
+**考える（thinking）モデルは、思考を切ってください。** OpenAI互換の口では、qwen3.5 などの思考が既定で入り、思考だけで文脈を使い切って**回答が空**になることがあります（JSON が取れず、ほぼすべて「その他」になる）。`extra_body` に書いた項目は、そのまま要求に足されます。
+```json
+{"providers": {"ollama-openai": {"type": "openai", "base_url": "http://127.0.0.1:11434/v1", "api_key_env": "",
+                                 "models": ["qwen3.5:4b"], "extra_body": {"reasoning_effort": "none"}}}}
+```
+確認した構成（2026-12-08、Ollama 0.40 の OpenAI互換口 `/v1`、qwen3.5:4b、手元の正解データ 79件）：
+
+| 口 | テーマ | 日付 | 名前の近さ | 秒/件 |
+|---|---|---|---|---|
+| Ollama（`--model qwen3.5:4b`） | 93.7% | 84.8% | 0.66 | 1.7 |
+| OpenAI互換・`reasoning_effort: none` | 93.7% | 83.5% | 0.65 | 1.8 |
+| OpenAI互換・思考あり（`extra_body` なし） | 11.4% | 49.4% | 0.06 | 19.9 |
+
+Ollama を使うなら、思考を自動で切る `--model qwen3.5:4b`（Ollama の口）が簡単です。
+
+**未検証のもの：** LM Studio / llama.cpp の OpenAI互換サーバーと Claude（クラウド）は、実サービスでの動作確認をしていません（テストは通信を差し替えたものです）。LM Studio が `reasoning_effort` を受け付けるかも未確認です。使う場合は、まず `plan` の結果を確認してください。
 
 ## クラウドに送るときの安全策
 雑多に置かれたファイル（ダウンロードなど）には個人情報・認証情報が含まれるため、`127.0.0.1` 以外へ送るプロバイダは**すべてクラウド扱い**で、次の制限がかかります。

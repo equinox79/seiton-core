@@ -16,7 +16,22 @@ Add your own server in `config.local.json`:
 {"providers": {"llamacpp": {"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["my-model"]}}}
 ```
 
-**Not verified against real services:** OpenAI-compatible servers (LM Studio, llama.cpp, ...) and Claude (cloud) have not been exercised against the real services (the tests substitute the network layer). Check the `plan` output first when you use them.
+**Turn thinking off for thinking models.** Through an OpenAI-compatible endpoint, models such as qwen3.5 think by default and can use up the whole context on thinking, leaving an **empty answer** (no JSON, so nearly everything ends up in "Other"). Keys in `extra_body` are added to the request as they are:
+```json
+{"providers": {"ollama-openai": {"type": "openai", "base_url": "http://127.0.0.1:11434/v1", "api_key_env": "",
+                                 "models": ["qwen3.5:4b"], "extra_body": {"reasoning_effort": "none"}}}}
+```
+Verified setup (2026-12-08, Ollama 0.40's OpenAI-compatible endpoint `/v1`, qwen3.5:4b, 79 local ground-truth files):
+
+| Endpoint | Theme | Date | Name similarity | Sec/file |
+|---|---|---|---|---|
+| Ollama (`--model qwen3.5:4b`) | 93.7% | 84.8% | 0.66 | 1.7 |
+| OpenAI-compatible, `reasoning_effort: none` | 93.7% | 83.5% | 0.65 | 1.8 |
+| OpenAI-compatible, thinking on (no `extra_body`) | 11.4% | 49.4% | 0.06 | 19.9 |
+
+With Ollama, the plain `--model qwen3.5:4b` (Ollama's own endpoint, which turns thinking off for you) is the simplest.
+
+**Not verified against real services:** LM Studio and llama.cpp servers, and Claude (cloud), have not been exercised against the real services (the tests substitute the network layer); whether LM Studio accepts `reasoning_effort` is also unknown. Check the `plan` output first when you use them.
 
 ## Safeguards when files leave your machine
 A pile of loose files (Downloads and the like) holds personal data and credentials, so **any provider whose host is not loopback is treated as cloud**, with these limits:
