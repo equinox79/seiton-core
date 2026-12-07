@@ -442,6 +442,53 @@
     }
    }
   },
+  "/corrections": {
+   "post": {
+    "summary": "計画の1行への訂正を記録する（訂正から学ぶ。設定は書き換えない）",
+    "operationId": "recordCorrection",
+    "description": "個人用の learn/corrections.local.jsonl に足す（同じファイルの前の訂正は置き換え）。候補づくりと取り込みは `seiton learn` / `seiton learn --adopt`（人が確認したものだけ）。機密（計画で sensitive、または訂正後が機密）は本文を記録しない。",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "記録した内容（correction）と記録の場所（log）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error"
+     },
+     "413": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/shutdown": {
    "post": {
     "summary": "サーバーを終了する",
@@ -831,6 +878,52 @@
      "log": {
       "type": "string",
       "description": "apply の結果の log（出力フォルダ内の apply_log_*.csv。ファイル名だけでも可）"
+     }
+    }
+   },
+   "CorrectionRequest": {
+    "type": "object",
+    "required": [
+     "path",
+     "after"
+    ],
+    "properties": {
+     "plan": {
+      "type": "object",
+      "description": "計画JSON（schema/plan.schema.json）"
+     },
+     "job_id": {
+      "type": "string",
+      "description": "完了（done）した plan ジョブ（`plan` の代わり）"
+     },
+     "index": {
+      "type": "integer",
+      "default": 0,
+      "description": "job_id の何番目の対象か"
+     },
+     "path": {
+      "type": "string",
+      "description": "直したファイル（計画の entries の path）"
+     },
+     "after": {
+      "type": "object",
+      "description": "直した項目だけ",
+      "properties": {
+       "theme": {
+        "type": "string",
+        "description": "テーマ（config の themes のどれか）"
+       },
+       "title": {
+        "type": "string"
+       },
+       "doc_date": {
+        "type": "string",
+        "description": "YYYY-MM-DD"
+       },
+       "kind": {
+        "type": "string"
+       }
+      }
      }
     }
    }

@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import dlorg
-from . import api, llm
+from . import api, learn, llm
 from .messages import tr
 
 MAX_BODY = 32 << 20          # 32 MiB（数万件の計画JSONでも十分）
@@ -242,6 +242,33 @@ class App:
         execute = body.get("execute", False)
         if not isinstance(execute, bool):
             raise bad(tr("srv.exec_type"))
+        plan = self._plan_of(body)
+        if not os.path.isdir(plan["root"]):
+            raise bad(tr("srv.no_folder", paths=plan["root"]))
+        with self.move_lock:
+            try:
+                r = api.apply_plan(plan, execute=execute, cfg=self.cfg, log_dir=self.out_dir)
+            except (KeyError, TypeError, AttributeError) as ex:       # 必須項目の欠けた entries など
+                raise bad(tr("srv.plan_bad_type", type=type(ex).__name__, err=ex))
+        return {"schema_version": api.SCHEMA_VERSION, "command": "apply", **r}
+
+    def correct(self, body) -> dict:
+        """POST /corrections：計画の1行への人の訂正を記録する（#19。設定は書き換えない）。"""
+        plan = self._plan_of(body)
+        path, after = body.get("path"), body.get("after")
+        if not isinstance(path, str) or not path:
+            raise bad(tr("srv.path_required"))
+        if not isinstance(after, dict):
+            raise bad(tr("srv.after_required"))
+        try:
+            c = api.record_correction(plan, path, after, cfg=self.cfg)
+        except ValueError as ex:
+            raise bad(str(ex))
+        return {"schema_version": api.SCHEMA_VERSION, "command": "correct", "correction": c,
+                "log": learn.corrections_path()}
+
+    def _plan_of(self, body) -> dict:
+        """本文の `plan`、または完了したジョブの `job_id`（と `index`）の計画。形も確かめる。"""
         if "plan" in body:
             plan = body["plan"]
         elif "job_id" in body:
@@ -263,14 +290,7 @@ class App:
             api.validate_plan(plan)
         except ValueError as ex:
             raise bad(tr("srv.plan_bad", err=ex))
-        if not os.path.isdir(plan["root"]):
-            raise bad(tr("srv.no_folder", paths=plan["root"]))
-        with self.move_lock:
-            try:
-                r = api.apply_plan(plan, execute=execute, cfg=self.cfg, log_dir=self.out_dir)
-            except (KeyError, TypeError, AttributeError) as ex:       # 必須項目の欠けた entries など
-                raise bad(tr("srv.plan_bad_type", type=type(ex).__name__, err=ex))
-        return {"schema_version": api.SCHEMA_VERSION, "command": "apply", **r}
+        return plan
 
     def undo(self, body) -> dict:
         log = body.get("log")
@@ -489,6 +509,9 @@ class Handler(BaseHTTPRequestHandler):
     def r_undo(self, mt, q):
         return 200, self.app.undo(self._body())
 
+    def r_corrections(self, mt, q):
+        return 200, self.app.correct(self._body())
+
     def r_shutdown(self, mt, q):
         return 200, {"status": "shutting down"}
 
@@ -505,6 +528,7 @@ ROUTES = [
     ("POST", r"/classify", "classify"),
     ("POST", r"/apply", "apply"),
     ("POST", r"/undo", "undo"),
+    ("POST", r"/corrections", "corrections"),
     ("POST", r"/shutdown", "shutdown"),
 ]
 
@@ -616,6 +640,14 @@ def openapi_spec() -> dict:
                 "description": "読めるのは出力フォルダ内の `apply_log_*.csv` だけ。",
                 "requestBody": json_body(ref("UndoRequest")),
                 "responses": {"200": ok("結果（schema/result.schema.json）", {"type": "object"}), "400": err, "401": err, "403": err, "404": err}}},
+            "/corrections": {"post": {
+                "summary": "計画の1行への訂正を記録する（訂正から学ぶ。設定は書き換えない）", "operationId": "recordCorrection",
+                "description": ("個人用の learn/corrections.local.jsonl に足す（同じファイルの前の訂正は置き換え）。"
+                                "候補づくりと取り込みは `seiton learn` / `seiton learn --adopt`（人が確認したものだけ）。"
+                                "機密（計画で sensitive、または訂正後が機密）は本文を記録しない。"),
+                "requestBody": json_body(ref("CorrectionRequest")),
+                "responses": {"200": ok("記録した内容（correction）と記録の場所（log）", {"type": "object"}), "400": err, "401": err,
+                              "403": err, "404": err, "409": err, "413": err}}},
             "/shutdown": {"post": {
                 "summary": "サーバーを終了する", "operationId": "shutdown",
                 "responses": {"200": ok("終了する", {"type": "object", "properties": {"status": {"type": "string"}}}), "401": err, "403": err}}},
@@ -676,6 +708,15 @@ def openapi_spec() -> dict:
                     "execute": {"type": "boolean", "default": False, "description": "true のときだけ実際に移動する"}}},
                 "UndoRequest": {"type": "object", "required": ["log"], "properties": {
                     "log": {"type": "string", "description": "apply の結果の log（出力フォルダ内の apply_log_*.csv。ファイル名だけでも可）"}}},
+                "CorrectionRequest": {"type": "object", "required": ["path", "after"], "properties": {
+                    "plan": {"type": "object", "description": "計画JSON（schema/plan.schema.json）"},
+                    "job_id": {"type": "string", "description": "完了（done）した plan ジョブ（`plan` の代わり）"},
+                    "index": {"type": "integer", "default": 0, "description": "job_id の何番目の対象か"},
+                    "path": {"type": "string", "description": "直したファイル（計画の entries の path）"},
+                    "after": {"type": "object", "description": "直した項目だけ", "properties": {
+                        "theme": {"type": "string", "description": "テーマ（config の themes のどれか）"},
+                        "title": {"type": "string"}, "doc_date": {"type": "string", "description": "YYYY-MM-DD"},
+                        "kind": {"type": "string"}}}}},
             },
         },
     }

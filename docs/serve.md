@@ -27,6 +27,7 @@ curl -H "Authorization: Bearer <token>" -d "{\"log\":\"apply_log_<日時>.csv\"}
 | `GET /jobs/<id>/events` | 進み具合を Server-Sent Events で受け取る（ポーリングの代わり）。`progress`（1件ごと）→ `target`（対象1つの計画ができた。`summary`）→ `end`（`status`）。`Last-Event-ID` で続きから。ジョブが終わると閉じる |
 | `POST /apply` | `plan`（計画JSON）か `job_id`（＋`index`）で渡す。**`execute: true` のときだけ移動**（既定は dry-run） |
 | `POST /undo` | `log`（出力フォルダの `apply_log_*.csv`） |
+| `POST /corrections` | 計画の1行への訂正を記録する（`plan` か `job_id`、`path`、`after`＝直した項目だけ `{"theme", "title", "doc_date", "kind"}`）。設定は書き換えない（[訂正から学ぶ](configuration.md#訂正から学ぶseiton-learn)） |
 | `POST /shutdown` | 終了 |
 | `GET /openapi.json` | 定義（`schema/openapi.json`） |
 

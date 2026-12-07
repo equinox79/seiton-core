@@ -28,6 +28,7 @@ curl -H "Authorization: Bearer <token>" -d "{\"log\":\"apply_log_<time>.csv\"}" 
 | `GET /jobs/<id>/events` | Server-Sent Events instead of polling: `progress` (per file) → `target` (a target's plan is ready; `summary`) → `end` (`status`). Resume with `Last-Event-ID`. Closes when the job ends |
 | `POST /apply` | Pass `plan` (plan JSON) or `job_id` (+ `index`). **Moves files only with `execute: true`** (dry run otherwise) |
 | `POST /undo` | `log` (an `apply_log_*.csv` in the output folder) |
+| `POST /corrections` | Record a correction to one plan entry (`plan` or `job_id`, `path`, `after` = only the changed fields `{"theme", "title", "doc_date", "kind"}`). Settings are not touched ([learning from corrections](configuration.md#learning-from-corrections-seiton-learn)) |
 | `POST /shutdown` | Stop the server |
 | `GET /openapi.json` | The definition (`schema/openapi.json`) |
 

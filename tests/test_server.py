@@ -103,7 +103,7 @@ def test_refuses_a_short_token(cfg, outd):
 
 def test_every_endpoint_needs_the_token(api_):
     for method, path in (("GET", "/health"), ("GET", "/openapi.json"), ("GET", "/jobs"), ("POST", "/plan"),
-                         ("POST", "/classify"), ("POST", "/warmup"), ("GET", "/jobs/0123456789ab/events"), ("POST", "/apply"), ("POST", "/undo"), ("POST", "/shutdown"), ("GET", "/nope")):
+                         ("POST", "/classify"), ("POST", "/warmup"), ("GET", "/jobs/0123456789ab/events"), ("POST", "/apply"), ("POST", "/undo"), ("POST", "/corrections"), ("POST", "/shutdown"), ("GET", "/nope")):
         st, body = api_.call(method, path, {} if method == "POST" else None, token=False)
         assert st == 401 and body["error"]["code"] == 3, (method, path)
     st, _ = api_.call("GET", "/health", headers={"Authorization": "Bearer " + "x" * 32})
@@ -634,3 +634,30 @@ def test_cli_print_openapi(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(ROOT, "organize.py"), "serve", "--print-openapi"],
                        capture_output=True, text=True, encoding="utf-8", env=e)
     assert r.returncode == 0 and json.loads(r.stdout) == server.openapi_spec()
+
+
+# ---------- 訂正の記録（#19） ----------
+def test_corrections_records_from_a_plan_or_a_job_and_moves_nothing(api_, folder, tmp_path, monkeypatch):
+    from dlorg import learn
+    monkeypatch.setenv("SEITON_HOME", str(tmp_path / "home"))
+    before = files(folder)
+    st, job = api_.call("POST", "/plan", {"target": folder, "model": "mock"})
+    assert st == 202
+    plan = api_.wait(job["job_id"])["result"]["plans"][0]
+    st, r = api_.call("POST", "/corrections", {"plan": plan, "path": "download.txt",
+                                               "after": {"theme": "仕事・学習", "title": "会議メモ"}})
+    assert st == 200, r
+    assert r["command"] == "correct" and r["correction"]["after"] == {"theme": "仕事・学習", "title": "会議メモ"}
+    assert r["log"] == learn.corrections_path() and r["log"].startswith(str(tmp_path / "home"))
+    st, r = api_.call("POST", "/corrections", {"job_id": job["job_id"], "path": "download.txt",
+                                               "after": {"doc_date": "2024-05-12"}})
+    assert st == 200 and len(learn._read(learn.corrections_path())) == 1          # 同じファイルは置き換え
+    for body, code in (({"plan": plan, "after": {"theme": "仕事・学習"}}, 400),
+                       ({"plan": plan, "path": "download.txt"}, 400),
+                       ({"plan": plan, "path": "download.txt", "after": {"theme": "無いテーマ"}}, 400),
+                       ({"plan": plan, "path": "nope.txt", "after": {"theme": "仕事・学習"}}, 400),
+                       ({"path": "download.txt", "after": {"theme": "仕事・学習"}}, 400),
+                       ({"job_id": "0123456789ab", "path": "download.txt", "after": {"theme": "仕事・学習"}}, 404)):
+        st, e = api_.call("POST", "/corrections", body)
+        assert st == code and e["error"]["code"] == 3, (body, e)
+    assert files(folder) == before
