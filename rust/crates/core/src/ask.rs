@@ -17,7 +17,7 @@ use sha1::{Digest, Sha1};
 
 use crate::config::Config;
 use crate::engine::{Answer, Classifier, Llm, Request};
-use crate::extract::image_b64;
+use crate::extract::{image_b64, pdf_page_png_b64};
 use crate::llm::{prompt_version, py_dumps, Client, LlmError};
 use crate::messages::msg;
 use crate::rules::{has_card_number, Category};
@@ -318,10 +318,15 @@ impl Classifier for Asker<'_> {
             return Ok(Answer::Ok(Llm::from_value(hit)));
         }
         let px = self.cfg.value["llm"]["image_px"].as_u64().unwrap_or(896) as u32;
-        // スキャン PDF の画像化は未対応（PDF の描画が要る）。画像ファイルだけ縮小して渡す。
-        let img = (it.cat == Category::Image)
-            .then(|| image_b64(&req.root.join(&it.rel), px))
-            .flatten();
+        // 画像ファイルは縮小して、スキャン PDF は 1 ページ目の画像を渡す（Python 版と同じ条件）。
+        let path = req.root.join(&it.rel);
+        let img = if it.cat == Category::Image {
+            image_b64(&path, px)
+        } else if wants_img && use_images {
+            pdf_page_png_b64(&path, px)
+        } else {
+            None
+        };
         let date = crate::engine::local_date(it.mtime);
         match self
             .client

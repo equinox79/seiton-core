@@ -1,7 +1,8 @@
 //! ファイルの中身（本文）の取り出し（`dlorg/extract.py` の `text_of`）。読み取りのみ。
 //!
 //! テキスト系（.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml）、PDF、Office XML（.docx .xlsx .pptx .xlsm）、
-//! zip の中身一覧、画像の縮小（[`image_b64`]）。スキャン PDF の 1 ページ目の画像化は未対応（PDF の描画が要る）。
+//! zip の中身一覧、画像の縮小（[`image_b64`]）、スキャン PDF の 1 ページ目の画像化（[`pdf_page_png_b64`]。
+//! 描画はせず、ページに貼られた画像を取り出す）。
 
 use std::fs::File;
 use std::io::Read;
@@ -82,6 +83,158 @@ pub fn image_b64(path: &Path, px: u32) -> Option<String> {
     }
     let data = std::fs::read(path).ok()?;
     (data.len() < 6_000_000).then(|| b64(&data))
+}
+
+fn png_b64(img: &image::DynamicImage) -> Option<String> {
+    use base64::Engine;
+    let mut buf = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut buf, image::ImageFormat::Png).ok()?;
+    Some(base64::engine::general_purpose::STANDARD.encode(buf.get_ref()))
+}
+
+/// テキストのない PDF（スキャン）の 1 ページ目を、長辺 `px` の PNG（base64）にする。
+///
+/// Python 版はページを描画する（pypdfium2 / PyMuPDF）。こちらは描画せず、1 ページ目に貼られた**いちばん大きい画像**を
+/// 取り出す（スキャンした PDF は、ページ全体が 1 枚の画像になっている）。対応：JPEG（DCTDecode）と、
+/// 圧縮なし／Flate の 8 ビットのグレー・RGB・CMYK と 1 ビットの白黒。CCITT・JBIG2・JPEG 2000 など、
+/// 取り出せないものは `None`（Python 版で描画の道具が無いときと同じ扱い：画像なしで判定する）。
+/// ページの回転（/Rotate）は反映する。
+pub fn pdf_page_png_b64(path: &Path, px: u32) -> Option<String> {
+    let doc = lopdf::Document::load(path).ok()?;
+    let (_, &page) = doc.get_pages().iter().next()?;
+    let mut imgs = doc.get_page_images(page).ok()?;
+    imgs.sort_by_key(|i| std::cmp::Reverse(i.width.saturating_mul(i.height)));
+    let img = imgs.iter().find_map(|i| pdf_image(&doc, i))?;
+    let img = img.resize(px, px, image::imageops::FilterType::CatmullRom);
+    let rotate = doc
+        .get_dictionary(page)
+        .ok()
+        .and_then(|d| d.get(b"Rotate").ok())
+        .and_then(|r| r.as_i64().ok())
+        .unwrap_or(0)
+        .rem_euclid(360);
+    let img = match rotate {
+        90 => img.rotate90(),
+        180 => img.rotate180(),
+        270 => img.rotate270(),
+        _ => img,
+    };
+    png_b64(&img)
+}
+
+/// PDF に埋め込まれた画像 1 枚を読む（読めない形式は `None`）。
+fn pdf_image(doc: &lopdf::Document, i: &lopdf::xobject::PdfImage) -> Option<image::DynamicImage> {
+    use image::{DynamicImage, GrayImage, RgbImage};
+    let (w, h) = (u32::try_from(i.width).ok()?, u32::try_from(i.height).ok()?);
+    // 画素数の上限（壊れた・悪意のある PDF でメモリを使い切らない）。A4 を 600dpi でスキャンしても 3,500 万画素ほど。
+    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > 100_000_000 {
+        return None;
+    }
+    let filters = i.filters.clone().unwrap_or_default();
+    if filters.iter().any(|f| f == "DCTDecode") {
+        if filters.len() != 1 {
+            return None;
+        }
+        let img = image::load_from_memory_with_format(i.content, image::ImageFormat::Jpeg).ok()?;
+        // CMYK の JPEG は image クレートが RGB にして返す（Adobe の反転 CMYK は色が反転することがあるが、文字は読める）。
+        return Some(img);
+    }
+    if filters.iter().any(|f| f != "FlateDecode") {
+        return None; // CCITTFaxDecode・JBIG2Decode・JPXDecode・LZW など
+    }
+    let comps: usize = match pdf_color_components(doc, i.origin_dict)? {
+        n @ (1 | 3 | 4) => n,
+        _ => return None,
+    };
+    let bpc = i.bits_per_component.unwrap_or(8);
+    let (wu, hu) = (w as usize, h as usize);
+    let row = match bpc {
+        8 => wu * comps,
+        1 if comps == 1 => wu.div_ceil(8),
+        _ => return None,
+    };
+    let need = row * hu;
+    let stream = lopdf::Stream::new(i.origin_dict.clone(), i.content.to_vec());
+    let data = if filters.is_empty() {
+        i.content.to_vec()
+    } else {
+        stream.decompressed_content_with_limit(need + 1024).ok()?
+    };
+    if data.len() < need {
+        return None;
+    }
+    // /Decode [1 0]：白黒が逆（1 ビットのスキャンでよくある）。
+    let invert = i
+        .origin_dict
+        .get(b"Decode")
+        .ok()
+        .and_then(|d| d.as_array().ok())
+        .and_then(|a| a.first())
+        .and_then(|v| {
+            v.as_float()
+                .ok()
+                .or_else(|| v.as_i64().ok().map(|n| n as f32))
+        })
+        .is_some_and(|v| v > 0.5);
+    let px = |v: u8| if invert { 255 - v } else { v };
+    match (bpc, comps) {
+        (1, _) => {
+            let mut out = Vec::with_capacity(wu * hu);
+            for y in 0..hu {
+                let r = &data[y * row..(y + 1) * row];
+                out.extend((0..wu).map(|x| {
+                    px(if r[x / 8] >> (7 - x % 8) & 1 == 1 {
+                        255
+                    } else {
+                        0
+                    })
+                }));
+            }
+            GrayImage::from_raw(w, h, out).map(DynamicImage::ImageLuma8)
+        }
+        (_, 1) => GrayImage::from_raw(w, h, data[..need].iter().map(|&v| px(v)).collect())
+            .map(DynamicImage::ImageLuma8),
+        (_, 3) => RgbImage::from_raw(w, h, data[..need].iter().map(|&v| px(v)).collect())
+            .map(DynamicImage::ImageRgb8),
+        _ => {
+            let rgb = data[..need]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|c| {
+                    let k = 255 - u16::from(px(c[3]));
+                    [0, 1, 2].map(|j| ((255 - u16::from(px(c[j]))) * k / 255) as u8)
+                })
+                .collect();
+            RgbImage::from_raw(w, h, rgb).map(DynamicImage::ImageRgb8)
+        }
+    }
+}
+
+/// 画像の色空間の成分数（DeviceGray 1・DeviceRGB 3・DeviceCMYK 4・ICCBased は /N）。分からなければ `None`。
+fn pdf_color_components(doc: &lopdf::Document, dict: &lopdf::Dictionary) -> Option<usize> {
+    let cs = dict.get(b"ColorSpace").ok()?;
+    let cs = match cs {
+        lopdf::Object::Reference(id) => doc.get_object(*id).ok()?,
+        o => o,
+    };
+    let name_n = |n: &[u8]| match n {
+        b"DeviceGray" | b"CalGray" | b"G" => Some(1),
+        b"DeviceRGB" | b"CalRGB" | b"RGB" => Some(3),
+        b"DeviceCMYK" | b"CMYK" => Some(4),
+        _ => None,
+    };
+    match cs {
+        lopdf::Object::Name(n) => name_n(n),
+        lopdf::Object::Array(a) => match a.first()?.as_name().ok()? {
+            b"ICCBased" => {
+                let s = doc.get_object(a.get(1)?.as_reference().ok()?).ok()?;
+                usize::try_from(s.as_stream().ok()?.dict.get(b"N").ok()?.as_i64().ok()?).ok()
+            }
+            n => name_n(n),
+        },
+        _ => None,
+    }
 }
 
 /// 不正なバイトを捨てて UTF-8 にする（Python の `decode("utf-8", "ignore")`）。

@@ -133,7 +133,8 @@ mock の回答はキャッシュしない。実モデルのキャッシュは `o
 - 構成：`crates/core`（走査・ルール・本文取り出し・LLM プロバイダ・クラウドの安全策・apply/undo・`api`＝JSON 入出力）、`crates/ffi`（cdylib。C ABI は `seiton_call(command, request_json)` / `seiton_free`。進捗・中断つきは `seiton_call_ex(command, request_json, on_progress, user_data)`：plan で1件ごとに `{"done","total","current"}` を渡し、0 以外が返ると次の1件の前で止める＝`cancelled: true`。core 側は `api::call_ctl`）、`crates/cli`（`seiton-rs`）。
 - **合格条件は golden（`tests/golden/`）**：Python 版が出した計画・ルール関数の入出力・LLM への送信内容・apply/undo の結果と Rust 版が一致すること。Python 側の挙動を変えたら `python -m tests.golden.generate` / `gen_rules` / `gen_llm` / `gen_apply` で書き直して差分をレビュー（pytest が最新かを確認する）。golden は公開データだけ（個人用 `*.local.*` を混ぜない）。
 - 安全策は Python 版と同じ：apply は `execute: true` の明示だけ、クラウドは `allow_cloud` の明示と初回同意、機密は送らない、`api_key` の設定はエラー。
-- 未了：スキャン PDF の画像化、Apple Intelligence、ARM64、`release.yml` への組み込み（Release は Python 版の exe のまま）。
+- スキャン PDF の1ページ目（`--images`）は、描画せずに貼られた画像を取り出す（`extract::pdf_page_png_b64`。JPEG・Flate／圧縮なしの 8 ビット グレー/RGB/CMYK・1 ビット白黒。CCITT・JBIG2・JPX は `None`＝画像なしで判定）。Python 版の描画とはピクセルが一致しないので golden では照合しない。
+- 未了：Apple Intelligence、ARM64、`release.yml` への組み込み（Release は Python 版の exe のまま）。
 - ビルド：`cd rust; cargo test --locked`（CI の rust ジョブは fmt / clippy / DLL の呼び出し確認も行う）。F: の空きが少ないときは `CARGO_PROFILE_DEV_DEBUG=0` `CARGO_PROFILE_TEST_DEBUG=0` でデバッグ情報を切る（PDB エラー LNK1318 の原因は容量不足だった）。
 
 ## 作業時の注意

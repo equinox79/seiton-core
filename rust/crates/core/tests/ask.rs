@@ -1,6 +1,8 @@
 //! 問い合わせの出口（キャッシュ・クラウドの安全策・同意）。通信は差し替えて、実在のサーバーには出ない。
 //! 機密の判定・同意の指紋・キャッシュ名は、Python 版の値（`tests/golden/llm/vectors.json`）と照合する。
 
+mod common;
+
 use std::cell::RefCell;
 use std::fs;
 use std::path::Path;
@@ -341,6 +343,48 @@ fn images_are_resized_and_only_sent_when_asked() {
         .unwrap();
     let small = image::load_from_memory(&png).unwrap();
     assert_eq!((small.width(), small.height()), (896, 448));
+}
+
+#[test]
+fn scanned_pdf_page_is_sent_as_an_image_only_with_images() {
+    use base64::Engine;
+    let (dir, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    common::scanned_pdf(
+        &dir.path().join("download.pdf"),
+        Some(common::jpeg(1200, 1700)),
+        false,
+        0,
+    );
+    let (cfg, log) = (Config::bundled("ja").unwrap(), Rc::new(Log::default()));
+    let c = client(&cfg, "qwen3.5:4b", &log);
+    let last = |i: usize| {
+        log.posts.borrow()[i]["body"]["messages"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()
+            .clone()
+    };
+
+    // --images なし：本文の無い PDF として問い合わせる（画像は付けない）。
+    let asker = Asker::new(&c, &cfg, out.path(), false, None);
+    plan_folder_with(dir.path(), &opts(), &cfg, &asker, "m", "ollama").unwrap();
+    assert_eq!(log.posts.borrow().len(), 1);
+    assert!(last(0).get("images").is_none());
+
+    // --images あり：1 ページ目の画像（長辺 896）を付ける。キャッシュは画像の有無で分かれる。
+    let o = Options {
+        images: true,
+        ..opts()
+    };
+    let asker = Asker::new(&c, &cfg, out.path(), true, None);
+    plan_folder_with(dir.path(), &o, &cfg, &asker, "m", "ollama").unwrap();
+    assert_eq!(log.posts.borrow().len(), 2);
+    let png = base64::engine::general_purpose::STANDARD
+        .decode(last(1)["images"][0].as_str().unwrap())
+        .unwrap();
+    let img = image::load_from_memory(&png).unwrap();
+    assert_eq!((img.width(), img.height()), (632, 896));
 }
 
 #[test]

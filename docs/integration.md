@@ -84,4 +84,4 @@ python organize.py undo out\apply_log_<日時>.csv --json
 
 - **読む形式**：テキスト（`.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml`）、Office（`.docx .xlsx .pptx .xlsm`）、PDF（先頭2ページ）、zip（中身の名前の一覧）。読むのは先頭の `llm.text_chars` 文字（既定 900）だけです。Python からは `extract.formats()` で、いま使える道具（PDF の読み取り・描画、画像の縮小）を含めて一覧を取れます。
 - **文字コード**（テキスト形式。`content.encoding` に結果が入る）：BOM 付き UTF-8（`utf-8-sig`）・UTF-16（`utf-16-le` / `utf-16-be`）→ BOM の無い UTF-16（英数字の多いもの）→ UTF-8 → cp932（Shift_JIS）→ どれでもなければ不正なバイトを捨てた UTF-8（`unknown`）。読む量の上限で**末尾の1文字が途中で切れても、それを捨てて読む**ので、切れた UTF-8 を Shift_JIS と取り違えて文字化けすることはありません。
-- **OCR は持ちません**。画像とスキャン PDF は、`--images`（API は `images=True`）のときに**画像のまま**、画像を読めるモデルに見せます（スキャン PDF の1ページ目の画像化は extras `images`＝pypdfium2 + Pillow、または PyMuPDF。Rust 版は未対応）。ローカルの OCR を足すかどうかは未定です。
+- **OCR は持ちません**。画像とスキャン PDF は、`--images`（API は `images=True`）のときに**画像のまま**、画像を読めるモデルに見せます（スキャン PDF の1ページ目の画像化は extras `images`＝pypdfium2 + Pillow、または PyMuPDF。Rust 版はページを描画せず、1ページ目に貼られたいちばん大きい画像を取り出す：JPEG と、グレー・RGB・CMYK・1ビットの白黒。CCITT・JBIG2・JPEG 2000 の画像は取り出せず、画像なしで判定する）。ローカルの OCR を足すかどうかは未定です。
