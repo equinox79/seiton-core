@@ -38,6 +38,8 @@ pub struct Item {
     pub llm: Option<crate::engine::Llm>,
     /// LLM の提案名の根拠（#25。`name_source` が LLM のときだけ）。
     pub evidence: Option<serde_json::Value>,
+    /// 中身の読み取りの結果（#27。対象直下のファイルだけ）。
+    pub content: Option<serde_json::Value>,
 }
 
 /// 判定。Python 版の「残す／削除候補／要確認」。
@@ -250,6 +252,7 @@ pub fn scan(root: &Path, opts: &ScanOptions) -> Scanned {
                     meaningless: false,
                     llm: None,
                     evidence: None,
+                    content: None,
                 });
             }
             let mut d = reld.clone();

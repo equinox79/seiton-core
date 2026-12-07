@@ -56,6 +56,7 @@ class Item:
     meaningless: bool = False
     llm: dict = field(default_factory=dict)
     evidence: dict = field(default_factory=dict)
+    content: dict = field(default_factory=dict)
 
     @property
     def date_str(self):

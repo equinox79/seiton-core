@@ -131,6 +131,29 @@ fn name_evidence_matches_python() {
 }
 
 #[test]
+fn extract_read_matches_python() {
+    use base64::Engine;
+    let dir = tempfile::tempdir().unwrap();
+    for (k, c) in vectors()["extract_read"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        let ext = s(&c["ext"]);
+        let data = base64::engine::general_purpose::STANDARD
+            .decode(s(&c["base64"]))
+            .unwrap();
+        let p = dir.path().join(format!("f{k}{ext}"));
+        fs::write(&p, data).unwrap();
+        let limit = c["limit"].as_u64().unwrap() as usize;
+        let (text, info) = seiton_core::extract::read(&p, ext, limit);
+        assert_eq!(text, s(&c["text"]), "case {k} ext={ext}");
+        assert_eq!(info, c["content"], "case {k} ext={ext}");
+    }
+}
+
+#[test]
 fn category_matches_python() {
     for c in vectors()["category"].as_array().unwrap() {
         let e = s(&c["ext"]);

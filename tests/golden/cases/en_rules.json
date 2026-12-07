@@ -107,7 +107,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "error",
+     "reason": "broken"
+    }
    },
    {
     "path": "a.crdownload",
@@ -125,7 +129,10 @@
     "sensitive": false,
     "reasons": [
      "Unfinished download"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "download (1).txt",
@@ -143,7 +150,11 @@
     "sensitive": false,
     "reasons": [
      "Exact duplicate (kept: download.txt)"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "download.txt",
@@ -160,6 +171,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -194,7 +209,11 @@
     "sensitive": false,
     "reasons": [
      "Exact duplicate (kept: invoice.txt)"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "invoice.txt",
@@ -210,7 +229,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "login.txt",
@@ -228,7 +251,11 @@
     "sensitive": true,
     "reasons": [
      "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "setup-1.0.exe",
@@ -246,7 +273,10 @@
     "sensitive": false,
     "reasons": [
      "A newer version of the same software exists"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "setup-2.0.exe",
@@ -264,7 +294,10 @@
     "sensitive": false,
     "reasons": [
      "Installer older than 90 days (can be downloaded again)"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "sub/inner.txt",
@@ -298,7 +331,11 @@
     "sensitive": false,
     "reasons": [
      "The LLM could not tell what it is either (name left as is)"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "empty"
+    }
    },
    {
     "path": "empty",

@@ -67,3 +67,21 @@ python organize.py undo out\apply_log_<日時>.csv --json
 - **呼び出し側が自分で動かすとき（移動の組）**：`apply`（`execute` なし＝dry-run。CLI は `apply --json`、HTTP は `POST /apply`、Python は `api.plan_moves()`）の `moves`（`kind`＝`organize` / `quarantine`、`src`、`dst`、`size`）が、動かしてよい組の一覧です。範囲外・上書き・要確認・機密・鮮度切れはもう除いてあり、除いたものは `skipped`（理由つき）に入ります。自前の取り消し履歴つきで動かすときも、この一覧と上の鮮度の照合を使ってください。
 - **移動先の形**：設定の `apply.dest_template`（プロファイルごとなら `profiles.<名前>.dest_template`）で、`_整理済み` の中の分け方を変えられます。既定は `{year}/{theme}`。使える置き換えは `{year}` `{theme}` `{category}`（例：`{theme}/{year}`、`{category}`）。`..` や絶対パスは設定の誤り（終了コード 3）。既定と違う形で作った計画には `dest_template` が入ります。
 - **提案名の根拠（`evidence`）**：LLM が付けた名前（`name_source` が `llm`）の行には、提案の日付と語が本文に実在するかを**コードで照合した結果**が入ります（`checked`、`date`＝`{value, found, offset, excerpt}`、`terms`＝語ごとの `{text, found, offset, excerpt}`。`offset` は LLM に渡した本文の何文字目か）。画像・スキャンなど本文が無いものは `checked: false`。日付が本文に見当たらないときは `reasons` にも書きます。名前は変えないので、確度の表示や「要確認」の扱いは呼び出し側で決めてください（語は言い換えが多いため、見つからなくても理由には書きません）。
+- **中身を読めたか（`content`）**：対象直下のファイルの行には、本文の読み取りの結果 `content` が入ります（フォルダの中のファイル・フォルダの行には入りません）。呼び出し側は、これを見て「中身を読めません」などを出せます。詳しくは下の「[中身の読み取り](#中身の読み取り対応形式文字コードocr)」。
+
+## 中身の読み取り（対応形式・文字コード・OCR）
+本文の取り出しは core（`dlorg/extract.py`。Rust 版は `extract.rs`）が正です。組み込み先で同じ読み取りを持たず、計画の `content` を使ってください。
+
+| `content.status` | 意味 | 例 |
+|---|---|---|
+| `text` | 本文を読めた | テキスト・Office・文字のある PDF |
+| `listing` | 中身の一覧だけ読んだ | zip（先頭40件の名前） |
+| `empty` | 読める形式だが文字が無い | スキャン PDF、空のファイル |
+| `image` | 画像。本文は無い | `--images` のときだけ、画像のままモデルに見せる |
+| `unsupported` | 中身を読まない形式。名前と拡張子だけで判定 | `.exe`、`.doc`（旧形式）、アプリ固有の形式 |
+| `error` | 壊れている（`reason: broken`）／開けない（`reason: io`） | 拡張子と中身が違う docx |
+| `unavailable` | 読むためのライブラリが入っていない（`reason` はその名前） | pypdf の無い環境の PDF |
+
+- **読む形式**：テキスト（`.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml`）、Office（`.docx .xlsx .pptx .xlsm`）、PDF（先頭2ページ）、zip（中身の名前の一覧）。読むのは先頭の `llm.text_chars` 文字（既定 900）だけです。Python からは `extract.formats()` で、いま使える道具（PDF の読み取り・描画、画像の縮小）を含めて一覧を取れます。
+- **文字コード**（テキスト形式。`content.encoding` に結果が入る）：BOM 付き UTF-8（`utf-8-sig`）・UTF-16（`utf-16-le` / `utf-16-be`）→ BOM の無い UTF-16（英数字の多いもの）→ UTF-8 → cp932（Shift_JIS）→ どれでもなければ不正なバイトを捨てた UTF-8（`unknown`）。読む量の上限で**末尾の1文字が途中で切れても、それを捨てて読む**ので、切れた UTF-8 を Shift_JIS と取り違えて文字化けすることはありません。
+- **OCR は持ちません**。画像とスキャン PDF は、`--images`（API は `images=True`）のときに**画像のまま**、画像を読めるモデルに見せます（スキャン PDF の1ページ目の画像化は extras `images`＝pypdfium2 + Pillow、または PyMuPDF。Rust 版は未対応）。ローカルの OCR を足すかどうかは未定です。

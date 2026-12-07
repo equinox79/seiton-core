@@ -225,7 +225,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "api_notes.txt",
@@ -241,7 +245,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "birthday_plan.txt",
@@ -257,7 +265,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "boarding-pass-notes.txt",
@@ -273,7 +285,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "card_backup.txt",
@@ -289,7 +305,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "course_outline.txt",
@@ -305,7 +325,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "dentist reminder.txt",
@@ -321,7 +345,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "expense_report.csv",
@@ -337,7 +365,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "invoice_0342.txt",
@@ -353,7 +385,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "itinerary_final.txt",
@@ -369,7 +405,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "lab_results_scan.txt",
@@ -385,7 +425,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "lease_summary.txt",
@@ -401,7 +445,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "license_terms.txt",
@@ -417,7 +465,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "meeting_notes_q3.md",
@@ -433,7 +485,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "moving_checklist.md",
@@ -449,7 +505,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "plumber_quote.txt",
@@ -465,7 +525,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "poem draft.txt",
@@ -481,7 +545,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "policy_renewal.txt",
@@ -497,7 +565,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "prescription_note.txt",
@@ -514,6 +586,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -558,7 +634,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "receipt_electric.txt",
@@ -574,7 +654,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "recipe.txt",
@@ -590,7 +674,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "recovery_codes.txt",
@@ -608,7 +696,11 @@
     "sensitive": true,
     "reasons": [
      "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "report card.txt",
@@ -624,7 +716,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "resume_v7.txt",
@@ -640,7 +736,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "router_firmware.txt",
@@ -656,7 +756,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "scan_0041.txt",
@@ -673,6 +777,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -717,7 +825,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "script_backup.ps1",
@@ -733,7 +845,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "statement_oct.txt",
@@ -749,7 +864,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "tax_notice.txt",
@@ -765,7 +884,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "vaccination.txt",
@@ -781,7 +904,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "warranty_dishwasher.txt",
@@ -797,7 +924,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "wedding invite.txt",
@@ -813,7 +944,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "wifi.txt",
@@ -831,7 +966,11 @@
     "sensitive": true,
     "reasons": [
      "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    }
   ]
  },

@@ -54,7 +54,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -72,7 +76,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -90,7 +98,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -106,7 +118,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -124,7 +140,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "photo.jpg",
@@ -140,7 +159,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -158,7 +180,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -176,7 +202,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -194,7 +223,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -242,7 +274,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -258,7 +294,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "請求書_2024.txt",
@@ -274,7 +314,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",
@@ -776,7 +820,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: 2024.1.5_作業メモ.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "1a2b3c4d5e6f7a8b9c0d.txt",
@@ -793,6 +841,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -833,7 +885,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "20240105 申込書.txt",
@@ -851,7 +907,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "New folder (2)/x.txt",
@@ -885,7 +945,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "download (1).txt",
@@ -902,6 +966,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -947,6 +1015,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -1065,7 +1137,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "pack.zip",
@@ -1083,7 +1159,11 @@
       "sensitive": false,
       "reasons": [
        "同名の展開済みフォルダあり（どちらか一方で十分）"
-      ]
+      ],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "pack/a.txt",
@@ -1131,7 +1211,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "same copy.txt",
@@ -1147,7 +1231,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "sub/same.txt",
@@ -1183,7 +1271,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "tool-2.0.msi",
@@ -1201,7 +1292,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "カード.txt",
@@ -1219,7 +1313,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "令和5年度 予算.txt",
@@ -1235,7 +1333,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "健康診断.crdownload",
@@ -1253,7 +1355,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "報告 (1).txt",
@@ -1269,7 +1374,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "報告.txt",
@@ -1285,7 +1394,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "新しいフォルダー/中身.txt",
@@ -1319,7 +1432,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "無題.txt",
@@ -1336,6 +1453,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      },
       "evidence": {
        "checked": false
       }
@@ -1354,7 +1475,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "記事_files/logo.png",
@@ -2400,7 +2525,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "a.crdownload",
@@ -2418,7 +2547,10 @@
       "sensitive": false,
       "reasons": [
        "Unfinished download"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "download (1).txt",
@@ -2436,7 +2568,11 @@
       "sensitive": false,
       "reasons": [
        "Exact duplicate (kept: download.txt)"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download.txt",
@@ -2453,6 +2589,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -2487,7 +2627,11 @@
       "sensitive": false,
       "reasons": [
        "Exact duplicate (kept: invoice.txt)"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "invoice.txt",
@@ -2503,7 +2647,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "login.txt",
@@ -2521,7 +2669,11 @@
       "sensitive": true,
       "reasons": [
        "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup-1.0.exe",
@@ -2539,7 +2691,10 @@
       "sensitive": false,
       "reasons": [
        "A newer version of the same software exists"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup-2.0.exe",
@@ -2557,7 +2712,10 @@
       "sensitive": false,
       "reasons": [
        "Installer older than 90 days (can be downloaded again)"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/inner.txt",
@@ -2591,7 +2749,11 @@
       "sensitive": false,
       "reasons": [
        "The LLM could not tell what it is either (name left as is)"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "empty",
@@ -3001,7 +3163,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "broken.zip",
@@ -3017,7 +3183,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "budget.xlsx",
@@ -3033,7 +3203,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "text"
+      }
      },
      {
       "path": "bundle.zip",
@@ -3049,7 +3222,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "listing"
+      }
      },
      {
       "path": "download.docx",
@@ -3066,6 +3242,9 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -3105,6 +3284,9 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -3137,7 +3319,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "empty"
+      }
      },
      {
       "path": "slides.pptx",
@@ -3153,7 +3338,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "text"
+      }
      },
      {
       "path": "small.zip",
@@ -3169,7 +3357,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "listing"
+      }
      },
      {
       "path": "無題.pdf",
@@ -3186,6 +3377,9 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -3564,7 +3758,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "broken.pdf",
@@ -3580,7 +3778,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "broken.zip",
@@ -3596,7 +3798,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "budget.xlsx",
@@ -3612,7 +3818,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "text"
+      }
      },
      {
       "path": "bundle.zip",
@@ -3628,7 +3837,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "listing"
+      }
      },
      {
       "path": "download.docx",
@@ -3645,6 +3857,9 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -3684,6 +3899,9 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -3722,7 +3940,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "empty"
+      }
      },
      {
       "path": "scan0001.pdf",
@@ -3739,6 +3960,9 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -3771,7 +3995,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "text"
+      }
      },
      {
       "path": "small.zip",
@@ -3787,7 +4014,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "listing"
+      }
      }
     ],
     "root": "<ROOT>"
@@ -4175,7 +4405,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "error",
+       "reason": "broken"
+      }
      },
      {
       "path": "仕事/見積書 2024-02-01.txt",
@@ -4207,7 +4441,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      }
     ],
     "root": "<ROOT>"
@@ -4439,7 +4677,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      }
     ],
     "root": "<ROOT>"
@@ -4605,7 +4847,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "api_notes.txt",
@@ -4621,7 +4867,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "birthday_plan.txt",
@@ -4637,7 +4887,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "boarding-pass-notes.txt",
@@ -4653,7 +4907,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "card_backup.txt",
@@ -4669,7 +4927,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "course_outline.txt",
@@ -4685,7 +4947,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dentist reminder.txt",
@@ -4701,7 +4967,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "expense_report.csv",
@@ -4717,7 +4987,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "invoice_0342.txt",
@@ -4733,7 +5007,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "itinerary_final.txt",
@@ -4749,7 +5027,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "lab_results_scan.txt",
@@ -4765,7 +5047,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "lease_summary.txt",
@@ -4781,7 +5067,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "license_terms.txt",
@@ -4797,7 +5087,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "meeting_notes_q3.md",
@@ -4813,7 +5107,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "moving_checklist.md",
@@ -4829,7 +5127,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "plumber_quote.txt",
@@ -4845,7 +5147,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "poem draft.txt",
@@ -4861,7 +5167,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "policy_renewal.txt",
@@ -4877,7 +5187,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "prescription_note.txt",
@@ -4894,6 +5208,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -4938,7 +5256,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "receipt_electric.txt",
@@ -4954,7 +5276,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "recipe.txt",
@@ -4970,7 +5296,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "recovery_codes.txt",
@@ -4988,7 +5318,11 @@
       "sensitive": true,
       "reasons": [
        "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "report card.txt",
@@ -5004,7 +5338,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "resume_v7.txt",
@@ -5020,7 +5358,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "router_firmware.txt",
@@ -5036,7 +5378,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "scan_0041.txt",
@@ -5053,6 +5399,10 @@
       "name_source": "llm",
       "sensitive": false,
       "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      },
       "evidence": {
        "checked": true,
        "date": {
@@ -5097,7 +5447,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "script_backup.ps1",
@@ -5113,7 +5467,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "statement_oct.txt",
@@ -5129,7 +5486,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "tax_notice.txt",
@@ -5145,7 +5506,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "vaccination.txt",
@@ -5161,7 +5526,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "warranty_dishwasher.txt",
@@ -5177,7 +5546,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "wedding invite.txt",
@@ -5193,7 +5566,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "wifi.txt",
@@ -5211,7 +5588,11 @@
       "sensitive": true,
       "reasons": [
        "May contain passwords or card numbers: move it to a safe place instead of leaving it in Downloads"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      }
     ],
     "root": "<ROOT>"
@@ -6167,7 +6548,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -6185,7 +6570,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -6203,7 +6592,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -6219,7 +6612,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -6237,7 +6634,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "photo.jpg",
@@ -6253,7 +6653,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -6271,7 +6674,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -6289,7 +6696,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -6307,7 +6717,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -6355,7 +6768,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -6371,7 +6788,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "請求書_2024.txt",
@@ -6387,7 +6808,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",
@@ -6693,7 +7118,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -6711,7 +7140,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -6729,7 +7162,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -6745,7 +7182,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -6763,7 +7204,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "/etc/passwd",
@@ -6779,7 +7223,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -6797,7 +7244,11 @@
       "sensitive": false,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -6815,7 +7266,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -6833,7 +7287,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -6881,7 +7338,11 @@
       "new_name": "../../evil.txt",
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -6897,7 +7358,11 @@
       "new_name": "sub\\name.txt",
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "../outside.txt",
@@ -6913,7 +7378,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",
@@ -7347,7 +7816,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -7365,7 +7838,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -7383,7 +7860,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -7399,7 +7880,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -7417,7 +7902,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "photo.jpg",
@@ -7433,7 +7921,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -7451,7 +7942,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -7469,7 +7964,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -7487,7 +7985,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -7535,7 +8036,11 @@
       "new_name": "same.txt",
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -7551,7 +8056,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "請求書_2024.txt",
@@ -7567,7 +8076,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",
@@ -8094,7 +8607,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -8112,7 +8629,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -8130,7 +8651,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -8146,7 +8671,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -8164,7 +8693,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "photo.jpg",
@@ -8180,7 +8712,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -8198,7 +8733,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -8216,7 +8755,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -8234,7 +8776,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -8282,7 +8827,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -8298,7 +8847,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "請求書_2024.txt",
@@ -8314,7 +8867,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",
@@ -8774,7 +9331,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -8792,7 +9353,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -8810,7 +9375,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -8826,7 +9395,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -8844,7 +9417,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "photo.jpg",
@@ -8860,7 +9436,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -8878,7 +9457,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -8896,7 +9479,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -8914,7 +9500,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -8962,7 +9551,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -8978,7 +9571,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "請求書_2024.txt",
@@ -8994,7 +9591,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",
@@ -9519,7 +10120,11 @@
       "sensitive": false,
       "reasons": [
        "先頭日付をYYYY-MM-DDに統一"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "download (3).txt",
@@ -9537,7 +10142,11 @@
       "sensitive": false,
       "reasons": [
        "ブラウザ連番(n)を除去"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup (1).txt",
@@ -9555,7 +10164,11 @@
       "sensitive": false,
       "reasons": [
        "完全重複（残す側: dup.txt）"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "dup.txt",
@@ -9571,7 +10184,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "movie.mp4.crdownload",
@@ -9589,7 +10206,10 @@
       "sensitive": false,
       "reasons": [
        "ダウンロード途中のファイル"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "photo.jpg",
@@ -9605,7 +10225,10 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "status": "image"
+      }
      },
      {
       "path": "pw.txt",
@@ -9623,7 +10246,11 @@
       "sensitive": true,
       "reasons": [
        "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-      ]
+      ],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "setup_app_v1.0.exe",
@@ -9641,7 +10268,10 @@
       "sensitive": false,
       "reasons": [
        "同じソフトの新しい版が別にある"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "setup_app_v2.0.exe",
@@ -9659,7 +10289,10 @@
       "sensitive": false,
       "reasons": [
        "90日以上前のインストーラ（再入手可）"
-      ]
+      ],
+      "content": {
+       "status": "unsupported"
+      }
      },
      {
       "path": "sub/nested/議事録.txt",
@@ -9707,7 +10340,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空白だけ.txt",
@@ -9723,7 +10360,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "empty"
+      }
      },
      {
       "path": "請求書_2024.txt",
@@ -9739,7 +10380,11 @@
       "new_name": null,
       "name_source": null,
       "sensitive": false,
-      "reasons": []
+      "reasons": [],
+      "content": {
+       "encoding": "utf-8",
+       "status": "text"
+      }
      },
      {
       "path": "空",

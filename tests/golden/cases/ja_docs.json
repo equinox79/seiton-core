@@ -100,7 +100,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "error",
+     "reason": "broken"
+    }
    },
    {
     "path": "broken.zip",
@@ -116,7 +120,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "error",
+     "reason": "broken"
+    }
    },
    {
     "path": "budget.xlsx",
@@ -132,7 +140,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "text"
+    }
    },
    {
     "path": "bundle.zip",
@@ -148,7 +159,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "listing"
+    }
    },
    {
     "path": "download.docx",
@@ -165,6 +179,9 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -204,6 +221,9 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -236,7 +256,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "empty"
+    }
    },
    {
     "path": "slides.pptx",
@@ -252,7 +275,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "text"
+    }
    },
    {
     "path": "small.zip",
@@ -268,7 +294,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "listing"
+    }
    },
    {
     "path": "無題.pdf",
@@ -285,6 +314,9 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {

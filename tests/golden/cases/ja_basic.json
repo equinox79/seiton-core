@@ -125,7 +125,11 @@
     "sensitive": false,
     "reasons": [
      "先頭日付をYYYY-MM-DDに統一"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "download (3).txt",
@@ -143,7 +147,11 @@
     "sensitive": false,
     "reasons": [
      "ブラウザ連番(n)を除去"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "dup (1).txt",
@@ -161,7 +169,11 @@
     "sensitive": false,
     "reasons": [
      "完全重複（残す側: dup.txt）"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "dup.txt",
@@ -177,7 +189,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "movie.mp4.crdownload",
@@ -195,7 +211,10 @@
     "sensitive": false,
     "reasons": [
      "ダウンロード途中のファイル"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "photo.jpg",
@@ -211,7 +230,10 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "image"
+    }
    },
    {
     "path": "pw.txt",
@@ -229,7 +251,11 @@
     "sensitive": true,
     "reasons": [
      "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "setup_app_v1.0.exe",
@@ -247,7 +273,10 @@
     "sensitive": false,
     "reasons": [
      "同じソフトの新しい版が別にある"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "setup_app_v2.0.exe",
@@ -265,7 +294,10 @@
     "sensitive": false,
     "reasons": [
      "90日以上前のインストーラ（再入手可）"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "sub/nested/議事録.txt",
@@ -313,7 +345,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "空白だけ.txt",
@@ -329,7 +365,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "empty"
+    }
    },
    {
     "path": "請求書_2024.txt",
@@ -345,7 +385,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "空",

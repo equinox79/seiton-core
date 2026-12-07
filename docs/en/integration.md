@@ -65,3 +65,21 @@ The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schem
 - **When the caller moves files itself (the move pairs)**: the `moves` of a dry-run `apply` (CLI `apply --json`, HTTP `POST /apply`, Python `api.plan_moves()`) — `kind` (`organize` / `quarantine`), `src`, `dst`, `size` — is the list of pairs that are safe to move. Out-of-range, overwriting, review, sensitive and stale entries are already removed and listed in `skipped` with a reason. Use this list and the freshness check above when moving with your own undo history.
 - **Destination layout**: `apply.dest_template` (per profile: `profiles.<name>.dest_template`) sets the folders inside `_organized`. Default `{year}/{theme}`; available fields `{year}` `{theme}` `{category}` (e.g. `{theme}/{year}`, `{category}`). `..` or absolute paths are config errors (exit code 3). A plan made with a non-default layout carries `dest_template`.
 - **Evidence for proposed names (`evidence`)**: entries named by the LLM (`name_source` = `llm`) carry the result of a **code check** of whether the proposed date and words actually appear in the text (`checked`, `date` = `{value, found, offset, excerpt}`, `terms` = per word `{text, found, offset, excerpt}`; `offset` is the character position in the text given to the LLM). Files with no text (images, scans) get `checked: false`. A date not found in the text is also noted in `reasons`. The name itself is not changed, so how to show confidence or ask for review is up to the caller (words are often paraphrased, so a missing word is not added to `reasons`).
+- **Whether the content could be read (`content`)**: entries for files directly in the target carry `content`, the result of reading their text (files inside subfolders and folder entries do not). Callers can use it to show "the content could not be read". See [Reading content](#reading-content-formats-encodings-ocr) below.
+
+## Reading content (formats, encodings, OCR)
+Text extraction is owned by the core (`dlorg/extract.py`; `extract.rs` in the Rust port). Applications embedding it should use the plan's `content` instead of keeping their own reader.
+
+| `content.status` | Meaning | Examples |
+|---|---|---|
+| `text` | Text was read | text files, Office, PDFs with text |
+| `listing` | Only a list of the contents was read | zip (names of the first 40 entries) |
+| `empty` | A readable format with no text | scanned PDFs, empty files |
+| `image` | An image; no text | shown to the model as an image only with `--images` |
+| `unsupported` | The content is not read; judged by name and extension only | `.exe`, `.doc` (legacy), app-specific formats |
+| `error` | Broken (`reason: broken`) or could not be opened (`reason: io`) | a "docx" that is not a zip |
+| `unavailable` | The library needed to read it is not installed (`reason` names it) | a PDF without pypdf |
+
+- **Formats read**: text (`.txt .md .csv .json .xml .log .html .htm .ics .vcf .yaml .yml`), Office (`.docx .xlsx .pptx .xlsm`), PDF (first two pages), zip (list of names). Only the first `llm.text_chars` characters (default 900) are read. From Python, `extract.formats()` returns the list, including which tools are available right now (PDF text and rendering, image resizing).
+- **Encodings** (text formats; the result is in `content.encoding`): UTF-8 with BOM (`utf-8-sig`) and UTF-16 with BOM (`utf-16-le` / `utf-16-be`), then BOM-less UTF-16 (mostly ASCII text), then UTF-8, then cp932 (Shift_JIS); otherwise UTF-8 with invalid bytes dropped (`unknown`). **If the read limit cuts the last character in half, that character is dropped**, so truncated UTF-8 is never mistaken for Shift_JIS and garbled.
+- **There is no OCR.** Images and scanned PDFs are shown **as images** to a model that can read images, only with `--images` (API: `images=True`). Rendering the first page of a scanned PDF needs the `images` extras (pypdfium2 + Pillow) or PyMuPDF; the Rust port cannot do it yet. Whether to add local OCR is undecided.

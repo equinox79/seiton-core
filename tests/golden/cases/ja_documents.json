@@ -86,7 +86,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "error",
+     "reason": "broken"
+    }
    },
    {
     "path": "仕事/見積書 2024-02-01.txt",
@@ -118,7 +122,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    }
   ]
  },

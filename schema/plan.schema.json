@@ -54,7 +54,20 @@
         "name_source": {"enum": ["rule", "llm", null]},
         "sensitive": {"type": "boolean", "description": "パスワード・カード番号等を含む可能性。自動移動の対象にしないこと"},
         "reasons": {"type": "array", "items": {"type": "string"}},
+        "content": {"$ref": "#/$defs/content"},
         "evidence": {"$ref": "#/$defs/evidence"}
+      }
+    },
+    "content": {
+      "type": "object",
+      "description": "中身（本文）の読み取りの結果。対象直下のファイルの行だけにある（フォルダの中のファイル・フォルダの行には無い）。呼び出し側が「中身を読めません」を出すため",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["text", "listing", "empty", "image", "unsupported", "error", "unavailable"],
+                   "description": "text＝本文を読めた／listing＝zip の中身の一覧だけ／empty＝読める形式だが文字が無い（スキャン PDF・空のファイル）／image＝画像（本文なし。--images のときだけ画像のままモデルに見せる）／unsupported＝中身を読まない形式（名前・拡張子だけで判定）／error＝壊れている・開けない／unavailable＝読むためのライブラリが入っていない"},
+        "reason": {"type": "string", "description": "error のとき broken（壊れている・形式が違う）か io（開けない・読めない）。unavailable のときは足りないライブラリ名（例 pypdf）"},
+        "encoding": {"enum": ["utf-8", "utf-8-sig", "utf-16-le", "utf-16-be", "cp932", "unknown"],
+                     "description": "テキスト形式のときの文字コードの判定結果。unknown は不正なバイトを捨てて UTF-8 として読んだもの"}
       }
     },
     "evidence": {

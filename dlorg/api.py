@@ -173,10 +173,15 @@ class Cache:
 
 # ---------- 部品 ----------
 def snippets_for(cfg, root, items) -> dict:
+    """対象直下のファイルの本文（相対パス → 文字列）。読み取りの結果は it.content に残す（#27。計画の content）。"""
     sn = {}
     for it in items:
-        if it.depth == 0 and (it.cat in ("pdf", "office", "text") or it.ext == ".zip"):
-            sn[it.rel] = extract.text_of(os.path.join(root, it.rel), it.ext, cfg["llm"]["text_chars"])
+        if it.depth != 0:
+            continue
+        if it.cat in ("pdf", "office", "text") or it.ext == ".zip":
+            sn[it.rel], it.content = extract.read(os.path.join(root, it.rel), it.ext, cfg["llm"]["text_chars"])
+        else:
+            it.content = {"status": extract.IMAGE if it.cat == "image" else extract.UNSUPPORTED}
     return sn
 
 
@@ -435,6 +440,8 @@ def to_plan(items, extra, meta) -> dict:
             "sensitive": it.theme == rules.roles({"roles": meta.get("roles")})["sensitive"] or bool((it.llm or {}).get("is_sensitive")),
             "reasons": [r for r in it.reasons if r],
         })
+        if it.content:                                  # 対象直下のファイルだけ（#27。中身を読めたか。任意項目）
+            e["content"] = it.content
         if it.evidence:                                 # LLM の提案名だけ（#25。照合の結果。任意項目）
             e["evidence"] = it.evidence
     for verdict, d, why in extra:

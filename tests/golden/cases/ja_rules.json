@@ -235,7 +235,11 @@
     "sensitive": false,
     "reasons": [
      "完全重複（残す側: 2024.1.5_作業メモ.txt）"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "1a2b3c4d5e6f7a8b9c0d.txt",
@@ -252,6 +256,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -292,7 +300,11 @@
     "sensitive": false,
     "reasons": [
      "先頭日付をYYYY-MM-DDに統一"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "20240105 申込書.txt",
@@ -310,7 +322,11 @@
     "sensitive": false,
     "reasons": [
      "先頭日付をYYYY-MM-DDに統一"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "New folder (2)/x.txt",
@@ -344,7 +360,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "status": "error",
+     "reason": "broken"
+    }
    },
    {
     "path": "download (1).txt",
@@ -361,6 +381,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -406,6 +430,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    },
     "evidence": {
      "checked": true,
      "date": {
@@ -524,7 +552,11 @@
     "sensitive": true,
     "reasons": [
      "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "pack.zip",
@@ -542,7 +574,11 @@
     "sensitive": false,
     "reasons": [
      "同名の展開済みフォルダあり（どちらか一方で十分）"
-    ]
+    ],
+    "content": {
+     "status": "error",
+     "reason": "broken"
+    }
    },
    {
     "path": "pack/a.txt",
@@ -590,7 +626,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "same copy.txt",
@@ -606,7 +646,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "sub/same.txt",
@@ -642,7 +686,10 @@
     "sensitive": false,
     "reasons": [
      "同じソフトの新しい版が別にある"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "tool-2.0.msi",
@@ -660,7 +707,10 @@
     "sensitive": false,
     "reasons": [
      "90日以上前のインストーラ（再入手可）"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "カード.txt",
@@ -678,7 +728,11 @@
     "sensitive": true,
     "reasons": [
      "パスワード・カード番号等を含む可能性：Downloadsに置かず安全な場所へ"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "令和5年度 予算.txt",
@@ -694,7 +748,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "健康診断.crdownload",
@@ -712,7 +770,10 @@
     "sensitive": false,
     "reasons": [
      "ダウンロード途中のファイル"
-    ]
+    ],
+    "content": {
+     "status": "unsupported"
+    }
    },
    {
     "path": "報告 (1).txt",
@@ -728,7 +789,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "報告.txt",
@@ -744,7 +809,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "新しいフォルダー/中身.txt",
@@ -778,7 +847,11 @@
     "sensitive": false,
     "reasons": [
      "ブラウザ連番(n)を除去"
-    ]
+    ],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "無題.txt",
@@ -795,6 +868,10 @@
     "name_source": "llm",
     "sensitive": false,
     "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "empty"
+    },
     "evidence": {
      "checked": false
     }
@@ -813,7 +890,11 @@
     "new_name": null,
     "name_source": null,
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "content": {
+     "encoding": "utf-8",
+     "status": "text"
+    }
    },
    {
     "path": "記事_files/logo.png",

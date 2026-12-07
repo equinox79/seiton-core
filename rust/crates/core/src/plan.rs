@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
 use crate::engine::{apply_rules, finalize, local_date, Answer, Classifier, Mock, Request};
-use crate::extract::text_of;
+use crate::extract::read;
 use crate::messages::why;
 use crate::rules::Category;
 use crate::scan::{scan, Item, NameSource, ScanOptions, Scanned, Verdict};
@@ -119,6 +119,9 @@ pub struct Entry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sensitive: Option<bool>,
     pub reasons: Vec<String>,
+    /// 中身の読み取りの結果（#27。対象直下のファイルの行だけ）。形は `schema/plan.schema.json` の `content`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<serde_json::Value>,
     /// LLM の提案名の根拠（#25。`name_source` が `llm` の行だけ）。形は `schema/plan.schema.json` の `evidence`。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<serde_json::Value>,
@@ -251,15 +254,22 @@ pub fn plan_folder_ctl(
     let Scanned { mut items, dirs } = scanned;
     let text_chars = cfg.value["llm"]["text_chars"].as_u64().unwrap_or(900) as usize;
     let mut snippets: HashMap<String, String> = HashMap::new();
-    for it in &items {
-        if it.depth == 0
-            && (matches!(it.cat, Category::Pdf | Category::Office | Category::Text)
-                || it.ext == ".zip")
-        {
-            snippets.insert(
-                it.rel.clone(),
-                text_of(&root.join(&it.rel), &it.ext, text_chars),
-            );
+    // 対象直下のファイルの本文。読み取りの結果は content に残す（#27）。
+    for it in items.iter_mut() {
+        if it.depth != 0 {
+            continue;
+        }
+        if matches!(it.cat, Category::Pdf | Category::Office | Category::Text) || it.ext == ".zip" {
+            let (text, info) = read(&root.join(&it.rel), &it.ext, text_chars);
+            snippets.insert(it.rel.clone(), text);
+            it.content = Some(info);
+        } else {
+            let st = if it.cat == Category::Image {
+                "image"
+            } else {
+                "unsupported"
+            };
+            it.content = Some(serde_json::json!({ "status": st }));
         }
     }
     let now = options.now.unwrap_or_else(|| {
@@ -373,6 +383,7 @@ pub fn plan_folder_ctl(
                     .filter(|r| !r.is_empty())
                     .cloned()
                     .collect(),
+                content: it.content.clone(),
                 evidence: it.evidence.clone(),
             }
         })
@@ -394,6 +405,7 @@ pub fn plan_folder_ctl(
             name_source: None,
             sensitive: Some(false),
             reasons: vec![f.why],
+            content: None,
             evidence: None,
         });
     }

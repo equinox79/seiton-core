@@ -101,6 +101,35 @@ EVIDENCE = [
     ("案内", "2024-01-01", ""),
 ]
 
+# 本文の取り出し（extract.read。#27）：(拡張子, 中身のバイト列, 文字数の上限)。文字コードの判定と、末尾で切れた文字の扱い。
+# PDF は入れない（pypdf と Rust の lopdf で文字の並びが揺れる。PDF は cases/ の計画で照合する）。
+def _zip() -> bytes:
+    import io, zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for n in ("docs/", "docs/a.txt", "b.pdf"):
+            z.writestr(zipfile.ZipInfo(n, (2024, 1, 1, 0, 0, 0)), b"" if n.endswith("/") else b"x")
+    return buf.getvalue()
+
+
+_ZIP = _zip()
+READ = [
+    (".txt", "請求書 2024年3月1日\r\n  東京電力　でんき使用量\n\n".encode("utf-8"), 900),
+    (".txt", ("あ" * 20).encode("utf-8"), 10),                       # 40バイトで切ると3バイト文字の途中
+    (".txt", "請求書のお知らせ 令和6年".encode("cp932"), 900),
+    (".txt", ("a" + "漢" * 20).encode("cp932"), 5),                  # 20バイトで切ると2バイト文字の途中
+    (".csv", b"\xef\xbb\xbf" + "名前,金額\n電気,1200\n".encode("utf-8"), 900),
+    (".txt", b"\xff\xfe" + "住民票の写し 2024-01-05".encode("utf-16-le"), 900),
+    (".txt", b"\xfe\xff" + "領収書 No.12".encode("utf-16-be"), 900),
+    (".log", "Invoice 2024-01-31 total 1200 yen".encode("utf-16-le"), 900),   # BOM の無い UTF-16
+    (".txt", b"\xff\xfe" + "a\U0001F600b\U0001F600c\U0001F600".encode("utf-16-le"), 3),  # 切れたサロゲート
+    (".txt", b"abc\x81 def", 900),                                    # どの文字コードでも不正 → unknown
+    (".txt", b"", 900),
+    (".html", "<html><body><h1>案内</h1><p>運動会は 5月12日</p></body></html>".encode("utf-8"), 900),
+    (".docx", b"not a zip", 900),
+    (".zip", _ZIP, 900),
+    (".bin", b"\x00\x01", 900),
+]
 CONFIG_DIR = os.path.join(ROOT, "tests", "golden", "config")
 # Rust 版が include_str! で埋め込むメッセージ表（生成物。手で書き換えない）
 MESSAGES_PATH = os.path.join(ROOT, "rust", "crates", "core", "src", "messages.json")
@@ -208,7 +237,19 @@ def build():
     out["category"] = [{"ext": e, "category": rules.EXT2CAT.get(e.lower(), "other")} for e in EXTS]
     out["title_terms"] = [{"title": t, "out": rules.title_terms(t)} for t in TITLES]
     out["name_evidence"] = [{"title": t, "date": d, "text": x, "out": rules.name_evidence(t, d, x)} for t, d, x in EVIDENCE]
+    out["extract_read"] = [_read_case(e, b, n) for e, b, n in READ]
     return out
+
+
+def _read_case(ext, data, limit):
+    import base64, tempfile
+    from dlorg import extract
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "f" + ext)
+        with open(p, "wb") as f:
+            f.write(data)
+        text, info = extract.read(p, ext, limit)
+    return {"ext": ext, "base64": base64.b64encode(data).decode(), "limit": limit, "text": text, "content": info}
 
 
 def _dump(obj) -> str:

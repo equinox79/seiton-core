@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト430件（Rust 版の golden 照合を含む。ほかに skip 3）。LLM の提案名には本文との照合結果 `evidence` が付く（#25）（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト438件（Rust 版の golden 照合を含む。ほかに skip 3）。LLM の提案名には本文との照合結果 `evidence` が付く（#25）。対象直下のファイルの行には中身を読めたか `content`（status：text / listing / empty / image / unsupported / error / unavailable。テキストは `encoding` も）が付く（#27。文字コードは BOM・UTF-16・末尾で切れた1文字を捨てる。OCR は持たない）（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で `pytest`（package / exe は Windows のみ）。
 
 ## 実行環境
@@ -46,7 +46,7 @@ python -m pytest -q                              # テスト
 | `dlorg/messages.py` | CLI・API が人に見せるメッセージの日本語／英語カタログ（`tr()`）。新しい表示文は、ここにキーを足して日英両方を書く |
 | `dlorg/rules.py` | LLMを使わない部分：走査、SHA-256重複、削除候補、テーマのキーワード判定、改名の正規化、機密判定（Luhn付きカード番号）、`finalize` |
 | `dlorg/api.py` の進捗・中断 | `plan(on_progress=, cancel=)`・`plan_iter()`。中断した計画は `cancelled: true`、未判定の分は `review`（apply は動かさない）。本体は `_plan_steps`（ジェネレータ）。`serve` のジョブ中断と CLI の Ctrl+C（1回目＝いまの1件のあとで止める、2回目＝即時。終了コード 130）も対応済み |
-| `dlorg/extract.py` | 中身の取り出し（PDFの本文は pypdf。画像の縮小・PDF1ページ目のPNG化は pypdfium2 + Pillow（extras `images`）。PyMuPDF は任意で、入っていれば優先。Office XML、テキスト、zipの中身一覧）。無いライブラリの分は判定を省く |
+| `dlorg/extract.py` | 中身の取り出し（`read()` が本文と `content` を返す。`text_of()` は本文だけ。`formats()` が対応形式の一覧。PDFの本文は pypdf。画像の縮小・PDF1ページ目のPNG化は pypdfium2 + Pillow（extras `images`）。PyMuPDF は任意で、入っていれば優先。Office XML、テキスト、zipの中身一覧）。無いライブラリの分は判定を省く |
 | `dlorg/llm.py` | プロバイダ：`Ollama`（`format`=JSONスキーマ、`think:false`、温度0）／`OpenAICompat`（`response_format`。json_schema→json_object→なし と落とす）／`Anthropic`（tool use を `tool_choice` で強制）／`Mock`。`resolve` / `make_client` が `--model` を解決。クラウドは同意まで通信しない |
 | `dlorg/report.py` | CSV と 1枚HTML（フィルタ付き）、run の結果HTML、モデル比較HTML。見出し・ラベルは `messages.py` の `rp.*`（行のキー・判定の値 `判定`/`削除候補` などは内部名で日本語のまま） |
 | `schema/plan.schema.json` | 計画JSONの契約（言語非依存） |

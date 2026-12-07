@@ -1643,5 +1643,155 @@
     "checked": false
    }
   }
+ ],
+ "extract_read": [
+  {
+   "ext": ".txt",
+   "base64": "6KuL5rGC5pu4IDIwMjTlubQz5pyIMeaXpQ0KICDmnbHkuqzpm7vlipvjgIDjgafjgpPjgY3kvb/nlKjph48KCg==",
+   "limit": 900,
+   "text": "請求書 2024年3月1日\n東京電力 でんき使用量",
+   "content": {
+    "encoding": "utf-8",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC44GC",
+   "limit": 10,
+   "text": "ああああああああああ",
+   "content": {
+    "encoding": "utf-8",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "kL+LgY+RgsyCqJJtgueCuSCX35hhNpRO",
+   "limit": 900,
+   "text": "請求書のお知らせ 令和6年",
+   "content": {
+    "encoding": "cp932",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "YYq/ir+Kv4q/ir+Kv4q/ir+Kv4q/ir+Kv4q/ir+Kv4q/ir+Kv4q/ir8=",
+   "limit": 5,
+   "text": "a漢漢漢漢",
+   "content": {
+    "encoding": "cp932",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".csv",
+   "base64": "77u/5ZCN5YmNLOmHkemhjQrpm7vmsJcsMTIwMAo=",
+   "limit": 900,
+   "text": "名前,金額\n電気,1200",
+   "content": {
+    "encoding": "utf-8-sig",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "//5PTxFsaHluMJlRVzAgADIAMAAyADQALQAwADEALQAwADUA",
+   "limit": 900,
+   "text": "住民票の写し 2024-01-05",
+   "content": {
+    "encoding": "utf-16-le",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "/v+YGFPOZvgAIABOAG8ALgAxADI=",
+   "limit": 900,
+   "text": "領収書 No.12",
+   "content": {
+    "encoding": "utf-16-be",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".log",
+   "base64": "SQBuAHYAbwBpAGMAZQAgADIAMAAyADQALQAwADEALQAzADEAIAB0AG8AdABhAGwAIAAxADIAMAAwACAAeQBlAG4A",
+   "limit": 900,
+   "text": "Invoice 2024-01-31 total 1200 yen",
+   "content": {
+    "encoding": "utf-16-le",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "//5hAD3YAN5iAD3YAN5jAD3YAN4=",
+   "limit": 3,
+   "text": "a😀b",
+   "content": {
+    "encoding": "utf-16-le",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "YWJjgSBkZWY=",
+   "limit": 900,
+   "text": "abc def",
+   "content": {
+    "encoding": "unknown",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".txt",
+   "base64": "",
+   "limit": 900,
+   "text": "",
+   "content": {
+    "encoding": "utf-8",
+    "status": "empty"
+   }
+  },
+  {
+   "ext": ".html",
+   "base64": "PGh0bWw+PGJvZHk+PGgxPuahiOWGhTwvaDE+PHA+6YGL5YuV5Lya44GvIDXmnIgxMuaXpTwvcD48L2JvZHk+PC9odG1sPg==",
+   "limit": 900,
+   "text": "案内 運動会は 5月12日",
+   "content": {
+    "encoding": "utf-8",
+    "status": "text"
+   }
+  },
+  {
+   "ext": ".docx",
+   "base64": "bm90IGEgemlw",
+   "limit": 900,
+   "text": "(読み取り失敗: BadZipFile)",
+   "content": {
+    "status": "error",
+    "reason": "broken"
+   }
+  },
+  {
+   "ext": ".zip",
+   "base64": "UEsDBBQAAAAAAAAAIVgAAAAAAAAAAAAAAAAFAAAAZG9jcy9QSwMEFAAAAAAAAAAhWIMW3IwBAAAAAQAAAAoAAABkb2NzL2EudHh0eFBLAwQUAAAAAAAAACFYgxbcjAEAAAABAAAABQAAAGIucGRmeFBLAQIUABQAAAAAAAAAIVgAAAAAAAAAAAAAAAAFAAAAAAAAAAAAAACAAQAAAABkb2NzL1BLAQIUABQAAAAAAAAAIViDFtyMAQAAAAEAAAAKAAAAAAAAAAAAAACAASMAAABkb2NzL2EudHh0UEsBAhQAFAAAAAAAAAAhWIMW3IwBAAAAAQAAAAUAAAAAAAAAAAAAAIABTAAAAGIucGRmUEsFBgAAAAADAAMAngAAAHAAAAAAAA==",
+   "limit": 900,
+   "text": "（zipの中身の一覧 2件）\ndocs/a.txt\nb.pdf",
+   "content": {
+    "status": "listing"
+   }
+  },
+  {
+   "ext": ".bin",
+   "base64": "AAE=",
+   "limit": 900,
+   "text": "",
+   "content": {
+    "status": "unsupported"
+   }
+  }
  ]
 }
