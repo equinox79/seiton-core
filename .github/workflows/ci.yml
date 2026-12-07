@@ -132,6 +132,36 @@ jobs:
             rust/target/release/seiton.dll
             rust/target/release/seiton-rs.exe
 
+  rust-arm64:
+    # Windows ARM64 の DLL と CLI（#33）。x64 のランナーでのクロスビルドなので、ビルドとファイルの形式の確認だけ（実行はしない）。
+    # ring（TLS）の ARM64 版は clang が要る。ランナーの LLVM を使う。
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build for aarch64-pc-windows-msvc
+        shell: pwsh
+        run: |
+          rustup target add aarch64-pc-windows-msvc
+          $env:PATH = "C:\Program Files\LLVM\bin;$env:PATH"
+          cargo build --locked --release --target aarch64-pc-windows-msvc
+          # PE ヘッダーのマシン種別が ARM64（0xAA64）であること。
+          foreach ($f in "seiton.dll", "seiton-rs.exe") {
+            $b = [IO.File]::ReadAllBytes("target\aarch64-pc-windows-msvc\release\$f")
+            $pe = [BitConverter]::ToInt32($b, 0x3C)
+            $machine = [BitConverter]::ToUInt16($b, $pe + 4)
+            if ($machine -ne 0xAA64) { throw "$f is not ARM64 (machine 0x$('{0:X}' -f $machine))" }
+            Write-Host "$f ARM64 OK ($($b.Length) bytes)"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seiton-rust-windows-arm64
+          path: |
+            rust/target/aarch64-pc-windows-msvc/release/seiton.dll
+            rust/target/aarch64-pc-windows-msvc/release/seiton-rs.exe
+
   exe:
     # PyInstaller の exe（Tauri の sidecar 用）。ビルド専用venvで作り、動作確認まで build_exe.ps1 が行う。
     # CI ではビルドと動作確認だけ（成果物は上げない）。配布用の exe は release.yml（タグ v* の push）が Releases に添付する。
