@@ -108,7 +108,10 @@ def _zip() -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         for n in ("docs/", "docs/a.txt", "b.pdf"):
-            z.writestr(zipfile.ZipInfo(n, (2024, 1, 1, 0, 0, 0)), b"" if n.endswith("/") else b"x")
+            zi = zipfile.ZipInfo(n, (2024, 1, 1, 0, 0, 0))
+            zi.create_system = 0                  # 作った OS がヘッダーに入るので固定する（OS ごとにバイト列が変わらないように）
+            zi.external_attr = 0
+            z.writestr(zi, b"" if n.endswith("/") else b"x")
     return buf.getvalue()
 
 
