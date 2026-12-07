@@ -126,6 +126,8 @@ A pile of loose files (Downloads and the like) holds personal data and credentia
 - With several targets, `plan --json -` prints an array (one plan per target); with one it prints an object.
 
 ## Scheduled runs
+**Scope**: deciding when to run (schedules, folder watching, at startup) belongs to the host application, not to the core. `seiton run` and `register_task.ps1` are accessories for people using the CLI on its own (the core API, `serve` and MCP have no scheduler).
+
 ```powershell
 seiton run                                  # plan -> dry run -> HTML report. Never moves files
 .\register_task.ps1 -DryRun                 # show what would be registered in Task Scheduler

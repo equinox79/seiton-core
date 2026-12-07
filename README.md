@@ -214,6 +214,8 @@ python organize.py undo out\apply_log_<日時>.csv  # 取り消し
 - 手元に個人用の `config.local.json`（`themes` など）があると、それが英語版より優先されます。英語で試すときは、環境変数 `SEITON_HOME` を空のフォルダにして、リポジトリ直下の個人用ファイルも外してください。
 
 ## 定期実行（タスクスケジューラー）
+**位置づけ**：いつ・何をきっかけに呼ぶか（定期実行・フォルダ監視・起動時）は、本来は組み込み先のアプリの役目で、コアの機能ではありません。`seiton run` と `register_task.ps1` は、CLI を単体で使う人向けの付属品です（コアの API・`serve`・MCP はスケジュールを持ちません）。
+
 ```powershell
 seiton run                       # plan → dry-run → HTMLレポート。ファイルは動かさない
 seiton run --target D:\Inbox --model qwen3.5:4b
