@@ -31,7 +31,7 @@ python organize.py plan --model mock             # Ollamaなし（キーワー�
 python organize.py compare --gold-only           # 正解データで採点（モデル比較）
 python -m pytest -q                              # テスト
 ```
-他のソフトから：`from dlorg import api` → `api.plan()` / `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`、`apply` / `undo` の結果は `schema/result.schema.json`。
+他のソフトから：`from dlorg import api` → `api.plan()` / `api.plan_files()`（選んだ数件だけ。`serve` は `POST /classify`、#24）/ `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`、`apply` / `undo` の結果は `schema/result.schema.json`。
 子プロセスで呼ぶなら `--json`（`plan` は `--json -`）。**標準出力はJSONだけ、進捗・表示は標準エラー**。終了コード：0 成功／1 一部失敗（apply の移動失敗・undo で戻せないもの。「見送り」は失敗ではない）／2 引数／3 入力エラー（`--json` のときは `{"error": {"code", "message"}}`）／4 LLM に接続できない（`plan`。全問い合わせが失敗。計画JSONは出る）／5 クラウド送信が未確認（何も送っていない）。プロバイダの設定ミスは 3。`main()` は終了コードを返す。
 
 ## 構成

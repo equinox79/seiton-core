@@ -185,6 +185,24 @@ class App:
                 code = 4                                            # LLM に接続できない（計画は出る）
         return {"exit_code": code, "plans": plans, "cancelled": job.cancel.is_set()}
 
+    # --- classify（選んだ数件だけ, #24） ---
+    def classify(self, body) -> dict:
+        root = body.get("target")
+        if not isinstance(root, str) or not root:
+            raise bad(tr("srv.target_required"))
+        model = body.get("model") or self.cfg["models"][0]
+        if not isinstance(model, str):
+            raise bad(tr("srv.model_type"))
+        for k in ("images", "allow_cloud"):
+            if not isinstance(body.get(k, False), bool):
+                raise bad(tr("srv.bool_type", name=k))
+        allow = bool(body.get("allow_cloud"))
+        try:
+            return api.plan_files(root, body.get("files"), model, cfg=self.cfg, out_dir=self.out_dir,
+                                  images=bool(body.get("images")), confirm=lambda disclosure: allow)
+        except ValueError as ex:
+            raise bad(str(ex))
+
     # --- apply / undo ---
     def apply(self, body) -> dict:
         execute = body.get("execute", False)
@@ -389,6 +407,9 @@ class Handler(BaseHTTPRequestHandler):
             raise HttpError(409, 3, tr("srv.job_finished", status=job.status))
         return 202, job.to_dict(full=False)
 
+    def r_classify(self, mt, q):
+        return 200, self.app.classify(self._body())
+
     def r_apply(self, mt, q):
         return 200, self.app.apply(self._body())
 
@@ -406,6 +427,7 @@ ROUTES = [
     ("GET", r"/jobs", "jobs"),
     ("GET", r"/jobs/([0-9a-f]{12})", "job"),
     ("POST", r"/jobs/([0-9a-f]{12})/cancel", "cancel"),
+    ("POST", r"/classify", "classify"),
     ("POST", r"/apply", "apply"),
     ("POST", r"/undo", "undo"),
     ("POST", r"/shutdown", "shutdown"),
@@ -474,6 +496,11 @@ def openapi_spec() -> dict:
                                 "（未判定の分は `review`。`cancelled: true`）。止まるまで `GET /jobs/{job_id}` で確認する。終わったジョブは 409。"),
                 "parameters": [{"name": "job_id", "in": "path", "required": True, "schema": {"type": "string"}}],
                 "responses": {"202": ok("中断を受け付けた", ref("JobSummary")), "401": err, "403": err, "404": err, "409": err}}},
+            "/classify": {"post": {
+                "summary": "選んだファイル（最大 50 件）だけを、その場で判定して計画を返す（ファイルは変更しない）", "operationId": "classifyFiles",
+                "description": "フォルダ全体を走査しない軽い入口（ファイラーで選んだ数件・プレビューの 1 件など）。ジョブにせず、その場で返す。重複・旧版の判定は選んだ中だけで行う。機密・クラウドの安全策は plan と同じ。",
+                "requestBody": json_body(ref("ClassifyRequest")),
+                "responses": {"200": ok("計画（files に選んだパス）", {"type": "object"}), "400": err, "401": err, "403": err, "409": err, "413": err}}},
             "/apply": {"post": {
                 "summary": "計画を実行する（既定は dry-run。`execute: true` のときだけ移動する）", "operationId": "applyPlan",
                 "description": "計画は本文の `plan` か、完了したジョブの `job_id`（と `index`）で渡す。結果の形は schema/result.schema.json。",
@@ -508,6 +535,13 @@ def openapi_spec() -> dict:
                     "path": {"type": "string"}, "profile": {"type": "string"},
                     "keep_ext": {"type": "array", "items": {"type": "string"}}, "keep_folders": {"type": "boolean"},
                     "exclude_folders": {"type": "array", "items": {"type": "string"}}}}]},
+                "ClassifyRequest": {"type": "object", "required": ["target", "files"], "properties": {
+                    "target": {"type": "string", "description": "対象フォルダ（files の基準）"},
+                    "files": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "string"},
+                              "description": "target からの相対パス（/ 区切り）か、target の中の絶対パス"},
+                    "model": {"type": "string", "description": "省略すると config の先頭のモデル。`mock` は LLM なし"},
+                    "images": {"type": "boolean", "default": False},
+                    "allow_cloud": {"type": "boolean", "default": False, "description": "クラウドのプロバイダへの送信を許可する（無人なので確認の代わり）"}}},
                 "PlanRequest": {"type": "object", "properties": {
                     "targets": {"type": "array", "items": ref("Target"), "description": "省略すると config の targets（既定: ダウンロード）。`target`（1つ）でも可"},
                     "model": {"type": "string", "description": "省略すると config の先頭のモデル。`mock` は LLM なし"},

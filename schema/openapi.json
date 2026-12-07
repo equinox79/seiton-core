@@ -203,6 +203,50 @@
     }
    }
   },
+  "/classify": {
+   "post": {
+    "summary": "選んだファイル（最大 50 件）だけを、その場で判定して計画を返す（ファイルは変更しない）",
+    "operationId": "classifyFiles",
+    "description": "フォルダ全体を走査しない軽い入口（ファイラーで選んだ数件・プレビューの 1 件など）。ジョブにせず、その場で返す。重複・旧版の判定は選んだ中だけで行う。機密・クラウドの安全策は plan と同じ。",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClassifyRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "計画（files に選んだパス）",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error"
+     },
+     "413": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/apply": {
    "post": {
     "summary": "計画を実行する（既定は dry-run。`execute: true` のときだけ移動する）",
@@ -467,6 +511,41 @@
       }
      }
     ]
+   },
+   "ClassifyRequest": {
+    "type": "object",
+    "required": [
+     "target",
+     "files"
+    ],
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "対象フォルダ（files の基準）"
+     },
+     "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+       "type": "string"
+      },
+      "description": "target からの相対パス（/ 区切り）か、target の中の絶対パス"
+     },
+     "model": {
+      "type": "string",
+      "description": "省略すると config の先頭のモデル。`mock` は LLM なし"
+     },
+     "images": {
+      "type": "boolean",
+      "default": false
+     },
+     "allow_cloud": {
+      "type": "boolean",
+      "default": false,
+      "description": "クラウドのプロバイダへの送信を許可する（無人なので確認の代わり）"
+     }
+    }
    },
    "PlanRequest": {
     "type": "object",

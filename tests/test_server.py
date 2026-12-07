@@ -103,7 +103,7 @@ def test_refuses_a_short_token(cfg, outd):
 
 def test_every_endpoint_needs_the_token(api_):
     for method, path in (("GET", "/health"), ("GET", "/openapi.json"), ("GET", "/jobs"), ("POST", "/plan"),
-                         ("POST", "/apply"), ("POST", "/undo"), ("POST", "/shutdown"), ("GET", "/nope")):
+                         ("POST", "/classify"), ("POST", "/apply"), ("POST", "/undo"), ("POST", "/shutdown"), ("GET", "/nope")):
         st, body = api_.call(method, path, {} if method == "POST" else None, token=False)
         assert st == 401 and body["error"]["code"] == 3, (method, path)
     st, _ = api_.call("GET", "/health", headers={"Authorization": "Bearer " + "x" * 32})

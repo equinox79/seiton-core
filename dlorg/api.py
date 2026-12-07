@@ -442,6 +442,42 @@ def plan(root=None, model=None, *, cfg=None, out_dir=None, images=False, limit=0
     return to_plan(items, extra, meta)
 
 
+MAX_FILES = 50
+
+
+def plan_files(root, files, model=None, *, cfg=None, out_dir=None, images=False, progress=_noop,
+               confirm=None, on_progress=None, cancel=None) -> dict:
+    """選んだファイル（数件）だけの計画（dict）。フォルダ全体の走査を省く（ファイラーで選んだ数件・プレビューの1件など, #24）。
+    files は root からの相対パス（/ 区切り）か、root の中の絶対パス。root の外・存在しない・フォルダ・重複は ValueError。
+    フォルダ全体を見ないので、選んだもの同士の重複しか分からず、「旧版のインストーラ」のような兄弟との比較も、選んだ中だけで行う。
+    LLM への問い合わせは plan と同じ出口（ask）を通る＝機密・クラウドの安全策も同じ。計画の files に、選んだパスが入る。"""
+    cfg = cfg or load_config()
+    root = os.path.abspath(root)
+    if not os.path.isdir(root):
+        raise ValueError(tr("api.files_no_root", root=root))
+    if not isinstance(files, (list, tuple)) or not files or not all(isinstance(f, str) and f for f in files):
+        raise ValueError(tr("api.files_type"))
+    if len(files) > MAX_FILES:
+        raise ValueError(tr("api.files_many", max=MAX_FILES))
+    rels = []
+    for f in files:
+        p = os.path.normpath(f if os.path.isabs(f) else os.path.join(root, *f.replace("\\", "/").split("/")))
+        if not _inside(root, p) or os.path.normcase(p) == os.path.normcase(root):
+            raise ValueError(tr("api.files_outside", path=f))
+        if not os.path.isfile(p):
+            raise ValueError(tr("api.files_missing", path=f))
+        rel = os.path.relpath(p, root)
+        if rel in rels:
+            raise ValueError(tr("api.files_dup", path=f))
+        rels.append(rel)
+    items = rules.scan_files(root, rels, detectors=detect.load(cfg))
+    sn = snippets_for(cfg, root, items)
+    plan_dict = to_plan(*plan_items(root, model, cfg=cfg, out_dir=out_dir, images=images, prepared=(items, {}, sn),
+                                    progress=progress, confirm=confirm, on_progress=on_progress, cancel=cancel))
+    plan_dict["files"] = sorted(r.replace(os.sep, "/") for r in rels)
+    return plan_dict
+
+
 def plan_iter(root=None, model=None, *, cfg=None, out_dir=None, images=False, limit=0, progress=_noop,
               confirm=None, cancel=None):
     """plan のジェネレータ版。1件判定が終わるごとに {"event": "progress", "done", "total", "current"} を流し、

@@ -134,6 +134,27 @@ def scan(root: str, exclude=(), keep_ext=(), keep_folders=False, detectors=(), e
     return items, dirs
 
 
+def scan_files(root: str, rels, detectors=()) -> list[Item]:
+    """選んだファイルだけの Item（scan の代わり。フォルダは歩かない）。rels は root からの相対パス（存在するファイル）。
+    指紋（SHA-256）は全件で計算する（数件なので安い。apply の鮮度確認が中身まで効く）。"""
+    items = []
+    for rel in rels:
+        p = os.path.join(root, rel)
+        st = os.stat(p)
+        fn = os.path.basename(rel)
+        ext = os.path.splitext(fn)[1].lower()
+        cat = EXT2CAT.get(ext, "other")
+        if cat == "other" and detectors:
+            from .detect import detect_ext
+            cat = EXT2CAT.get(detect_ext(detectors, p) or "", "other")
+        it = Item(rel, fn, ext, cat, st.st_size, st.st_mtime, rel.count(os.sep), rel.split(os.sep)[0])
+        if st.st_size > 0:
+            it.sha256 = sha256(p)
+        items.append(it)
+    items.sort(key=lambda i: i.rel.replace(os.sep, "/"))
+    return items
+
+
 def date_from_name(n: str):
     m = re.match(r"^((?:19|20)\d{2})[-_.年]?(\d{1,2})[-_.,月]?(\d{1,2})(?!\d)", n)
     if m:

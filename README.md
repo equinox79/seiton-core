@@ -265,6 +265,7 @@ curl -H "Authorization: Bearer <token>" -d "{\"log\":\"apply_log_<日時>.csv\"}
 |---|---|
 | `GET /health[?model=]` | 動作確認。LLM に接続できるかも返す |
 | `POST /plan` | 計画を作るジョブを開始（202）。`targets`・`model`・`images`・`limit`・`allow_cloud`。ジョブは1本ずつ順に実行 |
+| `POST /classify` | 選んだファイル（最大 50 件）だけを、その場で判定して計画を返す（200。ジョブにしない）。`target`・`files`（`target` からの相対パス）・`model`・`images`・`allow_cloud`。フォルダ全体は走査しないので、重複・旧版の判定は選んだ中だけ。機密・クラウドの安全策は `plan` と同じ。Python からは `api.plan_files()` |
 | `GET /jobs` / `GET /jobs/<id>` | ジョブの一覧／状態・進捗・結果（`result.plans` は対象の順の計画JSON、`result.exit_code` は 0 か 4）。`position`（`target_index`・`done`・`total`・`current`）で LLM の進み具合が分かる。状態は `queued` / `running` / `done` / `error` / `cancelled` |
 | `POST /jobs/<id>/cancel` | 待機中のジョブはすぐ `cancelled`、実行中のものは次の1件の前で止まり、そこまでの計画が `result.plans` に残る（未判定の分は `review`、`cancelled: true`）。終わったジョブは 409。中断したジョブの `job_id` では `apply` できない（計画を直接渡す） |
 | `POST /apply` | `plan`（計画JSON）か `job_id`（＋`index`）で渡す。**`execute: true` のときだけ移動**（既定は dry-run） |
