@@ -252,7 +252,30 @@
     "new_name": "2023-08-05_旅行_2023年8月5日_家族_旅行_宿.txt",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2023-08-05",
+      "found": true,
+      "offset": 3,
+      "excerpt": "旅行 2023年8月5日 家族 旅行 宿泊 ホテル"
+     },
+     "terms": [
+      {
+       "text": "旅行",
+       "found": true,
+       "offset": 0,
+       "excerpt": "旅行 2023年8月5日 家族 旅"
+      },
+      {
+       "text": "家族",
+       "found": true,
+       "offset": 13,
+       "excerpt": "旅行 2023年8月5日 家族 旅行 宿泊 ホテル"
+      }
+     ]
+    }
    },
    {
     "path": "2024.1.5_作業メモ.txt",

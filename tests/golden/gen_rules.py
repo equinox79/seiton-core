@@ -77,6 +77,30 @@ YEAR_NAMES = [
 EXTS = sorted(set(e for s in rules.CATS.values() for e in s)) + [".unknown", "", ".EXE", ".PDF", ".txt.bak", ".ダウンロード"]
 
 
+TITLES = ["", "請求書", "東京電力_でんき使用量のお知らせ", "2024-05-12_運動会のお知らせ", "ABC社 見積書（第2版）",
+          "a_bb_ccc", "Invoice-ACME Corp", "請求書_請求書", "１２３_ＡＢＣ商事", "x/y／z・w「ab」【cd】",
+          "一_二三_四五六_七八九十_AA_BB_CC_DD_EE_FF", "2024年5月_議事録", "R6.5.1"]
+_BODY = "　ご案内　令和6年5月12日（日）に運動会を行います。東京電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from acme corp\n"
+EVIDENCE = [
+    ("運動会のお知らせ", "2024-05-12", _BODY),
+    ("運動会のお知らせ", "2024-05-13", _BODY),
+    ("運動会", "2024-05", _BODY),
+    ("運動会", "2024-06", _BODY),
+    ("ABC商事_INVOICE_ACME", None, _BODY),
+    ("請求書", "2024-03-01", "請求日 2024/3/1 ご請求金額 12,000円 株式会社サンプル"),
+    ("請求書", "2024-03-01", "請求日 ２０２４年３月１日 ご請求金額 12,000円 株式会社サンプル"),
+    ("請求書", "2024-03-01", "請求日 20240301 ご請求金額 12,000円 株式会社サンプル"),
+    ("請求書", "2024-03-01", "発行 12024/3/1 ご請求金額 12,000円 株式会社サンプル"),
+    ("案内", "2024-03-01", "日程 3月1日（金） 会場は体育館です。持ち物は上履きです。"),
+    ("案内", "2019-05-01", "令和元年5月1日 新しい時代の案内です。よろしくお願いします。"),
+    ("案内", "2019-04-01", "平成31年4月1日 新年度の案内です。よろしくお願いします。"),
+    ("案内", "2019-04-01", "H31.4.1 新年度の案内です。よろしくお願いします。よろしく。"),
+    ("案内", "2024-10-01", "2024-10-10 の案内です。よろしくお願いします。よろしく。"),
+    ("案内", "2024-01-01", "短い"),
+    ("案内", None, "   " + "　" * 30),
+    ("案内", "2024-01-01", ""),
+]
+
 CONFIG_DIR = os.path.join(ROOT, "tests", "golden", "config")
 # Rust 版が include_str! で埋め込むメッセージ表（生成物。手で書き換えない）
 MESSAGES_PATH = os.path.join(ROOT, "rust", "crates", "core", "src", "messages.json")
@@ -182,6 +206,8 @@ def build():
         r.append({"name": n, "year": a if a == b else None})
     out["year_from_name"] = r
     out["category"] = [{"ext": e, "category": rules.EXT2CAT.get(e.lower(), "other")} for e in EXTS]
+    out["title_terms"] = [{"title": t, "out": rules.title_terms(t)} for t in TITLES]
+    out["name_evidence"] = [{"title": t, "date": d, "text": x, "out": rules.name_evidence(t, d, x)} for t, d, x in EVIDENCE]
     return out
 
 

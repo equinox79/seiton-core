@@ -213,6 +213,22 @@ def test_finalize_takes_llm_result_for_meaningless_name():
     assert (it.theme, it.year, it.new_name, it.name_source) == ("仕事・学習", "2024", "2024-03-05_採用通知.pdf", "LLM")
 
 
+def test_finalize_checks_llm_name_against_text():
+    """#25：LLM の提案名の日付・語を本文と照合する。日付が本文に無ければ理由に書く（名前は変えない）。"""
+    body = "採用通知のお知らせ。令和6年3月5日付で採用が決まりました。よろしくお願いします。"
+    ok, ng, img = (item(f"fdb5b770-035d-4db8-8fbc-255898a9555{k}.pdf") for k in "abc")
+    for it, date in ((ok, "2024-03-05"), (ng, "2024-04-01"), (img, "2024-03-05")):
+        it.meaningless = True
+        it.llm = {"theme": "仕事・学習", "doc_date": date, "title": "採用通知_架空商事", "confidence": 0.9}
+    rules.finalize([ok, ng, img], snippets={ok.rel: body, ng.rel: body})
+    assert ok.evidence["date"]["found"] and ok.evidence["date"]["offset"] == body.index("令和")
+    assert [(t["text"], t["found"]) for t in ok.evidence["terms"]] == [("採用通知", True), ("架空商事", False)]
+    assert not any("2024" in r for r in ok.reasons)
+    assert ng.evidence["date"] == {"value": "2024-04-01", "found": False}
+    assert any("2024-04-01" in r for r in ng.reasons) and ng.new_name.startswith("2024-04-01_")
+    assert img.evidence == {"checked": False}
+
+
 def test_finalize_ignores_low_confidence_title():
     it = item("fdb5b770-035d-4db8-8fbc-255898a9555f.pdf")
     it.meaningless = True

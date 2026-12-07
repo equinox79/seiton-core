@@ -119,6 +119,9 @@ pub struct Entry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sensitive: Option<bool>,
     pub reasons: Vec<String>,
+    /// LLM の提案名の根拠（#25。`name_source` が `llm` の行だけ）。形は `schema/plan.schema.json` の `evidence`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<serde_json::Value>,
 }
 
 /// 計画を作る設定。
@@ -329,7 +332,7 @@ pub fn plan_folder_ctl(
             });
         }
     }
-    finalize(cfg, &mut items);
+    finalize(cfg, &mut items, &snippets);
     // 中断で未判定のもの：動かさない（apply は「要確認」を見送る）。
     let unfinished = if cancelled { targets.len() - done } else { 0 };
     if cancelled {
@@ -370,6 +373,7 @@ pub fn plan_folder_ctl(
                     .filter(|r| !r.is_empty())
                     .cloned()
                     .collect(),
+                evidence: it.evidence.clone(),
             }
         })
         .collect();
@@ -390,6 +394,7 @@ pub fn plan_folder_ctl(
             name_source: None,
             sensitive: Some(false),
             reasons: vec![f.why],
+            evidence: None,
         });
     }
     let count = |a: Action| entries.iter().filter(|e| e.action == a).count() as u64;

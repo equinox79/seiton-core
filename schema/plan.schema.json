@@ -53,7 +53,31 @@
         "new_name": {"type": ["string", "null"], "description": "提案ファイル名。null なら名前は変えない"},
         "name_source": {"enum": ["rule", "llm", null]},
         "sensitive": {"type": "boolean", "description": "パスワード・カード番号等を含む可能性。自動移動の対象にしないこと"},
-        "reasons": {"type": "array", "items": {"type": "string"}}
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"$ref": "#/$defs/evidence"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "LLM の提案名（name_source=llm）の根拠。提案の日付・語が本文に実在するかをコードで照合した結果。名前は変えない（見つからないものは reasons にも書く）。name_source が llm の行だけにある",
+      "required": ["checked"],
+      "properties": {
+        "checked": {"type": "boolean", "description": "false なら本文が無い・短い（画像・スキャンなど）ため照合していない。このとき date・terms は無い"},
+        "date": {"anyOf": [{"$ref": "#/$defs/evidence_hit"}, {"type": "null"}],
+                 "description": "提案名の日付。null なら提案名に日付が無い"},
+        "terms": {"type": "array", "items": {"$ref": "#/$defs/evidence_hit"},
+                  "description": "提案名の語（区切りで分けた2文字以上。数字だけのものは除く。最大8語）"}
+      }
+    },
+    "evidence_hit": {
+      "type": "object",
+      "required": ["found"],
+      "properties": {
+        "value": {"type": "string", "description": "日付（YYYY-MM[-DD]）。date のときだけ"},
+        "text": {"type": "string", "description": "語。terms のときだけ"},
+        "found": {"type": "boolean"},
+        "offset": {"type": "integer", "description": "本文（LLM に渡した抜粋）の何文字目か（0 始まり、Unicode のコードポイント単位）。found のときだけ"},
+        "excerpt": {"type": "string", "description": "見つかった箇所の前後（空白は1つにまとめる）。found のときだけ"}
       }
     }
   }

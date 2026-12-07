@@ -12,6 +12,7 @@ pub mod apply;
 pub mod ask;
 pub mod config;
 pub mod engine;
+pub mod evidence;
 pub mod extract;
 pub mod llm;
 pub mod messages;

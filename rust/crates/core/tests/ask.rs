@@ -45,6 +45,7 @@ fn item(theme: &str) -> Item {
         needs_llm: false,
         meaningless: false,
         llm: None,
+        evidence: None,
     }
 }
 

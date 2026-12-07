@@ -159,7 +159,24 @@
     "new_name": "2024-03-01_2024-03-01_Neighborh.txt",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2024-03-01",
+      "found": true,
+      "offset": 0,
+      "excerpt": "2024-03-01 Neighborhood a"
+     },
+     "terms": [
+      {
+       "text": "Neighborh",
+       "found": true,
+       "offset": 11,
+       "excerpt": "2024-03-01 Neighborhood association"
+      }
+     ]
+    }
    },
    {
     "path": "invoice (1).txt",

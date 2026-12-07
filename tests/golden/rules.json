@@ -1232,5 +1232,416 @@
    "ext": ".ダウンロード",
    "category": "partial"
   }
+ ],
+ "title_terms": [
+  {
+   "title": "",
+   "out": []
+  },
+  {
+   "title": "請求書",
+   "out": [
+    "請求書"
+   ]
+  },
+  {
+   "title": "東京電力_でんき使用量のお知らせ",
+   "out": [
+    "東京電力",
+    "でんき使用量のお知らせ"
+   ]
+  },
+  {
+   "title": "2024-05-12_運動会のお知らせ",
+   "out": [
+    "運動会のお知らせ"
+   ]
+  },
+  {
+   "title": "ABC社 見積書（第2版）",
+   "out": [
+    "ABC社",
+    "見積書",
+    "第2版"
+   ]
+  },
+  {
+   "title": "a_bb_ccc",
+   "out": [
+    "bb",
+    "ccc"
+   ]
+  },
+  {
+   "title": "Invoice-ACME Corp",
+   "out": [
+    "Invoice",
+    "ACME",
+    "Corp"
+   ]
+  },
+  {
+   "title": "請求書_請求書",
+   "out": [
+    "請求書"
+   ]
+  },
+  {
+   "title": "１２３_ＡＢＣ商事",
+   "out": [
+    "ＡＢＣ商事"
+   ]
+  },
+  {
+   "title": "x/y／z・w「ab」【cd】",
+   "out": [
+    "ab",
+    "cd"
+   ]
+  },
+  {
+   "title": "一_二三_四五六_七八九十_AA_BB_CC_DD_EE_FF",
+   "out": [
+    "二三",
+    "四五六",
+    "七八九十",
+    "AA",
+    "BB",
+    "CC",
+    "DD",
+    "EE"
+   ]
+  },
+  {
+   "title": "2024年5月_議事録",
+   "out": [
+    "議事録"
+   ]
+  },
+  {
+   "title": "R6.5.1",
+   "out": [
+    "R6.5.1"
+   ]
+  }
+ ],
+ "name_evidence": [
+  {
+   "title": "運動会のお知らせ",
+   "date": "2024-05-12",
+   "text": "　ご案内　令和6年5月12日（日）に運動会を行います。東京電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from acme corp\n",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-05-12",
+     "found": true,
+     "offset": 5,
+     "excerpt": "ご案内 令和6年5月12日（日）に運動会を行います。東"
+    },
+    "terms": [
+     {
+      "text": "運動会のお知らせ",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "運動会のお知らせ",
+   "date": "2024-05-13",
+   "text": "　ご案内　令和6年5月12日（日）に運動会を行います。東京電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from acme corp\n",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-05-13",
+     "found": false
+    },
+    "terms": [
+     {
+      "text": "運動会のお知らせ",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "運動会",
+   "date": "2024-05",
+   "text": "　ご案内　令和6年5月12日（日）に運動会を行います。東京電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from acme corp\n",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-05",
+     "found": true,
+     "offset": 5,
+     "excerpt": "ご案内 令和6年5月12日（日）に運動会を行いま"
+    },
+    "terms": [
+     {
+      "text": "運動会",
+      "found": true,
+      "offset": 18,
+      "excerpt": "内 令和6年5月12日（日）に運動会を行います。東京電力 でんき使"
+     }
+    ]
+   }
+  },
+  {
+   "title": "運動会",
+   "date": "2024-06",
+   "text": "　ご案内　令和6年5月12日（日）に運動会を行います。東京電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from acme corp\n",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-06",
+     "found": false
+    },
+    "terms": [
+     {
+      "text": "運動会",
+      "found": true,
+      "offset": 18,
+      "excerpt": "内 令和6年5月12日（日）に運動会を行います。東京電力 でんき使"
+     }
+    ]
+   }
+  },
+  {
+   "title": "ABC商事_INVOICE_ACME",
+   "date": null,
+   "text": "　ご案内　令和6年5月12日（日）に運動会を行います。東京電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from acme corp\n",
+   "out": {
+    "checked": true,
+    "date": null,
+    "terms": [
+     {
+      "text": "ABC商事",
+      "found": true,
+      "offset": 44,
+      "excerpt": "電力 でんき使用量のお知らせ ＡＢＣ商事 Invoice from a"
+     },
+     {
+      "text": "INVOICE",
+      "found": true,
+      "offset": 50,
+      "excerpt": "使用量のお知らせ ＡＢＣ商事 Invoice from acme corp"
+     },
+     {
+      "text": "ACME",
+      "found": true,
+      "offset": 63,
+      "excerpt": "事 Invoice from acme corp"
+     }
+    ]
+   }
+  },
+  {
+   "title": "請求書",
+   "date": "2024-03-01",
+   "text": "請求日 2024/3/1 ご請求金額 12,000円 株式会社サンプル",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-03-01",
+     "found": true,
+     "offset": 4,
+     "excerpt": "請求日 2024/3/1 ご請求金額 12,000円"
+    },
+    "terms": [
+     {
+      "text": "請求書",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "請求書",
+   "date": "2024-03-01",
+   "text": "請求日 ２０２４年３月１日 ご請求金額 12,000円 株式会社サンプル",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-03-01",
+     "found": true,
+     "offset": 4,
+     "excerpt": "請求日 ２０２４年３月１日 ご請求金額 12,000円"
+    },
+    "terms": [
+     {
+      "text": "請求書",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "請求書",
+   "date": "2024-03-01",
+   "text": "請求日 20240301 ご請求金額 12,000円 株式会社サンプル",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-03-01",
+     "found": true,
+     "offset": 4,
+     "excerpt": "請求日 20240301 ご請求金額 12,000円"
+    },
+    "terms": [
+     {
+      "text": "請求書",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "請求書",
+   "date": "2024-03-01",
+   "text": "発行 12024/3/1 ご請求金額 12,000円 株式会社サンプル",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-03-01",
+     "found": false
+    },
+    "terms": [
+     {
+      "text": "請求書",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2024-03-01",
+   "text": "日程 3月1日（金） 会場は体育館です。持ち物は上履きです。",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-03-01",
+     "found": true,
+     "offset": 3,
+     "excerpt": "日程 3月1日（金） 会場は体育館です。持ち"
+    },
+    "terms": [
+     {
+      "text": "案内",
+      "found": false
+     }
+    ]
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2019-05-01",
+   "text": "令和元年5月1日 新しい時代の案内です。よろしくお願いします。",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2019-05-01",
+     "found": true,
+     "offset": 0,
+     "excerpt": "令和元年5月1日 新しい時代の案内です。よろ"
+    },
+    "terms": [
+     {
+      "text": "案内",
+      "found": true,
+      "offset": 15,
+      "excerpt": "令和元年5月1日 新しい時代の案内です。よろしくお願いします。"
+     }
+    ]
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2019-04-01",
+   "text": "平成31年4月1日 新年度の案内です。よろしくお願いします。",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2019-04-01",
+     "found": true,
+     "offset": 0,
+     "excerpt": "平成31年4月1日 新年度の案内です。よろしく"
+    },
+    "terms": [
+     {
+      "text": "案内",
+      "found": true,
+      "offset": 14,
+      "excerpt": "平成31年4月1日 新年度の案内です。よろしくお願いします。"
+     }
+    ]
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2019-04-01",
+   "text": "H31.4.1 新年度の案内です。よろしくお願いします。よろしく。",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2019-04-01",
+     "found": true,
+     "offset": 0,
+     "excerpt": "H31.4.1 新年度の案内です。よろしくお"
+    },
+    "terms": [
+     {
+      "text": "案内",
+      "found": true,
+      "offset": 12,
+      "excerpt": "H31.4.1 新年度の案内です。よろしくお願いします。よ"
+     }
+    ]
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2024-10-01",
+   "text": "2024-10-10 の案内です。よろしくお願いします。よろしく。",
+   "out": {
+    "checked": true,
+    "date": {
+     "value": "2024-10-01",
+     "found": false
+    },
+    "terms": [
+     {
+      "text": "案内",
+      "found": true,
+      "offset": 12,
+      "excerpt": "2024-10-10 の案内です。よろしくお願いします。よ"
+     }
+    ]
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2024-01-01",
+   "text": "短い",
+   "out": {
+    "checked": false
+   }
+  },
+  {
+   "title": "案内",
+   "date": null,
+   "text": "   　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　",
+   "out": {
+    "checked": false
+   }
+  },
+  {
+   "title": "案内",
+   "date": "2024-01-01",
+   "text": "",
+   "out": {
+    "checked": false
+   }
+  }
  ]
 }

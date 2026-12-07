@@ -333,6 +333,7 @@ python organize.py undo out\apply_log_<日時>.csv --json
 - **計画の鮮度（実行側との約束）**：各ファイルの項目に、計画時点の `size` と `modified`（日付）が入ります。`sha256` は、重複の判定で計算したものに入ります。`apply` は移動の直前に、これらが今のファイルと合うか確かめ、合わないものは **動かさずに `skipped`（理由つき）で返します**。外部の実行側も同じ照合をしてください（計画を数日置いてから実行しても、古い計画で新しいファイルを動かさないため）。
 - **呼び出し側が自分で動かすとき（移動の組）**：`apply`（`execute` なし＝dry-run。CLI は `apply --json`、HTTP は `POST /apply`、Python は `api.plan_moves()`）の `moves`（`kind`＝`organize` / `quarantine`、`src`、`dst`、`size`）が、動かしてよい組の一覧です。範囲外・上書き・要確認・機密・鮮度切れはもう除いてあり、除いたものは `skipped`（理由つき）に入ります。自前の取り消し履歴つきで動かすときも、この一覧と上の鮮度の照合を使ってください。
 - **移動先の形**：設定の `apply.dest_template`（プロファイルごとなら `profiles.<名前>.dest_template`）で、`_整理済み` の中の分け方を変えられます。既定は `{year}/{theme}`。使える置き換えは `{year}` `{theme}` `{category}`（例：`{theme}/{year}`、`{category}`）。`..` や絶対パスは設定の誤り（終了コード 3）。既定と違う形で作った計画には `dest_template` が入ります。
+- **提案名の根拠（`evidence`）**：LLM が付けた名前（`name_source` が `llm`）の行には、提案の日付と語が本文に実在するかを**コードで照合した結果**が入ります（`checked`、`date`＝`{value, found, offset, excerpt}`、`terms`＝語ごとの `{text, found, offset, excerpt}`。`offset` は LLM に渡した本文の何文字目か）。画像・スキャンなど本文が無いものは `checked: false`。日付が本文に見当たらないときは `reasons` にも書きます。名前は変えないので、確度の表示や「要確認」の扱いは呼び出し側で決めてください（語は言い換えが多いため、見つからなくても理由には書きません）。
 
 ### MCP サーバー（Claude など AI から使う）
 `seiton mcp` は、[Model Context Protocol](https://modelcontextprotocol.io/) のサーバー（標準入出力）として起動します。SDK は任意の extras です（`pip install seiton-core[mcp]`）。公開する道具は **3つだけ** です。`rename_file` のような生の操作は出しません。

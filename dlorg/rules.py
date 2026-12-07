@@ -55,6 +55,7 @@ class Item:
     needs_llm: bool = False
     meaningless: bool = False
     llm: dict = field(default_factory=dict)
+    evidence: dict = field(default_factory=dict)
 
     @property
     def date_str(self):
@@ -352,12 +353,97 @@ def apply_rules(cfg, root: str, items: list[Item], dirs: dict, snippets: dict | 
 
 UNSURE = re.compile(r"内容未確認|内容不明|確認不可|判読不可|^不明|_不明|不明ファイル")
 
+# ---------- 提案名の裏取り（#25）：LLM が付けた日付・語が本文に実在するか ----------
+EVIDENCE_MIN_TEXT = 20          # これより短い本文（画像・スキャン PDF など）は照合しない（checked: false）
+EVIDENCE_MAX_TERMS = 8
+EVIDENCE_CONTEXT = 15           # 抜き出す前後の文字数
+_TERM_SPLIT = re.compile(r"[\s_・/／、。,，()（）「」『』【】\[\]〔〕<>＜＞~〜～|:：;；!！?？+＋&＆-]+")
+_TERM_NUMERIC = re.compile(r"[0-9\-./年月日]+")
 
-def finalize(items: list[Item], cfg=None):
+
+def _fold(s: str) -> str:
+    """照合用の正規化。全角英数記号（U+FF01–FF5E）を半角に、A–Z を小文字にする。1文字は1文字のまま（位置がずれない）。"""
+    out = []
+    for c in s:
+        o = ord(c)
+        if 0xFF01 <= o <= 0xFF5E:
+            o -= 0xFEE0
+        if 0x41 <= o <= 0x5A:
+            o += 0x20
+        out.append(chr(o))
+    return "".join(out)
+
+
+def _excerpt(text: str, start: int, end: int) -> str:
+    s = text[max(0, start - EVIDENCE_CONTEXT):end + EVIDENCE_CONTEXT]
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _date_regexes(value: str) -> list[str]:
+    """YYYY-MM[-DD] が本文に書かれうる形（西暦・令和・平成、区切り - / . 年 月）。照合は _fold 後の本文に対して行う。"""
+    parts = [int(x) for x in value.split("-")]
+    y, m = parts[0], parts[1]
+    d = parts[2] if len(parts) > 2 else None
+    years = [str(y)]
+    if y >= 2019:
+        r = y - 2018
+        years += [f"令和\\s*{r}", f"r\\s*{r}"] + (["令和\\s*元"] if r == 1 else [])
+    if 1989 <= y <= 2019:
+        h = y - 1988
+        years += [f"平成\\s*{h}", f"h\\s*{h}"] + (["平成\\s*元"] if h == 1 else [])
+    full = "(?<![0-9a-z])(?:" + "|".join(years) + f")\\s*[-/.年]\\s*0?{m}"
+    if d is None:
+        return [full + "(?![0-9])"]
+    return [full + f"\\s*[-/.月]\\s*0?{d}(?![0-9])",
+            f"(?<![0-9]){y:04d}{m:02d}{d:02d}(?![0-9])",          # 20240301
+            f"(?<![0-9])0?{m}\\s*月\\s*0?{d}\\s*日"]     # 年の無い「5月12日」（年は前後の文脈から）
+
+
+def title_terms(title: str) -> list[str]:
+    """提案名の語（区切りで分けた2文字以上。数字・日付だけのものは除く。重複なし・最大8語）。"""
+    out, seen = [], set()
+    for seg in _TERM_SPLIT.split(title or ""):
+        key = _fold(seg)
+        if len(seg) < 2 or _TERM_NUMERIC.fullmatch(key):
+            continue
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(seg)
+        if len(out) >= EVIDENCE_MAX_TERMS:
+            break
+    return out
+
+
+def name_evidence(title: str, date: str | None, text: str) -> dict:
+    """LLM の提案名の根拠。本文（text）に、提案の日付（YYYY-MM[-DD]）と語が実在するかをコードで確かめる。
+    本文が短い（画像・スキャン）なら {"checked": False}。見つかったものは位置（本文の何文字目か）と前後の抜き出し付き。"""
+    if len((text or "").strip()) < EVIDENCE_MIN_TEXT:
+        return {"checked": False}
+    ft = _fold(text)
+    ev = {"checked": True, "date": None, "terms": []}
+    if date:
+        hit = None
+        for pat in _date_regexes(date):
+            hit = re.search(pat, ft)
+            if hit:
+                break
+        ev["date"] = ({"value": date, "found": True, "offset": hit.start(), "excerpt": _excerpt(text, hit.start(), hit.end())}
+                      if hit else {"value": date, "found": False})
+    for t in title_terms(title):
+        k = ft.find(_fold(t))
+        ev["terms"].append({"text": t, "found": True, "offset": k, "excerpt": _excerpt(text, k, k + len(t))}
+                           if k >= 0 else {"text": t, "found": False})
+    return ev
+
+
+def finalize(items: list[Item], cfg=None, snippets: dict | None = None):
     """LLM結果を取り込み、最終の提案フォルダ・提案名を確定。同じ提案名は _2, _3 … を付けて区別する。
-    cfg を渡すと、役割名（roles）と unsure_title_pattern を設定から読む（省略時は日本語の既定）。"""
+    cfg を渡すと、役割名（roles）と unsure_title_pattern を設定から読む（省略時は日本語の既定）。
+    snippets（相対パス → 本文）を渡すと、LLM の提案名の日付・語を本文と照合し、evidence と理由に残す（#25。名前は変えない）。"""
     RL = roles(cfg)
     unsure = re.compile((cfg or {}).get("unsure_title_pattern") or UNSURE.pattern)
+    snippets = snippets or {}
     for it in items:
         L = it.llm or {}
         lt = L.get("theme")
@@ -381,7 +467,13 @@ def finalize(items: list[Item], cfg=None):
                     it.year = date[:4]
                 else:
                     it.new_name = f"{title}{it.ext}"
+                    date = ""
                 it.name_source = "LLM"
+                it.evidence = name_evidence((L.get("title") or "").strip(), date or None, snippets.get(it.rel, ""))
+                if it.evidence["checked"]:
+                    # 理由に書くのは日付だけ（語は「運動会のお知らせ」のような言い換えが多く、見つからないのが普通。evidence に残す）
+                    if it.evidence["date"] and not it.evidence["date"]["found"]:
+                        it.reasons.append(tr("why.date_unverified", date=date))
         if not it.theme:
             it.theme = RL["other"]
     # 提案名の重複：提案先フォルダ（年\テーマ）ごとに見て、2件目以降に _2, _3 … を付ける

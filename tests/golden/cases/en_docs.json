@@ -185,7 +185,30 @@
     "new_name": "2023-11-20_Meeting_minutes_2023.docx",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2023-11-20",
+      "found": true,
+      "offset": 16,
+      "excerpt": "eeting minutes 2023-11-20 annual meeting"
+     },
+     "terms": [
+      {
+       "text": "Meeting",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Meeting minutes 2023-1"
+      },
+      {
+       "text": "minutes",
+       "found": true,
+       "offset": 8,
+       "excerpt": "Meeting minutes 2023-11-20 ann"
+      }
+     ]
+    }
    },
    {
     "path": "download.pdf",
@@ -201,7 +224,30 @@
     "new_name": "2024-02-14_Medical_receipt_2024.pdf",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2024-02-14",
+      "found": true,
+      "offset": 16,
+      "excerpt": "edical receipt 2024-02-14 hospital insur"
+     },
+     "terms": [
+      {
+       "text": "Medical",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Medical receipt 2024-0"
+      },
+      {
+       "text": "receipt",
+       "found": true,
+       "offset": 8,
+       "excerpt": "Medical receipt 2024-02-14 hos"
+      }
+     ]
+    }
    },
    {
     "path": "empty.docx",
@@ -233,7 +279,24 @@
     "new_name": "2024-03-01_Invoice_2024-03-01_E.pdf",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2024-03-01",
+      "found": true,
+      "offset": 8,
+      "excerpt": "Invoice 2024-03-01 Electric compa"
+     },
+     "terms": [
+      {
+       "text": "Invoice",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Invoice 2024-03-01 Ele"
+      }
+     ]
+    }
    },
    {
     "path": "slides.pptx",

@@ -164,7 +164,30 @@
     "new_name": "2023-11-20_議事録_2023-11-20_定例会議_.docx",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2023-11-20",
+      "found": true,
+      "offset": 4,
+      "excerpt": "議事録 2023-11-20 定例会議 決定事項 町内会"
+     },
+     "terms": [
+      {
+       "text": "議事録",
+       "found": true,
+       "offset": 0,
+       "excerpt": "議事録 2023-11-20 定例会"
+      },
+      {
+       "text": "定例会議",
+       "found": true,
+       "offset": 15,
+       "excerpt": "議事録 2023-11-20 定例会議 決定事項 町内会 総会"
+      }
+     ]
+    }
    },
    {
     "path": "download.pdf",
@@ -180,7 +203,24 @@
     "new_name": "2024-03-01_Invoice_2024-03-01_H.pdf",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2024-03-01",
+      "found": true,
+      "offset": 8,
+      "excerpt": "Invoice 2024-03-01 Hospital medic"
+     },
+     "terms": [
+      {
+       "text": "Invoice",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Invoice 2024-03-01 Hos"
+      }
+     ]
+    }
    },
    {
     "path": "empty.docx",
@@ -244,7 +284,24 @@
     "new_name": "2024-03-01_Meeting_2024-03-01_a.pdf",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2024-03-01",
+      "found": true,
+      "offset": 8,
+      "excerpt": "Meeting 2024-03-01 annual general"
+     },
+     "terms": [
+      {
+       "text": "Meeting",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Meeting 2024-03-01 ann"
+      }
+     ]
+    }
    }
   ]
  },

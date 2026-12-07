@@ -104,6 +104,33 @@ fn has_card_number_matches_python() {
 }
 
 #[test]
+fn title_terms_matches_python() {
+    for c in vectors()["title_terms"].as_array().unwrap() {
+        let t = s(&c["title"]);
+        let want: Vec<String> = c["out"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| s(x).to_string())
+            .collect();
+        assert_eq!(seiton_core::evidence::title_terms(t), want, "title={t:?}");
+    }
+}
+
+#[test]
+fn name_evidence_matches_python() {
+    for c in vectors()["name_evidence"].as_array().unwrap() {
+        let (t, x) = (s(&c["title"]), s(&c["text"]));
+        let d = c["date"].as_str();
+        assert_eq!(
+            seiton_core::evidence::name_evidence(t, d, x),
+            c["out"],
+            "title={t:?} date={d:?} text={x:?}"
+        );
+    }
+}
+
+#[test]
 fn category_matches_python() {
     for c in vectors()["category"].as_array().unwrap() {
         let e = s(&c["ext"]);

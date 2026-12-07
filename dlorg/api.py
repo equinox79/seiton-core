@@ -372,7 +372,7 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
         if k % 10 == 0 or k == len(targets):
             progress(f"      {k}/{len(targets)}")
         yield {"done": k, "total": len(targets), "current": it.rel.replace("\\", "/")}
-    rules.finalize(items, cfg)
+    rules.finalize(items, cfg, sn)
     unfinished = targets[done:] if cancelled else []
     for it in unfinished:                              # 中断で未判定のもの：動かさない（apply は「要確認」を見送る）
         it.verdict = "要確認"
@@ -419,7 +419,7 @@ def to_plan(items, extra, meta) -> dict:
     """items を言語非依存の計画JSON（dict）にする。形は schema/plan.schema.json。"""
     entries = []
     for it in sorted(items, key=lambda x: x.rel):
-        entries.append({
+        entries.append(e := {
             "path": it.rel.replace("\\", "/"),
             "type": "file",
             "category": it.cat,
@@ -435,6 +435,8 @@ def to_plan(items, extra, meta) -> dict:
             "sensitive": it.theme == rules.roles({"roles": meta.get("roles")})["sensitive"] or bool((it.llm or {}).get("is_sensitive")),
             "reasons": [r for r in it.reasons if r],
         })
+        if it.evidence:                                 # LLM の提案名だけ（#25。照合の結果。任意項目）
+            e["evidence"] = it.evidence
     for verdict, d, why in extra:
         entries.append({
             "path": d.replace("\\", "/"), "type": "folder", "category": "folder", "size": 0,

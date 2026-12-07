@@ -413,7 +413,8 @@ pub fn local_date(secs: f64) -> String {
 const UNSURE: &str = "内容未確認|内容不明|確認不可|判読不可|^不明|_不明|不明ファイル";
 
 /// LLM の答えを取り込み、最終の提案フォルダ・提案名を確定する。同じ提案名には `_2`, `_3` … を付ける。
-pub fn finalize(cfg: &Config, items: &mut [Item]) {
+/// `snippets`（相対パス → 本文）で、LLM の提案名の日付・語を本文と照合し、`evidence` と理由に残す（#25。名前は変えない）。
+pub fn finalize(cfg: &Config, items: &mut [Item], snippets: &HashMap<String, String>) {
     let lang = cfg.lang().to_string();
     let w = |key: &str| why(&lang, key, &[]);
     let rl = &cfg.roles;
@@ -451,15 +452,29 @@ pub fn finalize(cfg: &Config, items: &mut [Item]) {
             if unsure.is_match(title).unwrap_or(false) || l.confidence < 0.3 {
                 it.reasons.push(w("why.llm_unsure"));
             } else {
+                let raw_title = title;
                 let title = sanitize(title, &it.ext);
                 let date = l.doc_date.trim();
-                if date_ok.is_match(date).unwrap_or(false) {
+                let date = if date_ok.is_match(date).unwrap_or(false) {
                     it.new_name = format!("{date}_{title}{}", it.ext);
                     it.year = date.chars().take(4).collect();
+                    Some(date)
                 } else {
                     it.new_name = format!("{title}{}", it.ext);
-                }
+                    None
+                };
                 it.name_source = Some(NameSource::Llm);
+                let text = snippets.get(&it.rel).map_or("", String::as_str);
+                let ev = crate::evidence::name_evidence(raw_title, date, text);
+                // 理由に書くのは日付だけ（語は言い換えが多く、見つからないのが普通。evidence に残す）
+                if ev["date"]["found"] == serde_json::Value::Bool(false) {
+                    it.reasons.push(why(
+                        &lang,
+                        "why.date_unverified",
+                        &[("date", date.unwrap_or(""))],
+                    ));
+                }
+                it.evidence = Some(ev);
             }
         }
         if it.theme.is_empty() {

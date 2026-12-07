@@ -513,7 +513,36 @@
     "new_name": "2025-03-18_Pharmacy_receipt_Fil.txt",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2025-03-18",
+      "found": true,
+      "offset": 25,
+      "excerpt": "eceipt Filled: 2025-03-18 Item: allergy"
+     },
+     "terms": [
+      {
+       "text": "Pharmacy",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Pharmacy receipt Filled"
+      },
+      {
+       "text": "receipt",
+       "found": true,
+       "offset": 9,
+       "excerpt": "Pharmacy receipt Filled: 2025-0"
+      },
+      {
+       "text": "Fil",
+       "found": true,
+       "offset": 17,
+       "excerpt": "armacy receipt Filled: 2025-03-18"
+      }
+     ]
+    }
    },
    {
     "path": "readme_setup.txt",
@@ -643,7 +672,36 @@
     "new_name": "2025-05-12_Riverside_High_Schoo.txt",
     "name_source": "llm",
     "sensitive": false,
-    "reasons": []
+    "reasons": [],
+    "evidence": {
+     "checked": true,
+     "date": {
+      "value": "2025-05-12",
+      "found": true,
+      "offset": 58,
+      "excerpt": "Biology Date: 2025-05-12 Student: (blan"
+     },
+     "terms": [
+      {
+       "text": "Riverside",
+       "found": true,
+       "offset": 0,
+       "excerpt": "Riverside High School Mi"
+      },
+      {
+       "text": "High",
+       "found": true,
+       "offset": 10,
+       "excerpt": "Riverside High School Midterm"
+      },
+      {
+       "text": "Schoo",
+       "found": true,
+       "offset": 15,
+       "excerpt": "Riverside High School Midterm Exami"
+      }
+     ]
+    }
    },
    {
     "path": "school_trip_form.txt",
