@@ -61,6 +61,20 @@ seiton learn --adopt
 - Sensitive files (marked `sensitive` in the plan, or corrected to the sensitive theme) have no text recorded and never become few-shot candidates. Records and candidates are personal (`*.local.*`) and never committed or bundled.
 - From other software, record with `api.record_correction(plan, path, {"theme": ...})` ([integration](integration.md#from-python)).
 
+## Natural-language rules (rules_text)
+Judgments with fuzzy boundaries that keywords cannot settle can be given to the LLM as written rules, in `config.local.json`:
+```json
+{"rules_text": ["Neighborhood association papers go to \"Home & housing\"",
+                "For receipts, use the payment date in the file name, not the issue date"]}
+```
+- The rules are appended to the end of the system prompt as a bulleted list under a heading, which tells the model to follow them when they conflict with the instructions above.
+- **Which to use**: put what can be said for certain (fixed words, sender names) in the [keyword dictionary](#writing-the-keyword-dictionary-guidelines-and-checking), and judgments that need meaning in natural-language rules. Keywords are decided before the LLM, so they win over rules.
+- Changing the rules changes the prompt version, so the LLM cache switches too. With no rules, the prompt does not change at all.
+- **They are never sent to cloud models** (same as personal prompts); they apply to local models only.
+- They have no effect on `--model mock` (keyword rules only).
+- After adding rules, score with `compare --gold-only` and compare with before. Small models may miss instructions when the rules get long; keep them short, one per line.
+- The Rust port handles them the same way.
+
 ## Language
 Set the language of the classification side in `config.local.json` or with an environment variable:
 ```json

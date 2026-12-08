@@ -137,6 +137,26 @@ pub struct Prompts {
     pub shots: Vec<Value>,
     /// 元の文字列（版の計算用。改行は LF にそろえてある）。
     pub raw: (String, String),
+    /// 自然言語ルール（`rules_text`。#19）。`system` の末尾に足してあり、版にも含める。
+    pub rules: Vec<String>,
+}
+
+/// 自然言語ルール（設定の `rules_text`。文字列 1 つか文字列の並び。空の項目は捨てる）。
+/// クラウドには使わない（呼び出し側が決める。[`Client`] はクラウドのとき足さない）。
+pub fn user_rules(cfg: &Config) -> Vec<String> {
+    let v = &cfg.value["rules_text"];
+    let items: Vec<&Value> = match v {
+        Value::Array(a) => a.iter().collect(),
+        Value::String(_) => vec![v],
+        _ => vec![],
+    };
+    items
+        .into_iter()
+        .filter_map(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .collect()
 }
 
 impl Prompts {
@@ -160,7 +180,24 @@ impl Prompts {
             system: system.replace("{{THEMES}}", &themes.join(sep)),
             shots,
             raw: (system, fewshot),
+            rules: vec![],
         })
+    }
+
+    /// システムプロンプトの末尾にルールを足す（Python 版の `llm.with_rules`）。空なら何も変えない。
+    pub fn with_rules(mut self, rules: Vec<String>, lang: &str) -> Prompts {
+        if rules.is_empty() {
+            return self;
+        }
+        let lines: Vec<String> = rules.iter().map(|r| format!("- {r}")).collect();
+        self.system = format!(
+            "{}\n\n{}\n{}\n",
+            self.system.trim_end_matches('\n'),
+            msg(lang, "llm.rules_heading", &[]),
+            lines.join("\n")
+        );
+        self.rules = rules;
+        self
     }
 
     /// 同梱の公開プロンプト（`ja` 以外は英語）。
@@ -238,6 +275,10 @@ pub fn prompt_version(cfg: &Config, prompts: &Prompts) -> String {
             m.insert(k.clone(), Value::String(msg(lang, k, &[])));
         }
         h.update(py_dumps_ascii(&Value::Object(m)).as_bytes());
+    }
+    if !prompts.rules.is_empty() {
+        let part = json!([msg(lang, "llm.rules_heading", &[]), prompts.rules]);
+        h.update(py_dumps(&part).as_bytes());
     }
     h.finalize()
         .iter()
@@ -536,6 +577,12 @@ impl Client {
         let prompts = match prompts {
             Some(p) if !cloud => p,
             _ => Prompts::bundled(&lang, &themes),
+        };
+        // 自然言語ルールは個人用の設定に書くもの。クラウドには送らない。
+        let prompts = if cloud || !prompts.rules.is_empty() {
+            prompts
+        } else {
+            prompts.with_rules(user_rules(cfg), &lang)
         };
         Client {
             name: name.to_string(),

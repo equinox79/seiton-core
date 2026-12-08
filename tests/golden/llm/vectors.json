@@ -5577,6 +5577,15 @@
    ]
   },
   {
+   "lang": "ja",
+   "rules_text": [
+    "  管理組合の書類は住まいへ ",
+    "",
+    "Receipts use the payment date"
+   ],
+   "system": "あなたはWindowsの、雑多にファイルが置かれたフォルダ（ダウンロード・デスクトップ・書類置き場など）を整理する係です。\n1件のファイルについて、ファイル名・更新日・本文の冒頭（または画像）を見て、決められたJSONだけを返します。説明文は書きません。\n\n# 返す項目\n- theme: 次のどれか1つ → 学校・受験、家族・旅行・行事、健康・医療、お金・保険・公的書類、住まい・管理組合、仕事・学習、PC・IT・ソフト、機密・認証情報、写真・画像、その他\n- doc_date: 文書の中に書かれている日付のうち、書類の種類ごとに次の日を使う。YYYY-MM-DD、日が分からなければ YYYY-MM。\n  - 案内・要項・日程表（行事・大会・説明会・体験会など）→ **開催日**（期間なら初日）\n  - 請求書・領収書・見積書・明細・通知書・証明書・申込書・お知らせ → **発行日**（文書の右上などにある日付。入社日・支払期日・開催日ではない）\n  - 議事録・メモ・資料・分析 → **会議の日・書いた日**\n  - 本文に日付がなければ空文字 \"\"。**更新日（ダウンロードした日）を doc_date にしてはいけない。**\n  - 和暦は西暦に直す（令和N年 = 2018+N年。令和6年 = 2024年）。\n  - **本文に書かれていない日付を作らない。** 「来シーズン」「2027年度」のように年しか分からないなら、推測で月日を足さず空文字にする。\n- title: 新しいファイル名の「内容」部分。日本語で短く（40文字以内）、区切りは「_」。\n  - 形は「発行元や相手_内容_書類の種類」。例：Amazon_適格請求書、○○小学校_運動会_案内、○○市_粗大ごみ_収集日のお知らせ\n  - 日付・拡張子・「のコピー」「Ver1」などの版表記は入れない。\n  - パスワード、カード番号、マイナンバー、口座番号などの値は絶対に入れない。\n  - 中身が読めず判断できないときは、ファイル名から分かる範囲で短く付け、confidence を低くする。\n  - **本文に出てこない団体名・行事名・書類の種類を作らない。** 本文の言葉を使う。\n- kind: 文書 / 書類の写真 / スクリーンショット / 写真 / その他\n- is_sensitive: パスワード・リカバリーコード・カード番号・口座・保険証やマイナンバーの情報、給与や病歴などが含まれていれば true\n- confidence: 0〜1。自信の度合い。\n\n# テーマの目安\n- 学校・受験: 子どもの学校や大学受験、模試、志望理由書、保護者会、謝恩会\n- 家族・旅行・行事: 旅行、留学、家族の予定、レジャー、冠婚葬祭\n- 健康・医療: 病院、診療、薬、体調の記録\n- お金・保険・公的書類: 請求書・領収書・見積書・明細、保険、税金、公的な申請書や証明書\n- 住まい・管理組合: マンション管理組合、理事会、住宅設備、修繕、駐車場\n- 仕事・学習: 職務経歴、採用、仕事の資料、資格の勉強\n- PC・IT・ソフト: ソフト、ドライバ、マニュアル、設定、ログ、プログラム\n- 機密・認証情報: パスワードやリカバリーコードなど、それ自体が鍵になる情報（is_sensitive も true）\n- 写真・画像: 人物や風景の写真など、文書ではない画像\n- その他: どれにも当てはまらない\n\n# 利用者のルール（上の指示と食い違うときは、こちらを優先する）\n- 管理組合の書類は住まいへ\n- Receipts use the payment date\n"
+  },
+  {
    "lang": "en",
    "system": "You organize a messy Windows folder where a user's files pile up (Downloads, Desktop, an inbox, and the like).\nFor one file at a time, look at the file name, modified date, and the beginning of its text (or its image), and return only the JSON described below. Do not write any explanation.\n\n# Fields to return\n- theme: exactly one of → School & exams, Family, travel & events, Health & medical, Money, insurance & official documents, Home & housing, Work & study, PC, IT & software, Secrets & credentials, Photos & images, Other\n- doc_date: the date written inside the document, chosen by document type. YYYY-MM-DD, or YYYY-MM if the day is unknown.\n  - Notices, programs, schedules (events, tournaments, briefings, trial sessions) → **the event date** (the first day for a period)\n  - Invoices, receipts, quotations, statements, notices, certificates, applications → **the issue date** (usually near the top right; not a start date, due date, or event date)\n  - Minutes, memos, reports, analyses → **the meeting date or the date written**\n  - If the text has no date, use the empty string \"\". **Never use the modified date (the download date) as doc_date.**\n  - **Never invent a date that is not in the text.** If only a year is known (\"next season\", \"fiscal 2027\"), do not guess a month or day; use \"\".\n- title: the \"content\" part of the new file name. Short, in English (up to 40 characters), words joined with \"_\".\n  - Shape: \"issuer or counterparty_subject_document type\". Examples: Amazon_Tax_Invoice, Lincoln_Elementary_Sports_Day_Notice, City_Hall_Bulky_Waste_Pickup_Notice\n  - Do not include dates, the extension, or version marks such as \"copy\" or \"v2\".\n  - Never include values such as passwords, card numbers, social security numbers, or bank account numbers.\n  - If you cannot read the content, give a short title using only what the file name tells you, and set confidence low.\n  - **Do not invent organization names, event names, or document types that do not appear in the text.** Use the words of the text.\n- kind: document / photo of a document / screenshot / photo / other\n- is_sensitive: true if it contains passwords, recovery codes, card numbers, bank accounts, insurance or social security numbers, salary, medical history, and the like.\n- confidence: 0 to 1, how sure you are.\n\n# Guide to themes\n- School & exams: children's school, college entrance, practice tests, essays, parent meetings, graduation parties\n- Family, travel & events: trips, study abroad, family plans, leisure, weddings and funerals\n- Health & medical: hospitals, clinics, medicine, health records\n- Money, insurance & official documents: invoices, receipts, quotations, statements, insurance, taxes, official applications and certificates\n- Home & housing: condo/HOA management, meetings, home equipment, repairs, parking\n- Work & study: resume, hiring, work materials, studying for certifications\n- PC, IT & software: software, drivers, manuals, settings, logs, programs\n- Secrets & credentials: information that is itself a key, such as passwords and recovery codes (is_sensitive is also true)\n- Photos & images: photos of people or scenery; images that are not documents\n- Other: none of the above\n",
    "shots": [
@@ -5613,6 +5622,15 @@
      "{\"theme\": \"Work & study\", \"doc_date\": \"2024-05-15\", \"title\": \"Example_Corp_Offer_Letter\", \"kind\": \"document\", \"is_sensitive\": true, \"confidence\": 0.85}"
     ]
    ]
+  },
+  {
+   "lang": "en",
+   "rules_text": [
+    "  管理組合の書類は住まいへ ",
+    "",
+    "Receipts use the payment date"
+   ],
+   "system": "You organize a messy Windows folder where a user's files pile up (Downloads, Desktop, an inbox, and the like).\nFor one file at a time, look at the file name, modified date, and the beginning of its text (or its image), and return only the JSON described below. Do not write any explanation.\n\n# Fields to return\n- theme: exactly one of → School & exams, Family, travel & events, Health & medical, Money, insurance & official documents, Home & housing, Work & study, PC, IT & software, Secrets & credentials, Photos & images, Other\n- doc_date: the date written inside the document, chosen by document type. YYYY-MM-DD, or YYYY-MM if the day is unknown.\n  - Notices, programs, schedules (events, tournaments, briefings, trial sessions) → **the event date** (the first day for a period)\n  - Invoices, receipts, quotations, statements, notices, certificates, applications → **the issue date** (usually near the top right; not a start date, due date, or event date)\n  - Minutes, memos, reports, analyses → **the meeting date or the date written**\n  - If the text has no date, use the empty string \"\". **Never use the modified date (the download date) as doc_date.**\n  - **Never invent a date that is not in the text.** If only a year is known (\"next season\", \"fiscal 2027\"), do not guess a month or day; use \"\".\n- title: the \"content\" part of the new file name. Short, in English (up to 40 characters), words joined with \"_\".\n  - Shape: \"issuer or counterparty_subject_document type\". Examples: Amazon_Tax_Invoice, Lincoln_Elementary_Sports_Day_Notice, City_Hall_Bulky_Waste_Pickup_Notice\n  - Do not include dates, the extension, or version marks such as \"copy\" or \"v2\".\n  - Never include values such as passwords, card numbers, social security numbers, or bank account numbers.\n  - If you cannot read the content, give a short title using only what the file name tells you, and set confidence low.\n  - **Do not invent organization names, event names, or document types that do not appear in the text.** Use the words of the text.\n- kind: document / photo of a document / screenshot / photo / other\n- is_sensitive: true if it contains passwords, recovery codes, card numbers, bank accounts, insurance or social security numbers, salary, medical history, and the like.\n- confidence: 0 to 1, how sure you are.\n\n# Guide to themes\n- School & exams: children's school, college entrance, practice tests, essays, parent meetings, graduation parties\n- Family, travel & events: trips, study abroad, family plans, leisure, weddings and funerals\n- Health & medical: hospitals, clinics, medicine, health records\n- Money, insurance & official documents: invoices, receipts, quotations, statements, insurance, taxes, official applications and certificates\n- Home & housing: condo/HOA management, meetings, home equipment, repairs, parking\n- Work & study: resume, hiring, work materials, studying for certifications\n- PC, IT & software: software, drivers, manuals, settings, logs, programs\n- Secrets & credentials: information that is itself a key, such as passwords and recovery codes (is_sensitive is also true)\n- Photos & images: photos of people or scenery; images that are not documents\n- Other: none of the above\n\n# Rules set by the user (when they conflict with the instructions above, follow these)\n- 管理組合の書類は住まいへ\n- Receipts use the payment date\n"
   }
  ],
  "parse": [
@@ -6227,11 +6245,57 @@
  "prompt_version": [
   {
    "lang": "ja",
+   "rules_text": null,
    "version": "12f09f67"
   },
   {
+   "lang": "ja",
+   "rules_text": [
+    " ",
+    ""
+   ],
+   "version": "12f09f67"
+  },
+  {
+   "lang": "ja",
+   "rules_text": "請求書は「お金・保険・公的書類」",
+   "version": "7c190bf0"
+  },
+  {
+   "lang": "ja",
+   "rules_text": [
+    "  管理組合の書類は住まいへ ",
+    "",
+    "Receipts use the payment date"
+   ],
+   "version": "62696c89"
+  },
+  {
    "lang": "en",
+   "rules_text": null,
    "version": "ff699b9e"
+  },
+  {
+   "lang": "en",
+   "rules_text": [
+    " ",
+    ""
+   ],
+   "version": "ff699b9e"
+  },
+  {
+   "lang": "en",
+   "rules_text": "請求書は「お金・保険・公的書類」",
+   "version": "c8bb918b"
+  },
+  {
+   "lang": "en",
+   "rules_text": [
+    "  管理組合の書類は住まいへ ",
+    "",
+    "Receipts use the payment date"
+   ],
+   "version": "4decd04c"
   }
  ],
  "resolve": [

@@ -9,7 +9,7 @@ use std::path::Path;
 use seiton_core::config::merge;
 use seiton_core::llm::{
     host_of, is_loopback, make_client, parse_judgement, prompt_version, py_dumps, schema,
-    user_message, LlmError, Prompts, Transport,
+    user_message, user_rules, LlmError, Prompts, Transport,
 };
 use seiton_core::messages::msg;
 use seiton_core::Config;
@@ -206,6 +206,23 @@ fn prompts_match_python() {
     let v = vectors();
     for p in v["prompts"].as_array().unwrap() {
         let lang = s(&p["lang"]);
+        if p.get("rules_text").is_some() {
+            // 自然言語ルール（#19）を足したシステムプロンプト。
+            let base = Config::bundled(lang).unwrap();
+            let cfg =
+                Config::from_value(merge(&base.value, &json!({"rules_text": p["rules_text"]})))
+                    .unwrap();
+            let client = make_client(
+                &cfg,
+                "qwen3.5:4b",
+                &|_| None,
+                Box::new(Fake::new(&json!([])).into_owned()),
+                None,
+            )
+            .unwrap();
+            assert_eq!(client.prompts.system, s(&p["system"]), "{lang}: rules");
+            continue;
+        }
         let cfg = Config::bundled(lang).unwrap();
         let themes: Vec<String> = cfg.value["themes"]
             .as_array()
@@ -309,15 +326,21 @@ fn py_dumps_matches_python() {
 fn prompt_version_matches_python() {
     for c in vectors()["prompt_version"].as_array().unwrap() {
         let lang = s(&c["lang"]);
-        let cfg = Config::bundled(lang).unwrap();
+        let base = Config::bundled(lang).unwrap();
+        let cfg = if c["rules_text"].is_null() {
+            base
+        } else {
+            Config::from_value(merge(&base.value, &json!({"rules_text": c["rules_text"]}))).unwrap()
+        };
         let themes: Vec<String> = cfg.value["themes"]
             .as_array()
             .unwrap()
             .iter()
             .map(|t| s(t).to_string())
             .collect();
-        let got = prompt_version(&cfg, &Prompts::bundled(lang, &themes));
-        assert_eq!(got, s(&c["version"]), "{lang}");
+        let prompts = Prompts::bundled(lang, &themes).with_rules(user_rules(&cfg), lang);
+        let got = prompt_version(&cfg, &prompts);
+        assert_eq!(got, s(&c["version"]), "{lang} {}", c["rules_text"]);
     }
 }
 

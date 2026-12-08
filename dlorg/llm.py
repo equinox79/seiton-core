@@ -67,6 +67,24 @@ def load_prompt(themes, public=False, lang=None):
     return sysmsg, shots
 
 
+def user_rules(cfg: dict, public: bool = False) -> list[str]:
+    """自然言語ルール（`rules_text`。#19）。空の項目は捨てる。public=True（クラウド）では使わない
+    （個人用の設定に書くものなので、個人用のプロンプトと同じく外へ送らない）。"""
+    if public:
+        return []
+    rules = cfg.get("rules_text") or []
+    if isinstance(rules, str):
+        rules = [rules]
+    return [r.strip() for r in rules if isinstance(r, str) and r.strip()]
+
+
+def with_rules(sysmsg: str, rules: list[str], lang=None) -> str:
+    """システムプロンプトの末尾にルールを足す。ルールが無ければ一字も変えない（キャッシュ・同意の指紋を保つ）。"""
+    if not rules:
+        return sysmsg
+    return sysmsg.rstrip("\n") + "\n\n" + tr_in(lang, "llm.rules_heading") + "\n" + "\n".join(f"- {r}" for r in rules) + "\n"
+
+
 def user_message(name, mtime_date, cat, text, has_image, lang=None):
     """1件ぶんの問い合わせ文。枠組みの言葉は lang（テーマ・プロンプトと同じ言語）。ja は従来と同じ文面。"""
     parts = [tr_in(lang, "prompt.name", v=name), tr_in(lang, "prompt.modified", v=mtime_date), tr_in(lang, "prompt.type", v=cat)]
@@ -177,6 +195,7 @@ class Client:
         self.allow_images = bool(pcfg.get("allow_images", not cloud))   # 画像はクラウドでは別スイッチ（既定は送らない）
         self.public_prompts = cloud                # クラウドには個人用プロンプト・few-shot を送らない
         self.sysmsg, self.shots = load_prompt(self.themes, public=cloud, lang=cfg.get("language"))
+        self.sysmsg = with_rules(self.sysmsg, user_rules(cfg, cloud), cfg.get("language"))
         self.lang = cfg.get("language") or "ja"
         self.schema = schema(self.themes, kinds=cfg.get("kinds"), lang=self.lang)
         self.key_env = pcfg.get("api_key_env", "")

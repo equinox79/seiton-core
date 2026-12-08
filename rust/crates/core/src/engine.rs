@@ -119,7 +119,8 @@ impl Classifier for Mock<'_> {
             .unwrap_or_default();
         Some(crate::llm::prompt_version(
             self.cfg,
-            &crate::llm::Prompts::bundled(self.cfg.lang(), &themes),
+            &crate::llm::Prompts::bundled(self.cfg.lang(), &themes)
+                .with_rules(crate::llm::user_rules(self.cfg), self.cfg.lang()),
         ))
     }
 }

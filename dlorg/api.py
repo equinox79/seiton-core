@@ -139,6 +139,9 @@ def prompt_version(cfg: dict, public: bool = False) -> str:
     h.update(json.dumps([cfg["themes"], cfg["llm"], cfg.get("kinds")], ensure_ascii=False).encode())
     if lang and lang != "ja":              # 問い合わせ文の枠組みもキャッシュの版に含める（ja は従来のまま＝既存のキャッシュを使い続ける）
         h.update(json.dumps({k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("prompt.")}).encode())
+    rules = llm.user_rules(cfg, public)
+    if rules:                              # 自然言語ルール（#19）。無ければ従来の版のまま
+        h.update(json.dumps([messages.tr_in(lang, "llm.rules_heading"), rules], ensure_ascii=False).encode())
     return h.hexdigest()[:8]
 
 

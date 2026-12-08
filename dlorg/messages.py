@@ -196,6 +196,8 @@ JA = {
     "llm.key_env_required": "providers.{name}.api_key_env（APIキーを入れた環境変数名）が必要です",
     "llm.prompts_public": "公開用のみ",
     "llm.prompts_personal": "個人用を含む（ローカルのみ）",
+    # 自然言語ルール（rules_text。#19）の見出し。システムプロンプトの末尾に付く（変えると版が変わる）
+    "llm.rules_heading": "# 利用者のルール（上の指示と食い違うときは、こちらを優先する）",
     # Apple Intelligence（Rust 版だけ。#31）
     "llm.apple_not_macos": "プロバイダ {name}（Apple Intelligence）は macOS でだけ使えます",
     "llm.apple_unavailable": "Apple Intelligence を使えません（{reason}）",
@@ -555,6 +557,8 @@ EN = {
     "llm.key_env_required": "providers.{name}.api_key_env (the name of the environment variable holding the API key) is required",
     "llm.prompts_public": "public only",
     "llm.prompts_personal": "includes personal prompts (local only)",
+    # Heading of the natural-language rules (rules_text, #19), appended to the system prompt
+    "llm.rules_heading": "# Rules set by the user (when they conflict with the instructions above, follow these)",
     # Apple Intelligence (Rust port only, #31)
     "llm.apple_not_macos": "Provider {name} (Apple Intelligence) is available only on macOS",
     "llm.apple_unavailable": "Apple Intelligence is not available ({reason})",

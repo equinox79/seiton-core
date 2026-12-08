@@ -156,6 +156,10 @@ def prompts_vectors():
             cfg = _config(lang)
             c = llm.make_client(cfg, "qwen3.5:4b")
             out.append({"lang": lang, "system": c.sysmsg, "shots": [list(p) for p in c._shot_pairs()]})
+            # 自然言語ルールを足したシステムプロンプト（few-shot は変わらない）
+            rules = RULES_CASES[-1]
+            c = llm.make_client(_config(lang, {"rules_text": rules}), "qwen3.5:4b")
+            out.append({"lang": lang, "rules_text": rules, "system": c.sysmsg})
     return out
 
 
@@ -205,20 +209,28 @@ def dumps_vectors():
 def prompt_version_vectors():
     """prompt_version（キャッシュ名の版）。改行は LF にそろえて計算する（CRLF で checkout した手元と CI で、同じ値にするため）。
     Rust 版もそろえて計算する。api.prompt_version と違うのは、CRLF の checkout のときだけ。"""
-    from dlorg import messages, paths
+    from dlorg import llm, messages, paths
     out = []
     for lang in ("ja", "en"):
-        with _isolated(lang):
-            cfg = _config(lang)
-            h = hashlib.sha1()
-            for p in (paths.public("prompts", "system.md", lang=lang), paths.public("prompts", "fewshot.jsonl", lang=lang)):
-                with open(p, "rb") as f:
-                    h.update(f.read().replace(b"\r\n", b"\n"))
-            h.update(json.dumps([cfg["themes"], cfg["llm"], cfg.get("kinds")], ensure_ascii=False).encode())
-            if lang != "ja":
-                h.update(json.dumps({k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("prompt.")}).encode())
-            out.append({"lang": lang, "version": h.hexdigest()[:8]})
+        for rules in RULES_CASES:
+            with _isolated(lang):
+                cfg = _config(lang, {"rules_text": rules} if rules is not None else None)
+                h = hashlib.sha1()
+                for p in (paths.public("prompts", "system.md", lang=lang), paths.public("prompts", "fewshot.jsonl", lang=lang)):
+                    with open(p, "rb") as f:
+                        h.update(f.read().replace(b"\r\n", b"\n"))
+                h.update(json.dumps([cfg["themes"], cfg["llm"], cfg.get("kinds")], ensure_ascii=False).encode())
+                if lang != "ja":
+                    h.update(json.dumps({k: messages.tr_in(lang, k) for k in sorted(messages.EN) if k.startswith("prompt.")}).encode())
+                kept = llm.user_rules(cfg)
+                if kept:
+                    h.update(json.dumps([messages.tr_in(lang, "llm.rules_heading"), kept], ensure_ascii=False).encode())
+                out.append({"lang": lang, "rules_text": rules, "version": h.hexdigest()[:8]})
     return out
+
+
+# 自然言語ルール（rules_text。#19）の場合分け：無し／空だけ／文字列1つ／並び（前後の空白・空の項目を含む）
+RULES_CASES = (None, [" ", ""], "請求書は「お金・保険・公的書類」", ["  管理組合の書類は住まいへ ", "", "Receipts use the payment date"])
 
 
 def resolve_vectors():
