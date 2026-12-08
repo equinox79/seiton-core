@@ -54,6 +54,12 @@ pub struct Plan {
     pub llm_unfinished: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub llm_errors: Option<u64>,
+    /// 疎通確認で LLM を使えなかった理由（このときはルールだけで判定した, #34）。使えたときは無い。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub llm_unavailable: Option<String>,
+    /// `llm_unavailable` のとき、LLM の答えなしでルールだけで判定した件数（`llm_targets` に含まない）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub llm_offline: Option<u64>,
     /// `dest_dir` の形。既定（`{year}/{theme}`）のときは無い。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dest_template: Option<String>,
@@ -297,8 +303,15 @@ pub fn plan_folder_ctl(
             )
         })
         .collect();
+    // 問い合わせる対象があるときだけ疎通を確かめる。使えなければルールだけで判定する（#34）。
+    let unavailable = if targets.is_empty() {
+        None
+    } else {
+        classifier.unavailable()
+    };
     classifier.prepare(&pairs)?;
-    let (mut done, mut skipped, mut errors, mut cancelled) = (0usize, 0u64, 0u64, false);
+    let (mut done, mut skipped, mut errors, mut offline, mut cancelled) =
+        (0usize, 0u64, 0u64, 0u64, false);
     for (n, &k) in targets.iter().enumerate() {
         if ctl.cancel.is_some_and(|c| c()) {
             cancelled = true;
@@ -320,6 +333,12 @@ pub fn plan_folder_ctl(
         };
         match answer {
             Answer::None => {}
+            Answer::Offline => {
+                offline += 1;
+                items[k]
+                    .reasons
+                    .push(why(&lang, "api.llm_offline_reason", &[]));
+            }
             Answer::Ok(l) => items[k].llm = Some(l),
             Answer::Skipped(why) => {
                 skipped += 1;
@@ -443,11 +462,13 @@ pub fn plan_folder_ctl(
         images: Some(options.images),
         limit: Some(options.limit as u64),
         seconds: Some((t0.elapsed().as_secs_f64() * 10.0).round() / 10.0),
-        llm_targets: Some(done as u64 - skipped),
+        llm_targets: Some(done as u64 - skipped - offline),
         llm_skipped: Some(skipped),
         cancelled: Some(cancelled),
         llm_unfinished: Some(unfinished as u64),
         llm_errors: Some(errors),
+        llm_offline: unavailable.is_some().then_some(offline),
+        llm_unavailable: unavailable,
         dest_template: (template != DEST_TEMPLATE).then_some(template),
         summary,
         entries,

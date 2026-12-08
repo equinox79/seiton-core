@@ -55,7 +55,7 @@ The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schem
 | 1 | Partial failure (some moves failed / some files could not be restored), or an unexpected error in `run` |
 | 2 | Usage error |
 | 3 | Input or settings error (unreadable plan/log/folder, provider misconfigured). With `--json`, stdout gets `{"error": {"code": 3, "message": "..."}}` |
-| 4 | Could not reach the LLM (every query failed; the plan is still written) |
+| 4 | Could not reach the LLM (every query failed; the plan is still written). When the check before querying already finds the LLM unavailable, the rules alone are used and the code is 0 (see [When the LLM is not available](#when-the-llm-is-not-available-rules-only)); `--require-llm` keeps the old behaviour |
 | 5 | Sending to a cloud LLM was not confirmed (nothing was sent) |
 | 130 | `plan` was interrupted with Ctrl+C. The first press stops after the current file and writes the plan so far (`cancelled: true`); the second quits at once. Unjudged files are `review`, which `apply` leaves alone |
 
@@ -68,6 +68,15 @@ The shapes are `schema/plan.schema.json`, `schema/result.schema.json` and `schem
 - **Destination layout**: `apply.dest_template` (per profile: `profiles.<name>.dest_template`) sets the folders inside `_organized`. Default `{year}/{theme}`; available fields `{year}` `{theme}` `{category}` (e.g. `{theme}/{year}`, `{category}`). `..` or absolute paths are config errors (exit code 3). A plan made with a non-default layout carries `dest_template`.
 - **Evidence for proposed names (`evidence`)**: entries named by the LLM (`name_source` = `llm`) carry the result of a **code check** of whether the proposed date and words actually appear in the text (`checked`, `date` = `{value, found, offset, excerpt}`, `terms` = per word `{text, found, offset, excerpt}`; `offset` is the character position in the text given to the LLM). Files with no text (images, scans) get `checked: false`. A date not found in the text is also noted in `reasons`. The name itself is not changed, so how to show confidence or ask for review is up to the caller (words are often paraphrased, so a missing word is not added to `reasons`).
 - **Whether the content could be read (`content`)**: entries for files directly in the target carry `content`, the result of reading their text (files inside subfolders and folder entries do not). Callers can use it to show "the content could not be read". See [Reading content](#reading-content-formats-encodings-ocr) below.
+
+## When the LLM is not available (rules only)
+So that a plan can be made with zero setup (Ollama not installed or not running), `plan`, `run`, `serve`, MCP and the Rust version check the LLM once before querying (for Ollama, `/api/tags`, including whether the model is there; the wait is `schedule.health_timeout_sec`, default 3 seconds). If it is not available, nothing is queried and **only the rules (keywords) are used** (#34).
+- The plan carries `llm_unavailable` (why) and `llm_offline` (how many files were judged by the rules only). Neither is present when the LLM was available, so such plans look exactly as before. The affected entries get "Judged by the rules only, because the LLM was not available" in `reasons`, and the HTML report shows a notice at the top.
+- Cached answers are still used (counted in `llm_targets`, not in `llm_offline`).
+- The exit code is 0 (the CLI prints a note to stderr). `run` writes the reason into the target's `reason` and the status stays `ok`.
+- **To keep the old behaviour (fail when the LLM is not available)**: `--require-llm` on the CLI, or `"llm": {"require": true}` in the settings. Then nothing is checked, every query is tried, and if all fail the exit code is 4; `run` does nothing and is `skipped`.
+- Cloud providers are not checked (no access to the destination just to check). `compare` always needs the LLM, so it never scores a rules-only plan.
+- Accuracy drops to the rules-only baseline (like `--model mock`). Start Ollama and plan again to let the LLM decide themes and names.
 
 ## Reading content (formats, encodings, OCR)
 Text extraction is owned by the core (`dlorg/extract.py`; `extract.rs` in the Rust port). Applications embedding it should use the plan's `content` instead of keeping their own reader.

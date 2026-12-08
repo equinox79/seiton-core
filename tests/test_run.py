@@ -175,11 +175,35 @@ def test_unknown_profile_is_a_settings_error(cfg, two, outd):
 
 
 # ---------- LLM が止まっている ----------
-def test_run_does_nothing_when_llm_is_down(cfg, folder, outd, monkeypatch):
+def required(cfg):
+    """llm.require: true（LLM を使えないときはルールだけにしない。#34 より前の動き）。"""
+    c = copy.deepcopy(cfg)
+    c["llm"]["require"] = True
+    return c
+
+
+def test_run_judges_by_rules_only_when_llm_is_down(cfg, folder, outd, monkeypatch):
+    use(monkeypatch, Fake(health=(False, "Ollama に接続できない（http://127.0.0.1:11434）"),
+                          classify=lambda: pytest.fail("使えないと分かった LLM に問い合わせた")))
+    before = files(folder)
+    rec = runner.run(cfg, folder, "qwen3.5:4b", out_dir=outd)
+    assert rec["status"] == "ok" and rec["exit_code"] == 0
+    jsonschema.validate(rec, RUN_SCHEMA)
+    t = rec["targets"][0]
+    assert t["status"] == "ok" and "ルールだけで判定" in t["reason"] and "接続できない" in t["reason"]
+    assert files(folder) == before
+    with open(t["plan"], encoding="utf-8") as f:
+        plan = json.load(f)
+    assert plan["llm_unavailable"].startswith("Ollama に接続できない") and plan["llm_offline"] >= 1
+    with open(os.path.join(outd, "latest.html"), encoding="utf-8") as f:
+        assert "ルールだけで判定" in f.read()                         # レポートで分かる
+
+
+def test_run_does_nothing_when_llm_is_down_and_required(cfg, folder, outd, monkeypatch):
     use(monkeypatch, Fake(health=(False, "Ollama に接続できない（http://127.0.0.1:11434）")))
     monkeypatch.setattr(runner.api, "plan_items", lambda *a, **k: pytest.fail("LLM が止まっているのに計画を作った"))
     before = files(folder)
-    rec = runner.run(cfg, folder, "qwen3.5:4b", out_dir=outd)
+    rec = runner.run(required(cfg), folder, "qwen3.5:4b", out_dir=outd)
     assert rec["status"] == "skipped" and rec["exit_code"] == 0 and "接続できない" in rec["reason"]
     jsonschema.validate(rec, RUN_SCHEMA)
     assert files(folder) == before and not os.path.exists(os.path.join(outd, "runs"))
@@ -189,9 +213,12 @@ def test_run_does_nothing_when_llm_is_down(cfg, folder, outd, monkeypatch):
         assert json.load(f)["status"] == "skipped"
 
 
-def test_run_with_missing_model_is_skipped_with_pull_hint(cfg, folder, outd, monkeypatch):
+def test_run_with_missing_model_shows_pull_hint(cfg, folder, outd, monkeypatch):
     monkeypatch.setattr(llm, "_get_json", lambda *a, **k: {"models": [{"name": "other:7b"}]})
+    monkeypatch.setattr(llm, "_post_json", lambda *a, **k: pytest.fail("無いモデルに問い合わせた"))
     rec = runner.run(cfg, folder, "qwen3.5:4b", out_dir=outd)
+    assert rec["status"] == "ok" and "ollama pull qwen3.5:4b" in rec["targets"][0]["reason"]
+    rec = runner.run(required(cfg), folder, "qwen3.5:4b", out_dir=outd)
     assert rec["status"] == "skipped" and "ollama pull qwen3.5:4b" in rec["reason"]
 
 

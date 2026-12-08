@@ -11,7 +11,7 @@ claude.ai のチャットで設計・評価し、Claude Code で `apply` / API �
   2. **様々なローカルモデルに対応**（Ollama、OpenAI互換サーバー＝LM Studio / llama.cpp / vLLM など）。
   3. **設定すれば Claude API などクラウドも使える**（ただし下の「クラウドLLMの安全策」を守る）。
   4. このリポジトリ単体でも、付属の簡易CLIで使える。
-- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト456件（Rust 版の golden 照合を含む。ほかに skip 3）。LLM の提案名には本文との照合結果 `evidence` が付く（#25）。対象直下のファイルの行には中身を読めたか `content`（status：text / listing / empty / image / unsupported / error / unavailable。テキストは `encoding` も）が付く（#27。文字コードは BOM・UTF-16・末尾で切れた1文字を捨てる。OCR は持たない）（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
+- 現状：`plan`（計画JSON・HTML・CSV）、`apply`（既定は一覧のみ／`--execute` で移動）、`undo` まで実装済み。`plan --json -` / `apply --json` / `undo --json` と終了コードも定義済み。`--model` は `providers`（ollama / openai互換 / anthropic）で選ぶ。クラウドの安全策も実装済み。テスト464件（Rust 版の golden 照合を含む。ほかに skip 3）。LLM の提案名には本文との照合結果 `evidence` が付く（#25）。対象直下のファイルの行には中身を読めたか `content`（status：text / listing / empty / image / unsupported / error / unavailable。テキストは `encoding` も）が付く（#27。文字コードは BOM・UTF-16・末尾で切れた1文字を捨てる。OCR は持たない）（CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で通る。package / exe は Windows のみ）。`serve`（ローカルHTTP API。トークン認証・Host/Origin検査・apply は execute:true 明示）も実装済み。言語の設定化（`language: ja|en`、`roles`・`kinds`、`dlorg/data/locales/en/`）と英語 README も実装済み。複数の対象（`--target` 複数／`config.targets`）と対象ごとのプロファイル（`desktop` はショートカットと直下のフォルダを動かさない）も実装済み。`run`（定期実行：plan → dry-run → HTMLレポート。**ファイルは動かさない**）も実装済み。配布（`pip install .` / `dist\seiton.exe`）も対応済み。
 - GitHub：`equinox79/seiton-core`（Private）。MIT。CI は Windows / Ubuntu / macOS × Python 3.10・3.12 で `pytest`（package / exe は Windows のみ）。
 
 ## 実行環境
@@ -32,7 +32,7 @@ python organize.py compare --gold-only           # 正解データで採点（�
 python -m pytest -q                              # テスト
 ```
 他のソフトから：`from dlorg import api` → `api.plan()` / `api.plan_files()`（選んだ数件だけ。`serve` は `POST /classify`、#24）/ `api.apply_plan()` / `api.undo()`。計画の形は `schema/plan.schema.json`、`apply` / `undo` の結果は `schema/result.schema.json`。
-子プロセスで呼ぶなら `--json`（`plan` は `--json -`）。**標準出力はJSONだけ、進捗・表示は標準エラー**。終了コード：0 成功／1 一部失敗（apply の移動失敗・undo で戻せないもの。「見送り」は失敗ではない）／2 引数／3 入力エラー（`--json` のときは `{"error": {"code", "message"}}`）／4 LLM に接続できない（`plan`。全問い合わせが失敗。計画JSONは出る）／5 クラウド送信が未確認（何も送っていない）。プロバイダの設定ミスは 3。`main()` は終了コードを返す。
+子プロセスで呼ぶなら `--json`（`plan` は `--json -`）。**標準出力はJSONだけ、進捗・表示は標準エラー**。終了コード：0 成功／1 一部失敗（apply の移動失敗・undo で戻せないもの。「見送り」は失敗ではない）／2 引数／3 入力エラー（`--json` のときは `{"error": {"code", "message"}}`）／4 LLM に接続できない（`plan`。全問い合わせが失敗。計画JSONは出る。**#34 以降、問い合わせ前の疎通確認（`api.llm_unavailable`）で使えないと分かれば、問い合わせずにルールだけで判定して 0**＝計画に `llm_unavailable`・`llm_offline`、キャッシュの答えは使う。`--require-llm`／設定 `llm.require` で従来どおり。クラウドと compare は確かめない。Rust 版も同じ＝`Classifier::unavailable`・`Answer::Offline`）／5 クラウド送信が未確認（何も送っていない）。プロバイダの設定ミスは 3。`main()` は終了コードを返す。
 
 ## 構成
 | ファイル | 役割 |
@@ -40,7 +40,7 @@ python -m pytest -q                              # テスト
 | `dlorg/api.py` | **公開API（他のソフトはここだけ使う）**：`plan` / `plan_items` / `to_plan` / `save_plan` / `load_plan` / `plan_moves` / `apply_plan` / `undo`、設定読み込み（`load_config`、`.local` の重ね合わせ）、LLM問い合わせとキャッシュ |
 | `dlorg/server.py` | `seiton serve`：ローカルHTTP API。plan はジョブ（1本ずつ順に実行）。`openapi_spec()` が定義の元（`schema/openapi.json` と一致させる） |
 | `dlorg/mcp_server.py` | `seiton mcp`：MCP サーバー（標準入出力。SDK は任意の extras `[mcp]`、mcp 2.x の `MCPServer`）。道具は **plan / explain / apply_plan の3つだけ**（生の操作は出さない・増やすなら #21 の方針を確認）。`Service`（SDK 不要・テストはここ）＋`build_server`。計画は plan_id でサーバーが保持（書き換え不可）、exclude は減らす方向だけ、実行は同じ exclude の dry-run 後のみ・使い捨て、`--read-only`、クラウドは起動時の `--allow-cloud`（呼び出し側は決められない）。道具の説明・エラーは英語固定。標準出力はプロトコル専用 |
-| `dlorg/runner.py` | 定期実行 `run`（対象ごとに計画。1つが失敗しても続け、終了コードは最大）：LLM の疎通確認（`Client.health()`）→ plan → dry-run → `out/latest.html`・`last_run.json`・`runs/<時刻>/`。ロック（`out/run.lock`）と古い結果の整理。例外は投げず記録に残す。`schema/run.schema.json` |
+| `dlorg/runner.py` | 定期実行 `run`（対象ごとに計画。1つが失敗しても続け、終了コードは最大）：LLM が止まっていてもルールだけで計画する（理由は対象の `reason`。`llm.require` が真なら従来どおり疎通確認（`Client.health()`）で `skipped`）→ plan → dry-run → `out/latest.html`・`last_run.json`・`runs/<時刻>/`。ロック（`out/run.lock`）と古い結果の整理。例外は投げず記録に残す。`schema/run.schema.json` |
 | `organize.py` | 付属の簡易CLI（plan / compare / apply / undo）と採点。ロジックは持たず `api` を呼ぶ |
 | `dlorg/paths.py` | 置き場所の解決。公開データは `dlorg/data/`（`public()`）、個人用 `*.local.*` は `SEITON_HOME` → リポジトリ直下（clone 時）→ `%LOCALAPPDATA%\Seiton-core` の順に探す（`resolve()` / `local_file()`）。出力の既定は `out_dir()` |
 | `dlorg/messages.py` | CLI・API が人に見せるメッセージの日本語／英語カタログ（`tr()`）。新しい表示文は、ここにキーを足して日英両方を書く |

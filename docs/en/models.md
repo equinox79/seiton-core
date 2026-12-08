@@ -11,6 +11,8 @@
 | `claude` | The Anthropic provider with its default model (`claude-haiku-5-5`) |
 | `mock` | No LLM; keyword rules only |
 
+A plan can still be made when Ollama is not installed, not running, or the model is missing: the LLM is checked before querying, and if it is not available only the keyword rules are used (the plan carries `llm_unavailable`; exit code 0). To fail instead (exit code 4), use `--require-llm` or `"llm": {"require": true}` in the settings. See [When the LLM is not available](integration.md#when-the-llm-is-not-available-rules-only).
+
 Add your own server in `config.local.json`:
 ```json
 {"providers": {"llamacpp": {"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["my-model"]}}}

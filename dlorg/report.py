@@ -126,7 +126,7 @@ def write_csv(rows, path):
         w.writerows(rows)
 
 
-def write_plan_html(rows, path, title, subtitle, roles=None):
+def write_plan_html(rows, path, title, subtitle, roles=None, notice=""):
     RL = {"sensitive": "機密・認証情報", "other": "その他", **(roles or {})}      # 役割名は config のテーマ名（データ）
     n = len(rows)
     def cnt(k, v): return sum(1 for r in rows if r[k] == v)
@@ -143,7 +143,7 @@ def write_plan_html(rows, path, title, subtitle, roles=None):
     head = "".join(f'<th data-k="{c}">{html.escape(col_label(c))}</th>' for c in COLS)
     page = f"""<!DOCTYPE html><html lang="{language()}"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
 <style>{CSS}</style></head><body><header><h1>{html.escape(title)}</h1><p>{html.escape(subtitle)}{html.escape(tr("rp.dryrun_note"))}</p></header>
-<main><div class="cards">{card_html}</div>
+<main>{f'<p class="notice" style="background:#fff4d6;border:1px solid #e0b84a;padding:8px 12px;border-radius:6px">{html.escape(notice)}</p>' if notice else ""}<div class="cards">{card_html}</div>
 <div class="charts">{_charts(rows)}</div>
 <div class="bar"><select id="f-v"><option value="">{html.escape(tr("rp.f_verdict"))}</option></select>
 <select id="f-t"><option value="">{html.escape(tr("rp.f_theme"))}</option></select>
@@ -163,7 +163,9 @@ def write_plan_outputs(items, extra, root, model, meta, base):
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
     write_csv(rows, base + ".csv")
     write_plan_html(rows, base + ".html", tr("rp.title", name=os.path.basename(root)),
-                    tr("rp.subtitle", model=model, stamp=stamp, n=len(rows), sec=f"{meta['seconds']:.0f}"), roles=meta.get("roles"))
+                    tr("rp.subtitle", model=model, stamp=stamp, n=len(rows), sec=f"{meta['seconds']:.0f}"), roles=meta.get("roles"),
+                    notice=tr("rp.llm_offline", n=meta.get("llm_offline", 0), why=meta["llm_unavailable"])
+                    if meta.get("llm_unavailable") else "")
     return base + ".html"
 
 

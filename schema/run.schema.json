@@ -8,7 +8,7 @@
     "schema_version": {"const": 2, "description": "1 は対象が1つだけだった旧形式（target / summary / plan がトップにあった）"},
     "status": {
       "enum": ["ok", "skipped", "error"],
-      "description": "全体の結果。ok=全ての対象でレポートを作った／skipped=何もせず終了（LLMが止まっている・前の実行が続いている。targets は空。reason に理由）／error=どれかの対象で失敗（reason に対象ごとの理由）"
+      "description": "全体の結果。ok=全ての対象でレポートを作った／skipped=何もせず終了（前の実行が続いている、または llm.require が真で LLM が止まっている。targets は空。reason に理由。llm.require が偽（既定）なら LLM が止まっていてもルールだけで判定して ok になり、対象の reason に理由が入る）／error=どれかの対象で失敗（reason に対象ごとの理由）"
     },
     "reason": {"type": "string"},
     "exit_code": {

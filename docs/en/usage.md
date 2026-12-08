@@ -63,5 +63,6 @@ schtasks /Delete /TN Seiton-core /F                # remove
 ```
 If `seiton` is not on the scheduler's PATH, use the absolute path of `seiton.exe` or of the virtual environment's `seiton`.
 - **It never moves files on its own.** `run` writes the plan and a dry-run list; you review the report and run `seiton apply "<plan>" --execute` yourself.
-- If the LLM is not running or another run is still in progress, it does nothing and records why (exit code 0).
+- If the LLM is not running (or the model is missing), it judges by the keyword rules only, still writes the plan and the report (exit code 0), and records why per target ([When the LLM is not available](integration.md#when-the-llm-is-not-available-rules-only)). Use `--require-llm` (or `"llm": {"require": true}`) to do nothing instead, as before.
+- If another run is still in progress, it does nothing and records why in `run_history.jsonl` (exit code 0).
 - Results are in `out\`: `latest.html`, `last_run.json` (`schema/run.schema.json`), `run_history.jsonl`, and `runs\<time>\` (the newest 30 are kept).

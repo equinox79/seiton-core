@@ -11,6 +11,8 @@
 | `--model claude` | Claude（`providers.claude` の先頭モデル）。`claude/モデル名` で指定も可 |
 | `--model mock` | LLMなし（キーワード判定だけ） |
 
+Ollama を入れていない・起動していない・モデルが無いときも、計画は作れます。問い合わせの前に疎通を確かめ、使えなければキーワードのルールだけで判定します（計画に `llm_unavailable`。終了コード 0）。使えないときにエラー（終了コード 4）にするなら `--require-llm` か設定の `"llm": {"require": true}`。詳しくは「[LLM を使えないとき](integration.md#llm-を使えないときルールだけで判定)」。
+
 `providers` は `dlorg/data/config.json`（手元の上書きは `config.local.json`）で定義します。`type` は `ollama` / `openai` / `anthropic` です。
 出力のJSON強制は型ごとに変わります（Ollama=`format`、OpenAI互換=`response_format`、Claude=tool use）。OpenAI互換サーバーが `response_format` に対応していなければ、自動で弱い形式に落とします。
 llama.cpp や vLLM を使うときは、`providers` に `{"type": "openai", "base_url": "http://127.0.0.1:8080/v1", "models": ["モデル名"]}` のような項目を足します。

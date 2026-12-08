@@ -111,7 +111,11 @@ impl Transport for Fake {
         })
     }
 
-    fn get_json(&self, _: &str, _: &[(String, String)], _: f64) -> Result<Value, LlmError> {
+    /// 疎通確認（Ollama の `/api/tags`）には、使うモデルがあると答える。
+    fn get_json(&self, url: &str, _: &[(String, String)], _: f64) -> Result<Value, LlmError> {
+        if url.ends_with("/api/tags") {
+            return Ok(json!({"models": [{"name": "qwen3.5:4b"}]}));
+        }
         Err(LlmError::Transport("no GET".into()))
     }
 }

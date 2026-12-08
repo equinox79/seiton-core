@@ -53,6 +53,7 @@ JA = {
     "cli.target_header": "=== {label}（{path}／{profile}）===",
     "cli.plan_json": "      計画JSON: {path}",
     "cli.llm_unreachable": "エラー: LLM({model}) に接続できません（問い合わせ {n} 件が全て失敗。Ollama の起動とモデル名を確認）",
+    "cli.llm_offline": "注意: LLM({model}) を使えなかったので、{n} 件をルールだけで判定しました（{why}）。精度を上げるには、理由に従って LLM を使えるようにしてから作り直してください。使えないときにエラー（終了コード 4）にするなら --require-llm",
     # ---- organize.py: --help ----
     "help.run": "定期実行用: plan → dry-run → HTMLレポート。ファイルは動かさない",
     "help.compare_target": "正解データがあるフォルダ（1つ。既定: ダウンロード）",
@@ -62,6 +63,7 @@ JA = {
     "help.images": "意味のない名前の画像・スキャンPDFも画像としてLLMに見せる（遅い）",
     "help.limit": "LLMに送る件数の上限（お試し用）",
     "help.allow_cloud": "クラウドLLMへ送る内容を表示したうえで、対話の確認を省く（自動実行用。機密は送られない）",
+    "help.require_llm": "LLM を使えないときにルールだけで判定せず、従来どおりエラー（終了コード 4）にする（設定の llm.require と同じ）",
     "help.run_model": "plan と同じ（Ollama のモデル名／プロバイダ名/モデル名／mock）",
     "help.json_stdout": "結果を標準出力にJSONだけで出す（表示は標準エラー）",
     "help.plan_model": "Ollama のモデル名、プロバイダ名/モデル名（lmstudio/xxx）、プロバイダ名（claude）、mock",
@@ -152,6 +154,8 @@ JA = {
     "api.querying": "[3/4] LLM({model}) に問い合わせ: {n} 件",
     "api.no_images": "      画像は送りません（providers の allow_images が false）",
     "api.llm_error_reason": "LLMエラー: {err}",
+    "api.llm_offline": "[3/4] LLM({model}) を使えないため、ルールだけで判定します: {why}",
+    "api.llm_offline_reason": "LLM を使えなかったため、ルールだけで判定",
     "api.skip_review": "要確認のため動かさない",
     "api.skip_sensitive": "機密の可能性：自動では動かさない（安全な場所へ手で移す）",
     "api.skip_outside": "対象フォルダの外を指しているため無視",
@@ -177,6 +181,7 @@ JA = {
     "runner.busy": "前回の実行がまだ続いている（out/run.lock）",
     "runner.sep": " ／ ",
     "runner.llm_down": "LLM が使えないため、何もせず終了します: {why}",
+    "runner.llm_offline": "LLM を使えなかったため、{n} 件をルールだけで判定: {why}",
     "runner.no_folder": "対象フォルダが見つからない: {root}",
     "runner.llm_failed": "LLM への問い合わせが全て失敗した（{n} 件）。名前・テーマの提案が不完全",
     # ---- llm.py ----
@@ -239,6 +244,7 @@ JA = {
     "rp.ch_del_folder": "削除候補が多いフォルダ（直下）",
     "rp.ch_root": "（直下）",
     "rp.dryrun_note": "　※dry-run：ファイルは一切変更していません",
+    "rp.llm_offline": "LLM を使えなかったため、{n} 件をルール（キーワード）だけで判定しました（{why}）。テーマ・名前の精度は下がります。LLM を使えるようにして（Ollama の起動・モデルの取得など）作り直すと、LLM で判定します。",
     "rp.f_verdict": "判定：すべて",
     "rp.f_theme": "テーマ：すべて",
     "rp.f_year": "年：すべて",
@@ -418,6 +424,7 @@ EN = {
     "cli.target_header": "=== {label} ({path} / {profile}) ===",
     "cli.plan_json": "      Plan JSON: {path}",
     "cli.llm_unreachable": "Error: cannot reach the LLM ({model}) (all {n} queries failed; check that Ollama is running and the model name)",
+    "cli.llm_offline": "Note: the LLM ({model}) was not available, so {n} file(s) were judged by the rules only ({why}). For better results, fix the reason above and plan again. Use --require-llm to make this an error (exit code 4)",
     "help.run": "For scheduled runs: plan -> dry run -> HTML report. Never moves files",
     "help.compare_target": "Folder that has the ground-truth files (one; default: Downloads)",
     "help.target": "Folders to organize (several allowed). Defaults to targets in config.json (default: Downloads). "
@@ -426,6 +433,7 @@ EN = {
     "help.images": "Also show images and scanned PDFs with meaningless names to the LLM as images (slow)",
     "help.limit": "Maximum number of files sent to the LLM (for trial runs)",
     "help.allow_cloud": "Show what will be sent to a cloud LLM, then skip the interactive confirmation (for unattended runs; sensitive files are never sent)",
+    "help.require_llm": "When the LLM is not available, fail as before (exit code 4) instead of judging by the rules only (same as llm.require in the settings)",
     "help.run_model": "Same as for plan (Ollama model name / provider/model / mock)",
     "help.json_stdout": "Print only the result JSON to stdout (messages go to stderr)",
     "help.plan_model": "Ollama model name, provider/model (lmstudio/xxx), provider name (claude), or mock",
@@ -515,6 +523,8 @@ EN = {
     "api.querying": "[3/4] Querying the LLM ({model}): {n} file(s)",
     "api.no_images": "      Images are not sent (allow_images is false for this provider)",
     "api.llm_error_reason": "LLM error: {err}",
+    "api.llm_offline": "[3/4] The LLM ({model}) is not available, so only the rules are used: {why}",
+    "api.llm_offline_reason": "Judged by the rules only, because the LLM was not available",
     "api.skip_review": "Needs review, so it is left alone",
     "api.skip_sensitive": "Possibly sensitive: never moved automatically (move it by hand to a safe place)",
     "api.skip_outside": "Ignored: it points outside the target folder",
@@ -539,6 +549,7 @@ EN = {
     "api.dest_template_bad": "Invalid dest_template: {template} (allowed: {fields}; a relative path with /, no .., \\ or :)",
     "runner.sep": " / ",
     "runner.llm_down": "The LLM is not available, so nothing was done: {why}",
+    "runner.llm_offline": "The LLM was not available, so {n} file(s) were judged by the rules only: {why}",
     "runner.no_folder": "Target folder not found: {root}",
     "runner.llm_failed": "Every LLM query failed ({n} file(s)). Name and theme suggestions are incomplete",
     "llm.not_confirmed": "Sending to {name} has not been confirmed (go through api.authorize)",
@@ -599,6 +610,7 @@ EN = {
     "rp.ch_del_folder": "Top folders with delete candidates",
     "rp.ch_root": "(top level)",
     "rp.dryrun_note": "  (dry run: no files were changed)",
+    "rp.llm_offline": "The LLM was not available, so {n} file(s) were judged by the rules (keywords) only ({why}). Themes and names are less accurate. Make the LLM available (start Ollama, pull the model, etc.) and plan again to use it.",
     "rp.f_verdict": "Verdict: all",
     "rp.f_theme": "Theme: all",
     "rp.f_year": "Year: all",
@@ -757,6 +769,8 @@ Exit codes:
   0 success   1 partial failure (some moves failed in apply / some files could not be restored in undo)
   2 usage error   3 input error (plan, log or target folder unreadable / invalid)
   4 cannot reach the LLM (plan; every query failed; the plan JSON is still written)
+    If the check before querying finds the LLM unavailable, only the rules are used and the code is 0
+    (--require-llm skips the check and keeps the old behaviour)
   5 sending to a cloud LLM was not confirmed (confirm in a terminal or pass --allow-cloud; nothing was sent)
 With --json, an input error prints {"error": {"code": 3, "message": "..."}} to stdout.
 

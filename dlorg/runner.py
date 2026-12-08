@@ -146,7 +146,10 @@ def _run_locked(cfg, targets, model, out_dir, images, confirm, progress, rec, st
     resolved = api.resolve_targets(cfg, targets)
     client = llm.make_client(cfg, model)       # 設定の誤り（ProviderError）はここで分かる
     rec["provider"], rec["cloud"] = getattr(client, "name", "ollama"), bool(getattr(client, "is_cloud", False))
-    ok, why = client.health(sc.get("health_timeout_sec", 3)) if hasattr(client, "health") else (True, "")
+    # 既定は、LLM を使えなくてもルールだけで計画を作る（計画ごとに確かめ、理由を対象の記録に残す, #34）。
+    # llm.require が真のときだけ、従来どおり何もせずに終える。
+    require = bool(cfg.get("llm", {}).get("require", False))
+    ok, why = client.health(sc.get("health_timeout_sec", 3)) if require and hasattr(client, "health") else (True, "")
     if not ok:
         progress(tr("runner.llm_down", why=why))
         rec.update(status=SKIPPED, reason=why)
@@ -199,4 +202,6 @@ def _run_target(cfg, t, model, out_dir, run_dir, images, confirm, progress, trec
                      "plan_csv": f"{label}/{os.path.basename(base + '.csv')}"}
     if meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
         _fail(trec, EXIT_LLM, tr("runner.llm_failed", n=meta["llm_targets"]))
+    elif meta.get("llm_unavailable"):                       # ルールだけで判定した（失敗にはしない。レポートに理由を出す）
+        trec["reason"] = tr("runner.llm_offline", n=meta["llm_offline"], why=meta["llm_unavailable"])
     return {"moves": moves, "skipped": skipped, "root": root}

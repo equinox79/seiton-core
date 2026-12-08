@@ -268,9 +268,10 @@ def authorize(client, cfg, out_dir, stats, confirm=None, progress=_noop) -> None
     client.consented = True
 
 
-def ask(client, cache, cfg, root, it, text, use_images):
+def ask(client, cache, cfg, root, it, text, use_images, offline=False):
     """1件をLLMに問い合わせる（キャッシュ付き）。エラー時は {"_error": ...}（キャッシュしない）。
-    クラウドで送らない理由があれば {"_skipped": 理由}（ここが唯一の出口なので plan / compare 共通で守られる）。"""
+    クラウドで送らない理由があれば {"_skipped": 理由}（ここが唯一の出口なので plan / compare 共通で守られる）。
+    offline=True（LLM に接続できない、#34）はキャッシュにあるものだけ返し、無ければ {"_offline": True}。"""
     cloud = getattr(client, "is_cloud", False)
     if cloud:
         why = cloud_guard(cfg, it, text)
@@ -288,6 +289,8 @@ def ask(client, cache, cfg, root, it, text, use_images):
     hit = cache.get(key)
     if hit is not None:
         return hit
+    if offline:
+        return {"_offline": True}
     img = None
     if it.cat == "image":
         img = extract.image_b64(os.path.join(root, it.rel), cfg["llm"]["image_px"])
@@ -305,7 +308,8 @@ def ask(client, cache, cfg, root, it, text, use_images):
 
 # ---------- 計画 ----------
 def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=0,
-               prepared=None, progress=_noop, confirm=None, options=None, on_progress=None, cancel=None):
+               prepared=None, progress=_noop, confirm=None, options=None, on_progress=None, cancel=None,
+               require_llm=None):
     """走査→ルール→LLM→確定。(items, extra, meta) を返す。レポート作成など内部用。
     prepared=(items, dirs, snippets) を渡すと走査と本文取り出しを省く（compare 用）。
     options は target_options() の結果（省略すると対象のフォルダ名から決める）。
@@ -313,9 +317,13 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
     クラウドのプロバイダは confirm(disclosure)->bool で「何が送られるか」の確認を取る（記録済みなら不要）。
     on_progress(done, total, current): LLM に1件問い合わせるごとに呼ぶ（current = 対象からの相対パス）。
     cancel: is_set() を持つもの（threading.Event など）。立てると、次の1件の前で止めて、そこまでの計画を返す
-    （未判定のものは「要確認」にするので、apply は動かさない。同じ条件で作り直せば、キャッシュで続きから進む）。"""
+    （未判定のものは「要確認」にするので、apply は動かさない。同じ条件で作り直せば、キャッシュで続きから進む）。
+    require_llm: 偽（既定は設定の llm.require、それも無ければ偽）なら、問い合わせの前に疎通を確かめ、
+    LLM に接続できなければ問い合わせずにルールだけで判定する（キャッシュにある答えは使う。meta に
+    llm_unavailable＝理由・llm_offline＝ルールだけで判定した件数。#34）。真なら確かめない（従来どおり、
+    全件の失敗は llm_errors に残る）。クラウドは確かめない（送信先へアクセスしない）。"""
     steps = _plan_steps(root, model, cfg=cfg, out_dir=out_dir, images=images, limit=limit, prepared=prepared,
-                        progress=progress, confirm=confirm, options=options, cancel=cancel)
+                        progress=progress, confirm=confirm, options=options, cancel=cancel, require_llm=require_llm)
     while True:
         try:
             ev = next(steps)
@@ -325,7 +333,19 @@ def plan_items(root, model=None, *, cfg=None, out_dir=None, images=False, limit=
             on_progress(ev["done"], ev["total"], ev["current"])
 
 
-def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress, confirm, options, cancel):
+def llm_unavailable(client, cfg, require_llm=None) -> str:
+    """問い合わせの前の疎通確認（#34）→ 使えない理由（使えるなら ""）。require_llm（既定は設定の llm.require）が
+    真なら確かめない。クラウドと health を持たない判定器も確かめない（クラウドは送信先へアクセスしない）。"""
+    if require_llm is None:
+        require_llm = bool(cfg.get("llm", {}).get("require", False))
+    if require_llm or getattr(client, "is_cloud", False) or not hasattr(client, "health"):
+        return ""
+    ok, why = client.health(cfg.get("schedule", {}).get("health_timeout_sec", 3))
+    return "" if ok else (why or "?")
+
+
+def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress, confirm, options, cancel,
+                require_llm=None):
     """plan_items の本体。LLM に1件問い合わせるごとに {"done", "total", "current"} を yield し、
     終わると (items, extra, meta) を return する（plan_items / plan_iter がこれを進める）。"""
     cfg = cfg or load_config()
@@ -353,7 +373,11 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
     targets = [i for i in items if i.needs_llm and (images or i.cat != "image")]
     if limit:
         targets = targets[:limit]
-    progress(tr("api.querying", model=model, n=len(targets)))
+    unavailable = llm_unavailable(client, cfg, require_llm) if targets else ""
+    if unavailable:
+        progress(tr("api.llm_offline", model=model, why=unavailable))
+    else:
+        progress(tr("api.querying", model=model, n=len(targets)))
     cloud = getattr(client, "is_cloud", False)
     if cloud:
         authorize(client, cfg, out_dir, cloud_stats(cfg, client, [(i, sn.get(i.rel, "")) for i in targets], images),
@@ -361,16 +385,19 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
         if images and not client.allow_images:
             progress(tr("api.no_images"))
     cache = Cache(client_cache_path(cfg, out_dir, client, model))
-    llm_errors = skipped = done = 0
+    llm_errors = skipped = offline = done = 0
     cancelled = False
     for k, it in enumerate(targets, 1):
         if cancel is not None and cancel.is_set():
             cancelled = True
             progress(tr("api.cancelled", done=done, total=len(targets)))
             break
-        out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), images)
+        out = ask(client, cache, cfg, root, it, sn.get(it.rel, ""), images, offline=bool(unavailable))
         done = k
-        if out and out.get("_skipped"):
+        if out and out.get("_offline"):
+            offline += 1
+            it.reasons.append(tr("api.llm_offline_reason"))
+        elif out and out.get("_skipped"):
             skipped += 1
             it.reasons.append(out["_skipped"])
         elif out and not out.get("_error"):
@@ -390,8 +417,10 @@ def _plan_steps(root, model, *, cfg, out_dir, images, limit, prepared, progress,
             "profile": options["profile"], "language": cfg.get("language", "ja"), "roles": rules.roles(cfg),
             "prompt_version": prompt_version(cfg, getattr(client, "public_prompts", False)),
             "images": bool(images), "limit": limit, "seconds": round(time.time() - t0, 1),
-            "llm_targets": done - skipped, "llm_errors": llm_errors, "llm_skipped": skipped,
+            "llm_targets": done - skipped - offline, "llm_errors": llm_errors, "llm_skipped": skipped,
             "cancelled": cancelled, "llm_unfinished": len(unfinished)}
+    if unavailable:                                    # LLM に接続できず、ルールだけで判定した（#34）
+        meta["llm_unavailable"], meta["llm_offline"] = unavailable, offline
     if template != DEST_TEMPLATE:                      # 既定と違うときだけ計画に書く（どの形で dest_dir を作ったか）
         meta["dest_template"] = template
     return items, extra, meta

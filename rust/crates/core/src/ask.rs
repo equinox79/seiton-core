@@ -6,7 +6,7 @@
 //! - 初回は「何が送られるか」を見せて確認。記録は `out/cloud_consent.json`（送信先・モデル・画像・文字数・プロンプトが
 //!   変わると再確認）。確認なしでは何も送らない（[`crate::Error::ConsentRequired`]）
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
@@ -260,6 +260,8 @@ pub struct Asker<'a> {
     /// 画像も見せる（`--images`）。
     pub images: bool,
     cache: RefCell<Cache>,
+    /// 疎通確認で使えないと分かった（#34）。キャッシュにある答えだけ返す。
+    offline: Cell<bool>,
 }
 
 impl<'a> Asker<'a> {
@@ -280,6 +282,7 @@ impl<'a> Asker<'a> {
             confirm,
             images,
             cache: RefCell::new(cache),
+            offline: Cell::new(false),
         }
     }
 }
@@ -317,6 +320,9 @@ impl Classifier for Asker<'_> {
         if let Some(hit) = self.cache.borrow().get(&key) {
             return Ok(Answer::Ok(Llm::from_value(hit)));
         }
+        if self.offline.get() {
+            return Ok(Answer::Offline);
+        }
         let px = self.cfg.value["llm"]["image_px"].as_u64().unwrap_or(896) as u32;
         // 画像ファイルは縮小して、スキャン PDF は 1 ページ目の画像を渡す（Python 版と同じ条件）。
         let path = req.root.join(&it.rel);
@@ -347,6 +353,18 @@ impl Classifier for Asker<'_> {
                 Ok(Answer::Error(format!("{name}: {e}")))
             }
         }
+    }
+
+    fn unavailable(&self) -> Option<String> {
+        if self.client.is_cloud || self.cfg.value["llm"]["require"].as_bool().unwrap_or(false) {
+            return None;
+        }
+        let timeout = self.cfg.value["schedule"]["health_timeout_sec"]
+            .as_f64()
+            .unwrap_or(3.0);
+        let (ok, why) = self.client.health(timeout);
+        self.offline.set(!ok);
+        (!ok).then(|| if why.is_empty() { "?".into() } else { why })
     }
 
     fn prompt_version(&self) -> Option<String> {

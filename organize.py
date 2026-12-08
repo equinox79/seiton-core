@@ -22,6 +22,7 @@
   0 成功   1 一部失敗（apply で移動に失敗／undo で戻せないものがあった）
   2 引数エラー   3 入力エラー（計画・ログ・対象フォルダが読めない／不正）
   4 LLM に接続できない（plan。LLMへの問い合わせが全部失敗。計画JSON自体は出力される）
+    ※ 問い合わせの前の疎通確認で LLM を使えないと分かったときは、ルールだけで判定して 0（--require-llm なら確かめずに従来どおり）
   5 クラウドLLMへの送信が確認されていない（対話端末で確認するか --allow-cloud。何も送っていない）
   130 plan を Ctrl+C で中断した（そこまでの計画は書き出す。未判定の分は「要確認」で、apply は動かさない）
 --json のとき入力エラーは {"error": {"code": 3, "message": "..."}} を標準出力に出す。
@@ -110,13 +111,14 @@ def log_decisions(plan):
         log(f"  {e['action']:<16} {e['path']}{dest}{src}{why}")
 
 
-def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None, cancel=None, verbose=False):
+def run_plan(cfg, target, model, out_dir, use_images, limit, prepared=None, confirm=None, cancel=None, verbose=False,
+             require_llm=None):
     """HTML/CSV を書き、(HTMLのパス, meta, 計画dict) を返す。target は api.resolve_targets の1件。"""
     root = target["path"]
     on_progress = (lambda done, total, current: log(tr("cli.v_progress", done=done, total=total, name=current))) if verbose else None
     items, extra, meta = api.plan_items(root, model, cfg=cfg, out_dir=out_dir, images=use_images, limit=limit,
                                         prepared=prepared, progress=log, confirm=confirm, options=target["options"],
-                                        on_progress=on_progress, cancel=cancel)
+                                        on_progress=on_progress, cancel=cancel, require_llm=require_llm)
     base = os.path.join(out_dir, f"plan_{target['label']}_{safe(model)}")
     report.write_plan_outputs(items, extra, root, model, meta, base)
     log(tr("cli.plan_out", path=base + ".html"))
@@ -205,7 +207,7 @@ def run_compare(cfg, root, models, out_dir, gold_only, use_images, limit, confir
                       "sec": sum(r["sec"] for r in res) / n, "n": len(res), "errors": errors, "skipped": skipped}
         if not gold_only:
             plan_links[m] = os.path.basename(run_plan(cfg, api.resolve_targets(cfg, [root])[0], m, out_dir, use_images,
-                                                      limit, (items, dirs, sn), confirm=confirm)[0])
+                                                      limit, (items, dirs, sn), confirm=confirm, require_llm=True)[0])
     path = os.path.join(out_dir, "compare.html")
     report.write_compare_html(summary, details, models, path, plan_links)
     with open(os.path.join(out_dir, "compare.json"), "w", encoding="utf-8") as f:
@@ -300,6 +302,8 @@ def _run(args):
             p.add_argument("--limit", type=int, default=0, help=tr("help.limit"))
         p.add_argument("--allow-cloud", action="store_true",
                        help=tr("help.allow_cloud"))
+        if name != "compare":                         # compare は常に LLM が要る（ルールだけの採点にしない）
+            p.add_argument("--require-llm", action="store_true", help=tr("help.require_llm"))
         if name == "run":
             p.add_argument("--model", default=cfg["models"][0], help=tr("help.run_model"))
             p.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
@@ -357,6 +361,8 @@ def _run(args):
     pu.add_argument("log")
     pu.add_argument("--json", action="store_true", help=tr("help.json_stdout"))
     a = ap.parse_args(args)
+    if getattr(a, "require_llm", False):              # LLM を使えないときはルールだけにせず、従来どおり 4（#34）
+        cfg = {**cfg, "llm": {**cfg.get("llm", {}), "require": True}}
     if a.cmd == "apply":
         p = _load_plan(a.plan)
         try:
@@ -527,6 +533,8 @@ def _run(args):
                 elif meta["llm_targets"] and meta["llm_errors"] == meta["llm_targets"]:
                     log(tr("cli.llm_unreachable", model=a.model, n=meta["llm_targets"]))
                     code = EXIT_LLM
+                if meta.get("llm_unavailable"):         # 使えなかったのでルールだけで判定した（失敗にはしない, #34）
+                    log(tr("cli.llm_offline", model=a.model, n=meta["llm_offline"], why=meta["llm_unavailable"]))
         if a.json == "-" and plans:
             emit_json(plans if multi else plans[0])         # 複数の対象のときは、対象の順の配列
         return code

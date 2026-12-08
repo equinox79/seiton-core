@@ -44,6 +44,8 @@ pub enum Answer {
     Skipped(String),
     /// 失敗した（接続・応答の形式など）。理由が計画の `reasons` に入る。
     Error(String),
+    /// LLM を使えないので問い合わせなかった（[`Classifier::unavailable`] のあと。ルールだけで判定する, #34）。
+    Offline,
 }
 
 /// LLM への問い合わせ。キャッシュ・クラウドの安全策・画像の取り出しは、この中（`api.ask` 相当）で行う。
@@ -52,6 +54,13 @@ pub trait Classifier {
     /// 確認が取れなければ [`crate::Error::ConsentRequired`] を返す（何も送らずに計画づくりを止める）。
     fn prepare(&self, _targets: &[(&Item, &str)]) -> crate::Result<()> {
         Ok(())
+    }
+
+    /// 問い合わせの前の疎通確認（問い合わせる対象があるときだけ、[`Self::prepare`] の前に 1 度呼ぶ）。
+    /// 使えなければ理由を返し、以後の [`Self::classify`] はキャッシュにある答えか [`Answer::Offline`] を返す
+    /// （計画はルールだけで判定する, #34）。設定の `llm.require` が真・クラウドなら確かめない（`None`）。
+    fn unavailable(&self) -> Option<String> {
+        None
     }
 
     /// 1 件の問い合わせ。`Err` は計画づくりを止める（確認なしの送信など）。1 件の失敗は [`Answer::Error`]。

@@ -78,7 +78,8 @@ schtasks /Delete /TN Seiton-core /F                # 解除
 0 9 * * * /path/to/.venv/bin/seiton run
 ```
 - **自動では動かしません。** `run` は計画を作って、「動かす予定」の一覧（dry-run）をレポートに残すだけです。確認したら、レポートに書かれた `seiton apply "<計画JSON>"`（まず一覧）→ `--execute` で動かします。
-- **LLM が止まっているときは何もしません。** Ollama に接続できない、モデルが無い、のときは計画も作らず終了し（終了コード 0）、理由を `out\latest.html` と `out\last_run.json` に残します。前の実行がまだ続いているときも同じです（`out\run.lock`。6時間たった古いロックは無視します）。
+- **LLM が止まっているときは、ルールだけで判定します。** Ollama に接続できない、モデルが無い、のときは問い合わせずにキーワードのルールだけで計画とレポートを作り（終了コード 0）、理由を対象ごとに `out\latest.html` と `out\last_run.json` に残します（[LLM を使えないとき](integration.md#llm-を使えないときルールだけで判定)）。従来どおり何もせずに終えるなら `--require-llm`（設定 `"llm": {"require": true}`）。
+- **前の実行がまだ続いているときは何もしません**（`out\run.lock`。6時間たった古いロックは無視します）。理由は `out\run_history.jsonl` に残します（終了コード 0）。
 - **結果は `out\` に残ります。** `latest.html`（直近の結果。実行しなかった・エラーのときも理由が出る）、`last_run.json`（`schema/run.schema.json`。対象ごとの結果は `targets`）、`run_history.jsonl`（1回1行の履歴）、`runs\<時刻>\`（その回の `report.html`（全対象）と、対象ごとのフォルダ `<対象名>\`（`plan.json`・全件レポート）。新しい30件だけ残す。`config.json` の `schedule.keep_runs`）。
 - 終了コード：0 完了／実行しなかった、1 想定外のエラー（`runs\<時刻>\<対象名>\error.txt`）、3 入力・設定（対象フォルダ、プロバイダ）、4 LLM への問い合わせが全て失敗（レポートは残る）、5 クラウド送信が未確認（無人実行では `--allow-cloud` が要る）。`--json` で `last_run.json` と同じ内容を標準出力に出せます。
 - 対象が複数のとき、1つが失敗（フォルダが無いなど）しても残りは続けます。終了コードは、失敗した対象のうち最も大きいものです。
