@@ -347,8 +347,10 @@ def test_plan_to_cloud_without_confirmation_sends_nothing(pcfg, key, net, folder
     assert net.calls == []
 
 
-def test_plan_with_local_provider_needs_no_confirmation_and_marks_not_cloud(cfg, net, folder, tmp_path_factory):
+def test_plan_with_local_provider_needs_no_confirmation_and_marks_not_cloud(cfg, net, folder, tmp_path_factory, monkeypatch):
     net.responder = lambda n, u, b: {"message": {"content": json.dumps(ANSWER, ensure_ascii=False)}}
+    # 問い合わせ前の疎通確認（#34）。実在の Ollama に頼らない（CI には無い）
+    monkeypatch.setattr(llm, "_get_json", lambda *a, **k: {"models": [{"name": "qwen3.5:4b"}]})
     p = api.plan(folder, "qwen3.5:4b", cfg=cfg, out_dir=str(tmp_path_factory.mktemp("out")))
     assert p["cloud"] is False and p["provider"] == "ollama" and p["llm_skipped"] == 0
     assert "hunter2secret" in net.sent                    # ローカルには従来どおり送る（機密判定は計画側で扱う）
